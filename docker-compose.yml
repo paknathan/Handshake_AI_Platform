@@ -1,0 +1,17 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: p05_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: changeme
+      MYSQL_DATABASE: p05_handshake
+      MYSQL_USER: handshake
+      MYSQL_PASSWORD: changeme
+    ports:
+      - "9052:3306"
+    volumes:
+      - p05_mysql_data:/var/lib/mysql
+
+volumes:
+  p05_mysql_data:
