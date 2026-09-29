@@ -1,6 +1,23 @@
 """
 SQLAlchemy models for the Handshake platform.
 
-Empty for Week 1 — student, company, job, application, and event models
-get added here starting Week 2, once Part A endpoints are being built.
+Week 2: replaces the Week 1 empty placeholder with the real schema
+covering every entity in the Part A feature list.
 """
+from .student import Student
+from .company import Company
+from .job import Job, JobCategory
+from .application import Application, ApplicationStatus
+from .event import Event
+from .registration import Registration
+
+__all__ = [
+    "Student",
+    "Company",
+    "Job",
+    "JobCategory",
+    "Application",
+    "ApplicationStatus",
+    "Event",
+    "Registration",
+]
