@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import apiClient from '../../api/client.js'
+import Avatar from '../../components/Avatar.jsx'
+import errorMessage from '../../utils/errorMessage.js'
 
 const FIELDS = [
   ['name', 'text', 'Name'],
@@ -16,17 +18,58 @@ const FIELDS = [
   ['phone', 'text', 'Phone'],
 ]
 
+// Every field the update endpoint accepts, in the order they're sent.
+const EDITABLE = [...FIELDS.map(([f]) => f), 'career_objective', 'experience', 'skills']
+const NUMBER_FIELDS = ['graduation_year', 'cgpa']
+const REQUIRED_FIELDS = ['name', 'email'] // backend rejects null/empty for these
+
+const MAX_PICTURE_BYTES = 2 * 1024 * 1024
+const PICTURE_TYPES = ['image/png', 'image/jpeg']
+
+/**
+ * Build the PUT body. Blank optional fields are sent as null (not "") so the
+ * backend doesn't try to parse an empty string as a date or number; name and
+ * email are sent as typed so the backend can reject them if blank.
+ */
+function buildPayload(form) {
+  const payload = {}
+  for (const field of EDITABLE) {
+    const raw = form[field]
+    const value = typeof raw === 'string' ? raw.trim() : raw
+    if (REQUIRED_FIELDS.includes(field)) {
+      payload[field] = value ?? ''
+    } else if (value === '' || value == null) {
+      payload[field] = null
+    } else if (NUMBER_FIELDS.includes(field)) {
+      payload[field] = Number(value)
+    } else {
+      payload[field] = value
+    }
+  }
+  return payload
+}
+
 export default function StudentProfile() {
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState(null)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [loadError, setLoadError] = useState('')
+
+  const [uploading, setUploading] = useState(false)
+  const [pictureStatus, setPictureStatus] = useState('')
+  const [pictureError, setPictureError] = useState('')
+  const fileInput = useRef(null)
 
   useEffect(() => {
-    apiClient.get('/students/me/profile').then((res) => {
-      setProfile(res.data)
-      setForm(res.data)
-    })
+    apiClient
+      .get('/students/me/profile')
+      .then((res) => {
+        setProfile(res.data)
+        setForm(res.data)
+      })
+      .catch((err) => setLoadError(errorMessage(err, 'Could not load your profile')))
   }, [])
 
   function handleChange(e) {
@@ -37,21 +80,82 @@ export default function StudentProfile() {
     e.preventDefault()
     setError('')
     setStatus('')
+    setSaving(true)
     try {
-      const res = await apiClient.put('/students/me/profile', form)
+      const res = await apiClient.put('/students/me/profile', buildPayload(form))
       setProfile(res.data)
       setForm(res.data)
       setStatus('Profile updated.')
     } catch (err) {
-      setError(err.response?.data?.detail || 'Update failed')
+      setError(errorMessage(err, 'Update failed'))
+    } finally {
+      setSaving(false)
     }
   }
 
+  async function handlePictureUpload(e) {
+    e.preventDefault()
+    setPictureError('')
+    setPictureStatus('')
+    const file = fileInput.current?.files?.[0]
+    if (!file) {
+      setPictureError('Choose an image first.')
+      return
+    }
+    // Quick checks for fast feedback; the backend is the real authority.
+    if (!PICTURE_TYPES.includes(file.type)) {
+      setPictureError('Picture must be a PNG or JPEG image.')
+      return
+    }
+    if (file.size > MAX_PICTURE_BYTES) {
+      setPictureError('Picture must be 2 MB or smaller.')
+      return
+    }
+    const body = new FormData()
+    body.append('picture', file)
+    setUploading(true)
+    try {
+      const res = await apiClient.post('/students/me/profile-picture', body)
+      setProfile(res.data)
+      // Only swap the picture; don't overwrite unsaved edits in the form.
+      setForm((f) => ({ ...f, profile_picture: res.data.profile_picture }))
+      setPictureStatus('Picture updated.')
+      if (fileInput.current) fileInput.current.value = ''
+    } catch (err) {
+      setPictureError(errorMessage(err, 'Upload failed'))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  if (loadError) return <div className="container"><div className="alert alert-danger mt-4">{loadError}</div></div>
   if (!profile) return <p className="p-3">Loading...</p>
 
   return (
     <div className="container" style={{ maxWidth: 600 }}>
       <h2 className="mt-4 mb-3">My Profile</h2>
+
+      <div className="d-flex align-items-center gap-3 mb-4">
+        <Avatar src={profile.profile_picture} name={profile.name} size={96} />
+        <form onSubmit={handlePictureUpload}>
+          <label className="form-label mb-1" htmlFor="picture">Profile picture (PNG or JPEG, up to 2 MB)</label>
+          <div className="d-flex gap-2">
+            <input
+              id="picture"
+              ref={fileInput}
+              className="form-control form-control-sm"
+              type="file"
+              accept="image/png,image/jpeg"
+            />
+            <button className="btn btn-outline-primary btn-sm" type="submit" disabled={uploading}>
+              {uploading ? 'Uploading...' : 'Upload'}
+            </button>
+          </div>
+          {pictureStatus && <div className="text-success small mt-1">{pictureStatus}</div>}
+          {pictureError && <div className="text-danger small mt-1">{pictureError}</div>}
+        </form>
+      </div>
+
       {status && <div className="alert alert-success">{status}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
       <form onSubmit={handleSubmit}>
@@ -64,6 +168,7 @@ export default function StudentProfile() {
               name={field}
               value={form[field] ?? ''}
               onChange={handleChange}
+              step={field === 'cgpa' ? '0.01' : undefined}
             />
           </div>
         ))}
@@ -95,7 +200,9 @@ export default function StudentProfile() {
             placeholder="Python, SQL, React"
           />
         </div>
-        <button className="btn btn-primary" type="submit">Save changes</button>
+        <button className="btn btn-primary" type="submit" disabled={saving}>
+          {saving ? 'Saving...' : 'Save changes'}
+        </button>
       </form>
     </div>
   )

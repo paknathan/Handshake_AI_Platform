@@ -89,21 +89,55 @@ class StudentProfileOut(BaseModel):
 class StudentProfileUpdate(BaseModel):
     """Every field is optional -- only fields the client actually sends are
     changed (see student_routes.update_profile)."""
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=1, max_length=120)
     email: Optional[EmailStr] = None
     date_of_birth: Optional[date] = None
-    city: Optional[str] = None
-    state: Optional[str] = None
-    country: Optional[str] = None
+    city: Optional[str] = Field(None, max_length=80)
+    state: Optional[str] = Field(None, max_length=80)
+    country: Optional[str] = Field(None, max_length=80)
     career_objective: Optional[str] = None
+    college_name: Optional[str] = Field(None, max_length=150)
+    degree: Optional[str] = Field(None, max_length=100)
+    major: Optional[str] = Field(None, max_length=100)
+    graduation_year: Optional[int] = Field(None, ge=1950, le=2100)
+    cgpa: Optional[float] = Field(None, ge=0, le=4.0)  # assumes a 4.0 scale
+    experience: Optional[str] = None
+    phone: Optional[str] = Field(None, max_length=20)
+    skills: Optional[str] = None  # comma-separated, e.g. "Python, SQL"
+
+
+# ---------- Student directory (browse/search other students) ----------
+
+class StudentSummaryOut(BaseModel):
+    """What one student can see about another in the directory. Deliberately
+    excludes email, phone, and date of birth."""
+    id: int
+    name: str
     college_name: Optional[str] = None
-    degree: Optional[str] = None
     major: Optional[str] = None
     graduation_year: Optional[int] = None
-    cgpa: Optional[float] = None
-    experience: Optional[str] = None
-    phone: Optional[str] = None
-    skills: Optional[str] = None  # comma-separated, e.g. "Python, SQL"
+    city: Optional[str] = None
+    profile_picture: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class StudentPublicOut(StudentSummaryOut):
+    """Adds the profile fields that make sense to show another student."""
+    degree: Optional[str] = None
+    career_objective: Optional[str] = None
+    skills: Optional[str] = None
+
+
+# ---------- AI assistant (stub until Part B) ----------
+
+class AssistantChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+
+class AssistantChatResponse(BaseModel):
+    reply: str
 
 
 # ---------- Jobs ----------

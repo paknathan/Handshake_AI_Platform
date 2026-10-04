@@ -13,6 +13,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from auth import get_current_student
@@ -20,6 +21,7 @@ from db import get_db
 from models import Student, Job, JobCategory, Company, Application, ApplicationStatus, Event, Registration
 from schemas import (
     StudentProfileOut, StudentProfileUpdate,
+    StudentSummaryOut, StudentPublicOut,
     JobOut, JobDetailOut,
     ApplicationOut,
     EventOut, EventDetailOut, RegistrationOut,
@@ -29,6 +31,25 @@ router = APIRouter(tags=["student"])
 
 RESUME_DIR = os.path.join(os.path.dirname(__file__), "..", "uploads", "resumes")
 os.makedirs(RESUME_DIR, exist_ok=True)
+
+# Profile pictures live in their own folder so main.py can serve ONLY this
+# folder as static files. Resumes (above) must never be served that way.
+PICTURE_DIR = os.path.join(os.path.dirname(__file__), "..", "uploads", "profile_pictures")
+PICTURE_URL_PREFIX = "uploads/profile_pictures/"
+os.makedirs(PICTURE_DIR, exist_ok=True)
+MAX_PICTURE_BYTES = 2 * 1024 * 1024
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+JPEG_SIGNATURE = b"\xff\xd8\xff"
+
+# Columns that are NOT NULL in the database -- an explicit null from the
+# client must be rejected rather than reaching the DB as a 500.
+REQUIRED_PROFILE_FIELDS = {"name", "email"}
+
+
+def _like(term: str) -> str:
+    """Wrap a search term for LIKE, escaping % and _ so users can't inject wildcards."""
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
 
 
 # ---------- Profile ----------
@@ -46,10 +67,95 @@ def update_profile(
 ):
     updates = payload.model_dump(exclude_unset=True)
     for field, value in updates.items():
+        if value is None and field in REQUIRED_PROFILE_FIELDS:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"{field} cannot be empty")
         setattr(student, field, value)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email already registered")
     db.refresh(student)
     return student
+
+
+@router.post("/students/me/profile-picture", response_model=StudentProfileOut)
+def upload_profile_picture(
+    picture: UploadFile = File(...),
+    student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    # Read one byte past the limit so an oversized file is detected without
+    # loading an arbitrarily large upload into memory.
+    data = picture.file.read(MAX_PICTURE_BYTES + 1)
+    if len(data) > MAX_PICTURE_BYTES:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Picture must be 2 MB or smaller")
+
+    # Check the file's actual signature; the client-supplied content type
+    # can say anything.
+    if data.startswith(PNG_SIGNATURE):
+        ext = "png"
+    elif data.startswith(JPEG_SIGNATURE):
+        ext = "jpg"
+    else:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Picture must be a PNG or JPEG image")
+
+    filename = f"{student.id}_{uuid.uuid4().hex[:8]}.{ext}"
+    dest_path = os.path.join(PICTURE_DIR, filename)
+    with open(dest_path, "wb") as f:
+        f.write(data)
+
+    old_picture = student.profile_picture
+    student.profile_picture = f"{PICTURE_URL_PREFIX}{filename}"
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        os.remove(dest_path)
+        raise
+    db.refresh(student)
+
+    # Remove the previous picture (only if it's one of ours) so files don't pile up.
+    if old_picture and old_picture.startswith(PICTURE_URL_PREFIX):
+        try:
+            os.remove(os.path.join(PICTURE_DIR, os.path.basename(old_picture)))
+        except FileNotFoundError:
+            pass
+
+    return student
+
+
+# ---------- Browse / search other students ----------
+
+@router.get("/students", response_model=list[StudentSummaryOut])
+def browse_students(
+    q: str | None = Query(None, max_length=100, description="Match against student name or college"),
+    major: str | None = Query(None, max_length=100, description="Filter by major (partial match)"),
+    db: Session = Depends(get_db),
+    student: Student = Depends(get_current_student),
+):
+    query = db.query(Student)
+    if q:
+        like = _like(q)
+        query = query.filter(or_(
+            Student.name.ilike(like, escape="\\"),
+            Student.college_name.ilike(like, escape="\\"),
+        ))
+    if major:
+        query = query.filter(Student.major.ilike(_like(major), escape="\\"))
+    return query.order_by(Student.name.asc()).all()
+
+
+@router.get("/students/{student_id}", response_model=StudentPublicOut)
+def get_student_public_profile(
+    student_id: int,
+    db: Session = Depends(get_db),
+    student: Student = Depends(get_current_student),
+):
+    other = db.get(Student, student_id)
+    if not other:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Student not found")
+    return other
 
 
 # ---------- Job search / details ----------

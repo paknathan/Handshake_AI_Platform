@@ -3,16 +3,19 @@ FastAPI entry point for the Handshake Lab 1 backend (Pair 05).
 
 Week 2 step 2: session middleware + auth router (signup/login/logout).
 Week 2 step 3: student-side router (profile, job search, apply, events).
+Student gaps: student directory, profile picture, assistant chat stub.
 Company-side endpoints are added in a later step.
 """
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from dotenv import load_dotenv
 
 from routers.auth_routes import router as auth_router
-from routers.student_routes import router as student_router
+from routers.student_routes import router as student_router, PICTURE_DIR
+from routers.assistant_routes import router as assistant_router
 
 load_dotenv()
 
@@ -35,6 +38,11 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(student_router)
+app.include_router(assistant_router)
+
+# Serve ONLY the profile_pictures folder. Do not mount the parent uploads/
+# folder -- that would make every uploaded resume downloadable by URL.
+app.mount("/uploads/profile_pictures", StaticFiles(directory=PICTURE_DIR), name="profile_pictures")
 
 
 @app.get("/health")

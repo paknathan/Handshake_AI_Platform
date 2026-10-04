@@ -16,7 +16,7 @@ export default function StudentLogin() {
     setSubmitting(true)
     try {
       await login(email, password)
-      navigate('/student/profile')
+      navigate('/student/home')
     } catch (err) {
       setError(err.response?.data?.detail || 'Login failed')
     } finally {

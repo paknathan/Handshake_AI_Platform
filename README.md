@@ -42,7 +42,9 @@ three steps:
 - **Company side** — `/company` is still a placeholder page. Next up: job
   posting dashboard and reviewing applications.
 - **AI assistant agent loop** — `model_client.py` is still the Week 1 stub;
-  this comes after the company side.
+  this comes after the company side. The chat box on the student dashboard
+  and `POST /assistant/chat` exist, but the endpoint returns a fixed
+  placeholder reply until the agent loop replaces it.
 - **Student profile UI** — the backend is done, but the profile page still
   needs finishing touches.
 
@@ -56,6 +58,21 @@ three steps:
 5. **Browse and register for events** — registration is checked against event
    eligibility (e.g. major)
 
+### Student directory, profile picture, and assistant chat
+- **Browse students** — `GET /students` searches by name or college and
+  filters by major; `GET /students/{id}` shows another student's public
+  profile. Email, phone, and date of birth are never returned for other
+  students.
+- **Profile picture** — `POST /students/me/profile-picture` accepts PNG or
+  JPEG up to 2 MB (checked by file signature, not just content type). Only the
+  `uploads/profile_pictures/` folder is served statically; resumes under
+  `uploads/resumes/` are not publicly reachable.
+- **AI assistant chat slot** — chat panel on the student dashboard
+  (`/student/home`), posting to `POST /assistant/chat` (stub, see above).
+- **Profile update hardening** — duplicate email returns 400, blank optional
+  fields are saved as empty, and `graduation_year` (1950–2100) and `cgpa`
+  (0–4.0) are range-checked.
+
 ### Validation rules
 - Applying twice to the same job is blocked.
 - Non-PDF resume uploads are rejected.
@@ -64,8 +81,9 @@ three steps:
 - Duplicate event registration is blocked.
 
 ### Student UI
-Real pages, replacing the Week 1 placeholders: **Sign up, Log in, Profile,
-Jobs, My Applications, Events, My Registrations, Log out.** The Jobs page lists
+Real pages, replacing the Week 1 placeholders: **Sign up, Log in, Home
+(dashboard with the assistant chat), Profile, Jobs, My Applications, Events,
+My Registrations, Students, Log out.** The Jobs page lists
 title, company, location, category, salary, and deadline with a *View* link.
 Job categories in the seed data: internship, on campus, part time, full time.
 
@@ -96,7 +114,7 @@ backend/
   seed_generator.py  Generates seed data (SEED=5, CITY_SET above)
   models/            Database models
   schemas.py         Request/response schemas
-  routers/           auth_router, student_router (company router to come)
+  routers/           auth_router, student_router, assistant_router (stub); company router to come
   auth.py            Signup/login/logout/me
   model_client.py    Ollama client stub (agent loop not yet built)
   requirements.txt
@@ -105,7 +123,8 @@ frontend/
   src/
     main.jsx, App.jsx   Routing: /student/*, /company (placeholder)
     api/                API client
-    components/
+    components/         ProtectedRoute, AssistantChat, Avatar
+    utils/              assetUrl, errorMessage
     context/            Auth/session state
     pages/              StudentHome, CompanyHome, student pages
 docker-compose.yml   MySQL container
