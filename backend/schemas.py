@@ -1,7 +1,9 @@
 from datetime import date, time as dtime, datetime
 from decimal import Decimal
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+
+from models import JobCategory, ApplicationStatus
 
 
 class StudentSignup(BaseModel):
@@ -57,6 +59,74 @@ class CompanyOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# ---------- Company profile (view/update) ----------
+
+class CompanyProfileOut(BaseModel):
+    """Full company profile -- everything the doc's Company profile lists,
+    minus the password hash."""
+    id: int
+    name: str
+    email: EmailStr
+    location: Optional[str] = None
+    description: Optional[str] = None
+    contact_info: Optional[str] = None
+    profile_picture: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class CompanyProfileUpdate(BaseModel):
+    """Every field optional -- only fields the client sends are changed.
+    name and email are NOT NULL columns; the route rejects explicit nulls."""
+    name: Optional[str] = Field(None, min_length=1, max_length=150)
+    email: Optional[EmailStr] = None
+    location: Optional[str] = Field(None, max_length=120)
+    description: Optional[str] = None
+    contact_info: Optional[str] = Field(None, max_length=255)
+
+
+# ---------- Company job postings ----------
+
+class JobCreate(BaseModel):
+    """Fields from the doc's job-posting dashboard. title and category are
+    required; posting_date defaults to today when omitted."""
+    # Strip surrounding whitespace BEFORE the length checks, so a title made
+    # only of spaces is rejected instead of being stored as an empty string.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=150)
+    category: JobCategory
+    posting_date: Optional[date] = None
+    deadline: Optional[date] = None
+    location: Optional[str] = Field(None, max_length=120)
+    # Column is NUMERIC(10, 2): at most 8 digits before the decimal point.
+    salary: Optional[Decimal] = Field(None, ge=0, le=Decimal("99999999.99"), max_digits=10, decimal_places=2)
+    description: Optional[str] = None
+
+    @model_validator(mode="after")
+    def deadline_not_before_posting(self):
+        # posting_date falls back to today in the route, so compare against
+        # the same default here.
+        posted = self.posting_date or date.today()
+        if self.deadline and self.deadline < posted:
+            raise ValueError("deadline cannot be before the posting date")
+        return self
+
+
+class CompanyJobOut(BaseModel):
+    """A job as its owning company sees it, with the number of applicants."""
+    id: int
+    title: str
+    category: str
+    posting_date: Optional[date] = None
+    deadline: Optional[date] = None
+    location: Optional[str] = None
+    salary: Optional[Decimal] = None
+    description: Optional[str] = None
+    applicant_count: int
 
 
 # ---------- Student profile (view/update) ----------
@@ -208,3 +278,72 @@ class RegistrationOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# ---------- Company: applicants, student view, students search ----------
+
+class ApplicantOut(BaseModel):
+    """One application as the owning company sees it."""
+    application_id: int
+    status: str
+    applied_date: datetime
+    # False for seeded applications, whose resume_path is a placeholder with
+    # no file behind it -- lets the UI disable the preview button.
+    resume_available: bool
+    student: StudentSummaryOut
+
+
+class ApplicationStatusUpdate(BaseModel):
+    status: ApplicationStatus
+
+
+class StudentWithSkillsOut(StudentSummaryOut):
+    """Directory row for the company Students tab: adds skills so the
+    skillset search results make sense."""
+    skills: Optional[str] = None
+
+
+class CompanyStudentView(StudentPublicOut):
+    """A student profile as a company sees it. email and phone are filled in
+    only when the student applied to one of this company's jobs or
+    registered for one of its events; otherwise they are null."""
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = None
+    contact_visible: bool = False
+
+
+# ---------- Company events ----------
+
+class EventCreate(BaseModel):
+    """Fields from the doc's company Events tab."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=150)
+    description: Optional[str] = None
+    date: date
+    time: Optional[dtime] = None
+    location: Optional[str] = Field(None, max_length=120)
+    eligibility: Optional[str] = Field(None, max_length=255)  # a major, or "All majors"
+
+    @model_validator(mode="after")
+    def date_not_in_past(self):
+        if self.date < date.today():
+            raise ValueError("event date cannot be in the past")
+        return self
+
+
+class CompanyEventOut(BaseModel):
+    id: int
+    name: str
+    description: Optional[str] = None
+    date: date
+    time: Optional[dtime] = None
+    location: Optional[str] = None
+    eligibility: Optional[str] = None
+    registration_count: int
+
+
+class EventRegistrantOut(BaseModel):
+    registration_id: int
+    registered_at: datetime
+    student: StudentSummaryOut

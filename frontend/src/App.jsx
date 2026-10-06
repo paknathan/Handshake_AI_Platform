@@ -4,9 +4,8 @@ import CompanyHome from './pages/CompanyHome.jsx'
 
 /**
  * Week 1 scope: routing shell only, splitting Student vs. Company personas.
- * Week 2: the student side (/student/*) is now fully built out -- see
- * StudentHome.jsx for its nested routes. Company side is still a
- * placeholder, built in a later step.
+ * Week 2: both sides are built out with their own nested routes -- see
+ * StudentHome.jsx (/student/*) and CompanyHome.jsx (/company/*).
  */
 function App() {
   return (
@@ -16,7 +15,7 @@ function App() {
       </nav>
       <Routes>
         <Route path="/student/*" element={<StudentHome />} />
-        <Route path="/company" element={<CompanyHome />} />
+        <Route path="/company/*" element={<CompanyHome />} />
         <Route path="/" element={<h1 className="p-3">Handshake — Pair 05</h1>} />
       </Routes>
     </div>
