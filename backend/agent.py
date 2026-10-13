@@ -52,3 +52,7 @@ def run_assistant(user_message: str, conversation: list, student_id=None) -> str
 
     print(f"[run complete: {n_calls} tool call(s)]")
     return reply
+
+# Domain Tools
+
+def get_student_preferences()
