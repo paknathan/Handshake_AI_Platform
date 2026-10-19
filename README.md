@@ -24,29 +24,22 @@ this repo's own convention, not something the assignment specifies.
 | React frontend (Vite dev server) | 9051 |
 | MySQL | 9052 → container's 3306 |
 
-## Status: Week 2 (student side built)
+## Status
 
-Week 1 set up the scaffold (repo structure, DB connection, model client stub).
-Week 2 picked up from the auth work and built out the whole student side, in
-three steps:
+**Done:** the scaffold, models and seed data, session auth, the whole **student side**
+(jobs, applications, events, directory, profile + picture, preferences), the whole
+**company side** (profile + logo, job postings, applicants with status and resume
+preview, students tab, events), input validation, a backend test suite and frontend
+architecture checks. A guide for each persona is in [docs/](docs/).
 
-1. **Models, seed generator, table init** — SQL models, `seed_generator.py`
-   (seeded with `SEED=5`, cities limited to the CITY_SET above, fake data
-   generated with Faker), and `init_db.py` to create tables.
-2. **Session-based auth** — signup / login / logout / me, using cookie
-   sessions (Starlette `SessionMiddleware`).
-3. **Student endpoints and UI** — the five student features below, backend
-   first, then the real React UI on top.
-
-**Not done yet**
-- **Company side** — `/company` is still a placeholder page. Next up: job
-  posting dashboard and reviewing applications.
-- **AI assistant agent loop** — `model_client.py` is still the Week 1 stub;
-  this comes after the company side. The chat box on the student dashboard
-  and `POST /assistant/chat` exist, but the endpoint returns a fixed
-  placeholder reply until the agent loop replaces it.
-- **Student profile UI** — the backend is done, but the profile page still
-  needs finishing touches.
+**In progress / not done**
+- **Part B, the AI assistant** (Nathan: `backend/model_client.py`, `agent.py`,
+  `assistant_tools.py`). `POST /assistant/chat` returns a fixed reply until the
+  agent loop replaces it. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how
+  tools should read data through the service layer.
+- **Part C**: confirmation gate, prompt-injection defence, reliability table.
+- **Deliverables**: `AI_USE.md`, `METRICS.md`, `RUN_LOG.txt`, the report PDF, the
+  recording and the `lab1` tag.
 
 ## Features implemented
 
@@ -88,45 +81,68 @@ title, company, location, category, salary, and deadline with a *View* link.
 Job categories in the seed data: internship, on campus, part time, full time.
 
 ### Company
-- Placeholder only (planned for a later step).
+Profile and logo, job postings, applicants (status + resume preview), students tab and
+events. See [docs/COMPANY_GUIDE.md](docs/COMPANY_GUIDE.md); the student side is in
+[docs/STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md).
 
 ## Testing
 
-Every student endpoint was tested by hand against the running backend, and the
-UI was clicked through live in the browser with a real test account (not just
-the API docs). Endpoint checks covered: sign up, view profile, update profile
-and confirm the change persisted, job search with no filters, filter by city,
-filter by category, apply with a real PDF (confirmed saved to disk), duplicate
-apply, non-PDF upload, browse events, eligible and ineligible event
-registration, and duplicate registration.
+**Backend** (pytest). The tests run the real app in-process against a *separate*
+MySQL database, `p05_handshake_test`, so your development data is never touched.
+One-time setup, then run:
 
-**Bug found during testing:** passing an invalid category value to job search
-silently returned an empty list instead of an error saying the category was
-invalid. See the tests section of the repo logs for details.
+```bash
+docker exec p05_mysql mysql -uroot -pchangeme -e "CREATE DATABASE IF NOT EXISTS p05_handshake_test; GRANT ALL PRIVILEGES ON p05_handshake_test.* TO 'handshake'@'%'; FLUSH PRIVILEGES;"
+cd backend && source venv/bin/activate
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The suite covers auth and input validation, profiles and picture uploads, jobs and
+applications, events and registrations, the student directory, preferences, the whole
+company side (including resume-preview path safety and who may see a student's contact
+details), unit tests for the services and file storage, an **API contract** test (fails
+if an endpoint is added, removed or renamed) and **architecture** tests (see below).
+Uploaded test files go to a temporary folder.
+
+**Frontend:** `cd frontend && npm test` runs the architecture checks (no extra install).
+The UI was also clicked through in a browser against the running backend.
+
+**Bugs the tests caught:** signup crashed with a 500 on over-long input; the student
+application status filter accepted any value (now 422); a job title of only spaces was
+saved as empty. Each is fixed and covered by a test.
 
 ## Project structure
 
+Each layer only talks to the one below it (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+
 ```
 backend/
-  main.py            FastAPI app, CORS + session middleware, router wiring, /health
-  db.py              MySQL connection
-  init_db.py         Creates tables
-  seed_generator.py  Generates seed data (SEED=5, CITY_SET above)
-  models/            Database models
-  schemas.py         Request/response schemas
-  routers/           auth_router, student_router, assistant_router (stub); company router to come
-  auth.py            Signup/login/logout/me
-  model_client.py    Ollama client stub (agent loop not yet built)
-  requirements.txt
+  main.py            App factory: middleware, routers, one domain-error handler, /health
+  config.py          Settings from the environment (the only module that reads it)
+  db.py              Engine, session, Base, get_db
+  dependencies.py    get_current_student / get_current_company
+  exceptions.py      Domain errors raised by services (400 / 401 / 404 / 413)
+  routers/           HTTP only: auth, student, job, event, preferences, company, assistant
+  services/          Business rules + database queries (no FastAPI): auth, student, job,
+                     application, event, preferences, company, storage (uploads), security
+  models/            SQLAlchemy tables
+  schemas/           Pydantic request/response models, split by domain
+  utils/             Small helpers (text)
+  tests/             pytest suite (see Testing)
+  init_db.py, seed_generator.py   Create tables / generate seed data (SEED=5)
+  model_client.py, agent.py, assistant_tools.py   Part B (in progress)
 frontend/
-  index.html         Loads Bootstrap 5.3.3 from CDN (chosen over Tailwind for simplicity)
   src/
-    main.jsx, App.jsx   Routing: /student/*, /company (placeholder)
-    api/                API client
-    components/         ProtectedRoute, AssistantChat, Avatar
-    utils/              assetUrl, errorMessage
-    context/            Auth/session state
-    pages/              StudentHome, CompanyHome, student pages
+    api/             The one HTTP client (Axios), ApiError
+    services/        Every backend call, one module per area (pages never call the API)
+    pages/           Route-level screens (pages/student, pages/company)
+    components/      Reusable UI (AppNavbar, Logo, AuthLayout, ListInput, ...)
+    context/         Auth/session state
+    utils/           Formatting and error helpers
+    styles/          theme.css
+  tests/             Architecture checks (npm test)
+docs/                STUDENT_GUIDE, COMPANY_GUIDE, ARCHITECTURE
 docker-compose.yml   MySQL container
 .env.example         Environment template
 AI_USE.md, METRICS.md, RUN_LOG.txt   Lab deliverables

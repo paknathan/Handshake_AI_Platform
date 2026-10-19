@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as companyService from '../../services/companyService.js'
 import errorMessage from '../../utils/errorMessage.js'
 
 const EMPTY = { name: '', description: '', date: '', time: '', location: '', eligibility: '' }
@@ -31,8 +31,7 @@ export default function CompanyEvents() {
 
   async function loadEvents() {
     try {
-      const res = await apiClient.get('/companies/me/events')
-      setEvents(res.data)
+      setEvents(await companyService.listEvents())
       setLoadError('')
     } catch (err) {
       setLoadError(errorMessage(err, 'Could not load your events'))
@@ -51,7 +50,7 @@ export default function CompanyEvents() {
     setStatus('')
     setPosting(true)
     try {
-      await apiClient.post('/companies/me/events', buildPayload(form))
+      await companyService.createEvent(buildPayload(form))
       setForm(EMPTY)
       setStatus('Event posted.')
       await loadEvents()

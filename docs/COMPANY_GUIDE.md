@@ -232,8 +232,6 @@ When `contact_visible` is `true`, `email` and `phone` are filled in.
   both at once.
 - **Seeded demo applications have no resume file**, so *Preview* is disabled for
   them. Only resumes uploaded through the app can be previewed.
-- **The resume's file type is taken from what the browser declared** when the
-  student uploaded it; the file's bytes are not verified as a real PDF.
 - **Skill search is substring-based** (skills are stored as one comma-separated
   text field).
 - Jobs and events cannot be edited or deleted after posting — the lab's

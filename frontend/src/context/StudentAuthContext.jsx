@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import apiClient from '../api/client.js'
+import * as authService from '../services/authService.js'
 
 const StudentAuthContext = createContext(null)
 
@@ -14,9 +14,9 @@ export function StudentAuthProvider({ children }) {
 
   async function refreshMe() {
     try {
-      const res = await apiClient.get('/auth/me')
-      if (res.data.role === 'student') {
-        setStudent(res.data.user)
+      const me = await authService.getCurrentUser()
+      if (me.role === 'student') {
+        setStudent(me.user)
       } else {
         setStudent(null) // logged in as a company, not a student
       }
@@ -33,17 +33,15 @@ export function StudentAuthProvider({ children }) {
   }, [])
 
   async function login(email, password) {
-    const res = await apiClient.post('/auth/student/login', { email, password })
-    setStudent(res.data)
+    setStudent(await authService.loginStudent(email, password))
   }
 
   async function signup(payload) {
-    const res = await apiClient.post('/auth/student/signup', payload)
-    setStudent(res.data)
+    setStudent(await authService.signupStudent(payload))
   }
 
   async function logout() {
-    await apiClient.post('/auth/logout')
+    await authService.logout()
     setStudent(null)
   }
 

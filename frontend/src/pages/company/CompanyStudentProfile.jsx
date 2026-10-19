@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as companyService from '../../services/companyService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
@@ -13,11 +13,13 @@ export default function CompanyStudentProfile() {
 
   useEffect(() => {
     setStudent(null)
-    apiClient
-      .get(`/companies/me/students/${studentId}`)
-      .then((res) => setStudent(res.data))
+    setNotFound(false)
+    setError('')
+    companyService
+      .getStudent(studentId)
+      .then(setStudent)
       .catch((err) => {
-        if (err.response?.status === 404) setNotFound(true)
+        if (err.status === 404) setNotFound(true)
         else setError(errorMessage(err, 'Could not load this student'))
       })
   }, [studentId])

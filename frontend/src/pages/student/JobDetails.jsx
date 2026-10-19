@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as jobService from '../../services/jobService.js'
 import CompanyTile from '../../components/CompanyTile.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 import { categoryLabel, formatDate, formatSalary } from '../../utils/format.js'
@@ -15,9 +15,11 @@ export default function JobDetails() {
   const [applying, setApplying] = useState(false)
 
   useEffect(() => {
-    apiClient
-      .get(`/jobs/${jobId}`)
-      .then((res) => setJob(res.data))
+    setNotFound(false)
+    setJob(null)
+    jobService
+      .getJob(jobId)
+      .then(setJob)
       .catch(() => setNotFound(true))
   }, [jobId])
 
@@ -31,11 +33,7 @@ export default function JobDetails() {
     setApplying(true)
     setMessage('')
     try {
-      const formData = new FormData()
-      formData.append('resume', resumeFile)
-      // Don't set Content-Type manually -- the browser adds the
-      // multipart boundary automatically for FormData bodies.
-      await apiClient.post(`/jobs/${jobId}/apply`, formData)
+      await jobService.applyToJob(jobId, resumeFile)
       setMessage('Applied successfully!')
       setMessageType('success')
     } catch (err) {

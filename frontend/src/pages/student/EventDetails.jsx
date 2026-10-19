@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as eventService from '../../services/eventService.js'
 import errorMessage from '../../utils/errorMessage.js'
 import { dateParts, formatDate, formatTime } from '../../utils/format.js'
 
@@ -13,9 +13,11 @@ export default function EventDetails() {
   const [registering, setRegistering] = useState(false)
 
   useEffect(() => {
-    apiClient
-      .get(`/events/${eventId}`)
-      .then((res) => setEvent(res.data))
+    setNotFound(false)
+    setEvent(null)
+    eventService
+      .getEvent(eventId)
+      .then(setEvent)
       .catch(() => setNotFound(true))
   }, [eventId])
 
@@ -23,7 +25,7 @@ export default function EventDetails() {
     setRegistering(true)
     setMessage('')
     try {
-      await apiClient.post(`/events/${eventId}/register`)
+      await eventService.registerForEvent(eventId)
       setMessage('You are registered!')
       setMessageType('success')
     } catch (err) {

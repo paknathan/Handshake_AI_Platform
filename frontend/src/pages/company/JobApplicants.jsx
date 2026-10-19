@@ -1,27 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as companyService from '../../services/companyService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
 const STATUSES = ['Pending', 'Reviewed', 'Declined']
-
-/**
- * With responseType 'blob', an error body also arrives as a Blob rather than
- * parsed JSON, so read the text out of it to show the backend's message.
- */
-async function resumeErrorMessage(err) {
-  const data = err?.response?.data
-  if (data instanceof Blob) {
-    try {
-      const parsed = JSON.parse(await data.text())
-      if (typeof parsed.detail === 'string') return parsed.detail
-    } catch {
-      /* fall through to the generic message */
-    }
-  }
-  return errorMessage(err, 'Could not load the resume')
-}
 
 export default function JobApplicants() {
   const { jobId } = useParams()
@@ -41,10 +24,11 @@ export default function JobApplicants() {
   // The job title isn't returned by the applicants endpoint, so find it in
   // this company's own job list (which also confirms the job is theirs).
   useEffect(() => {
-    apiClient
-      .get('/companies/me/jobs')
-      .then((res) => {
-        const job = res.data.find((j) => String(j.id) === String(jobId))
+    setNotFound(false)
+    companyService
+      .listJobs()
+      .then((jobs) => {
+        const job = jobs.find((j) => String(j.id) === String(jobId))
         if (job) setJobTitle(job.title)
         else setNotFound(true)
       })
@@ -54,12 +38,11 @@ export default function JobApplicants() {
   useEffect(() => {
     setApplicants(null)
     setLoadError('')
-    const params = statusFilter ? { status: statusFilter } : {}
-    apiClient
-      .get(`/companies/me/jobs/${jobId}/applications`, { params })
-      .then((res) => setApplicants(res.data))
+    companyService
+      .listApplicants(jobId, statusFilter)
+      .then(setApplicants)
       .catch((err) => {
-        if (err.response?.status === 404) setNotFound(true)
+        if (err.status === 404) setNotFound(true)
         else setLoadError(errorMessage(err, 'Could not load applicants'))
       })
   }, [jobId, statusFilter])
@@ -73,10 +56,10 @@ export default function JobApplicants() {
     setSavingId(applicationId)
     setRowError((r) => ({ ...r, [applicationId]: '' }))
     try {
-      const res = await apiClient.put(`/companies/me/applications/${applicationId}/status`, { status: newStatus })
+      const updated = await companyService.updateApplicationStatus(applicationId, newStatus)
       setApplicants((list) =>
         list
-          .map((a) => (a.application_id === applicationId ? res.data : a))
+          .map((a) => (a.application_id === applicationId ? updated : a))
           // when filtering by a status, a row that no longer matches drops out
           .filter((a) => !statusFilter || a.status === statusFilter),
       )
@@ -91,13 +74,11 @@ export default function JobApplicants() {
     setPreviewError('')
     setPreviewLoadingId(applicant.application_id)
     try {
-      const res = await apiClient.get(`/companies/me/applications/${applicant.application_id}/resume`, {
-        responseType: 'blob',
-      })
-      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+      const pdf = await companyService.getResumePdf(applicant.application_id)
+      const url = URL.createObjectURL(pdf)
       setPreview({ applicationId: applicant.application_id, name: applicant.student.name, url })
     } catch (err) {
-      setPreviewError(await resumeErrorMessage(err))
+      setPreviewError(errorMessage(err, 'Could not load the resume'))
     } finally {
       setPreviewLoadingId(null)
     }

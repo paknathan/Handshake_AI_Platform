@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import apiClient from '../../api/client.js'
+import * as studentService from '../../services/studentService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 import { useStudentAuth } from '../../context/StudentAuthContext.jsx'
@@ -65,11 +65,11 @@ export default function StudentProfile() {
   const fileInput = useRef(null)
 
   useEffect(() => {
-    apiClient
-      .get('/students/me/profile')
-      .then((res) => {
-        setProfile(res.data)
-        setForm(res.data)
+    studentService
+      .getProfile()
+      .then((data) => {
+        setProfile(data)
+        setForm(data)
       })
       .catch((err) => setLoadError(errorMessage(err, 'Could not load your profile')))
   }, [])
@@ -84,9 +84,9 @@ export default function StudentProfile() {
     setStatus('')
     setSaving(true)
     try {
-      const res = await apiClient.put('/students/me/profile', buildPayload(form))
-      setProfile(res.data)
-      setForm(res.data)
+      const data = await studentService.updateProfile(buildPayload(form))
+      setProfile(data)
+      setForm(data)
       setStatus('Profile updated.')
       refreshMe() // so the name in the top bar stays current
     } catch (err) {
@@ -114,14 +114,12 @@ export default function StudentProfile() {
       setPictureError('Picture must be 2 MB or smaller.')
       return
     }
-    const body = new FormData()
-    body.append('picture', file)
     setUploading(true)
     try {
-      const res = await apiClient.post('/students/me/profile-picture', body)
-      setProfile(res.data)
+      const data = await studentService.uploadProfilePicture(file)
+      setProfile(data)
       // Only swap the picture; don't overwrite unsaved edits in the form.
-      setForm((f) => ({ ...f, profile_picture: res.data.profile_picture }))
+      setForm((f) => ({ ...f, profile_picture: data.profile_picture }))
       setPictureStatus('Picture updated.')
       refreshMe() // so the avatar in the top bar updates
       if (fileInput.current) fileInput.current.value = ''

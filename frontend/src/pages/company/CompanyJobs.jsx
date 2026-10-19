@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as companyService from '../../services/companyService.js'
 import errorMessage from '../../utils/errorMessage.js'
 
 const CATEGORIES = ['full_time', 'part_time', 'on_campus', 'internship']
@@ -27,8 +27,7 @@ export default function CompanyJobs() {
 
   async function loadJobs() {
     try {
-      const res = await apiClient.get('/companies/me/jobs')
-      setJobs(res.data)
+      setJobs(await companyService.listJobs())
       setLoadError('')
     } catch (err) {
       setLoadError(errorMessage(err, 'Could not load your jobs'))
@@ -51,7 +50,7 @@ export default function CompanyJobs() {
     }
     setPosting(true)
     try {
-      await apiClient.post('/companies/me/jobs', buildPayload(form))
+      await companyService.createJob(buildPayload(form))
       setForm(EMPTY)
       setStatus('Job posted.')
       await loadJobs()

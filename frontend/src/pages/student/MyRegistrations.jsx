@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import apiClient from '../../api/client.js'
+import * as studentService from '../../services/studentService.js'
 import errorMessage from '../../utils/errorMessage.js'
 import { dateParts, formatDate } from '../../utils/format.js'
 
@@ -8,9 +8,9 @@ export default function MyRegistrations() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    apiClient
-      .get('/students/me/registrations')
-      .then((res) => setRegistrations(res.data))
+    studentService
+      .listRegistrations()
+      .then(setRegistrations)
       .catch((err) => setError(errorMessage(err, 'Could not load your registrations')))
   }, [])
 

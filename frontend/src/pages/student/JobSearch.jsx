@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as jobService from '../../services/jobService.js'
 import CompanyTile from '../../components/CompanyTile.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 import { categoryLabel, formatDate, formatSalary } from '../../utils/format.js'
@@ -33,14 +33,10 @@ export default function JobSearch() {
     setError('')
     setLoading(true)
     try {
-      const query = {}
-      if (f.q.trim()) query.q = f.q.trim()
-      if (f.category) query.category = f.category
-      if (f.city.trim()) query.city = f.city.trim()
-      const res = await apiClient.get('/jobs', { params: query })
-      setJobs(res.data)
+      const found = await jobService.searchJobs({ q: f.q.trim(), category: f.category, city: f.city.trim() })
+      setJobs(found)
       // keep the current selection if it's still in the results, else pick the first
-      setSelectedId((prev) => (res.data.some((j) => j.id === prev) ? prev : res.data[0]?.id ?? null))
+      setSelectedId((prev) => (found.some((j) => j.id === prev) ? prev : found[0]?.id ?? null))
     } catch (err) {
       setError(errorMessage(err, 'Search failed'))
     } finally {
@@ -61,9 +57,9 @@ export default function JobSearch() {
     }
     setDetail(null)
     setDetailError('')
-    apiClient
-      .get(`/jobs/${selectedId}`)
-      .then((res) => setDetail(res.data))
+    jobService
+      .getJob(selectedId)
+      .then(setDetail)
       .catch((err) => setDetailError(errorMessage(err, 'Could not load this job')))
   }, [selectedId])
 

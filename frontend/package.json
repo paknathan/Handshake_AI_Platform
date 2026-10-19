@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --port 9051",
     "build": "vite build",
-    "preview": "vite preview --port 9051"
+    "preview": "vite preview --port 9051",
+    "test": "node --test"
   },
   "dependencies": {
     "react": "^18.3.1",

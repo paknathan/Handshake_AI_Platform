@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as studentService from '../../services/studentService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
@@ -16,11 +16,7 @@ export default function StudentsBrowse() {
     setError('')
     setLoading(true)
     try {
-      const params = {}
-      if (q.trim()) params.q = q.trim()
-      if (major.trim()) params.major = major.trim()
-      const res = await apiClient.get('/students', { params })
-      setStudents(res.data)
+      setStudents(await studentService.searchStudents({ q: q.trim(), major: major.trim() }))
     } catch (err) {
       setError(errorMessage(err, 'Search failed'))
     } finally {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as eventService from '../../services/eventService.js'
 import errorMessage from '../../utils/errorMessage.js'
 import { dateParts, formatTime } from '../../utils/format.js'
 
@@ -15,9 +15,7 @@ export default function EventsBrowse() {
     setError('')
     setLoading(true)
     try {
-      const params = q.trim() ? { q: q.trim() } : {}
-      const res = await apiClient.get('/events', { params })
-      setEvents(res.data)
+      setEvents(await eventService.searchEvents(q.trim()))
     } catch (err) {
       setError(errorMessage(err, 'Could not load events'))
     } finally {

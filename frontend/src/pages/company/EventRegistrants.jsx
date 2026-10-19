@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as companyService from '../../services/companyService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
@@ -14,10 +14,10 @@ export default function EventRegistrants() {
   // The registrations endpoint doesn't return the event, so find its name in
   // this company's own event list.
   useEffect(() => {
-    apiClient
-      .get('/companies/me/events')
-      .then((res) => {
-        const ev = res.data.find((e) => String(e.id) === String(eventId))
+    companyService
+      .listEvents()
+      .then((events) => {
+        const ev = events.find((e) => String(e.id) === String(eventId))
         if (ev) setEventName(ev.name)
       })
       .catch(() => { /* the registrations request below reports the error */ })
@@ -25,11 +25,13 @@ export default function EventRegistrants() {
 
   useEffect(() => {
     setRegistrants(null)
-    apiClient
-      .get(`/companies/me/events/${eventId}/registrations`)
-      .then((res) => setRegistrants(res.data))
+    setNotFound(false)
+    setError('')
+    companyService
+      .listEventRegistrations(eventId)
+      .then(setRegistrants)
       .catch((err) => {
-        if (err.response?.status === 404) setNotFound(true)
+        if (err.status === 404) setNotFound(true)
         else setError(errorMessage(err, 'Could not load registrations'))
       })
   }, [eventId])

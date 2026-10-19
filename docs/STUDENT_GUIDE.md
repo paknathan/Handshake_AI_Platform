@@ -89,7 +89,8 @@ Open a job and choose a **PDF** resume, then click **Apply**.
 | First application, PDF, before the deadline | Created with status **Pending** |
 | Already applied to this job | *"You already applied to this job"* |
 | Deadline has passed | *"Application deadline has passed"* |
-| File is not a PDF | *"Resume must be a PDF file"* |
+| File is not a PDF (checked by its contents, not just its name) | *"Resume must be a PDF file"* |
+| File over 10 MB | *"Resume must be 10 MB or smaller"* (413) |
 
 ### My Applications
 Shows each application with job, company, date applied and status
@@ -174,7 +175,7 @@ field but is rejected for `name` and `email`.
 |---|---|---|---|---|
 | GET | `/jobs` | `q`, `category` (`full_time` \| `part_time` \| `on_campus` \| `internship`), `city` | 200 list | 422 unknown category |
 | GET | `/jobs/{job_id}` | — | 200 job + company info | 404 |
-| POST | `/jobs/{job_id}/apply` | `multipart/form-data`, field `resume` (PDF) | 201 application | 400 deadline / duplicate / not PDF · 404 |
+| POST | `/jobs/{job_id}/apply` | `multipart/form-data`, field `resume` (PDF) | 201 application | 400 deadline / duplicate / not PDF · 404 · 413 over 10 MB |
 
 ```json
 // GET /jobs/219
@@ -189,7 +190,7 @@ field but is rejected for `name` and `email`.
 
 | Method | Path | Query | Success |
 |---|---|---|---|
-| GET | `/students/me/applications` | `status` (`Pending` \| `Reviewed` \| `Declined`) | 200 list, newest first |
+| GET | `/students/me/applications` | `status` (`Pending` \| `Reviewed` \| `Declined`) | 200 list, newest first; 422 for any other status |
 
 Each item: `id`, `job_id`, `job_title`, `company_name`, `status`,
 `applied_date`, `resume_path`.
@@ -281,8 +282,6 @@ A 422 looks like this (note `detail` is a **list**, unlike the others):
 - **One login cookie is shared by students and companies.** Logging in as a
   company in the same browser logs the student out. Use a private window to be
   both at once.
-- **The resume check relies on the declared file type** (`application/pdf`). The
-  file's bytes are not inspected for applications (they are for pictures).
 - **Seeded applications have no resume file** — their resume path is a
   placeholder. Only resumes uploaded through the app exist on disk.
 - **The AI Assistant is a stub** until Part B.

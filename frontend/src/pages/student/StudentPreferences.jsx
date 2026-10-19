@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import apiClient from '../../api/client.js'
+import * as studentService from '../../services/studentService.js'
 import ListInput from '../../components/ListInput.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
@@ -45,11 +45,11 @@ export default function StudentPreferences() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    apiClient
-      .get('/students/me/preferences')
-      .then((res) => {
-        setSaved(res.data)
-        setForm(toForm(res.data))
+    studentService
+      .getPreferences()
+      .then((prefs) => {
+        setSaved(prefs)
+        setForm(toForm(prefs))
       })
       .catch((err) => setLoadError(errorMessage(err, 'Could not load your preferences')))
   }, [])
@@ -69,10 +69,10 @@ export default function StudentPreferences() {
     setStatus('')
     setSaving(true)
     try {
-      const res = await apiClient.put('/students/me/preferences', toPayload(form))
-      setSaved(res.data)
-      setForm(toForm(res.data))
-      setStatus(res.data.has_preferences ? 'Preferences saved.' : 'Saved — but nothing is selected, so there are no preferences.')
+      const prefs = await studentService.savePreferences(toPayload(form))
+      setSaved(prefs)
+      setForm(toForm(prefs))
+      setStatus(prefs.has_preferences ? 'Preferences saved.' : 'Saved — but nothing is selected, so there are no preferences.')
     } catch (err) {
       setError(errorMessage(err, 'Could not save your preferences'))
     } finally {
@@ -85,10 +85,10 @@ export default function StudentPreferences() {
     setStatus('')
     setSaving(true)
     try {
-      await apiClient.delete('/students/me/preferences')
-      const res = await apiClient.get('/students/me/preferences')
-      setSaved(res.data)
-      setForm(toForm(res.data))
+      await studentService.clearPreferences()
+      const prefs = await studentService.getPreferences()
+      setSaved(prefs)
+      setForm(toForm(prefs))
       setStatus('Preferences cleared.')
     } catch (err) {
       setError(errorMessage(err, 'Could not clear your preferences'))

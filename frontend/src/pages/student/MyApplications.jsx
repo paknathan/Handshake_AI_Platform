@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import apiClient from '../../api/client.js'
+import * as studentService from '../../services/studentService.js'
 import errorMessage from '../../utils/errorMessage.js'
 import { formatDate, statusChipClass } from '../../utils/format.js'
 
@@ -13,10 +13,9 @@ export default function MyApplications() {
   useEffect(() => {
     setApplications(null)
     setError('')
-    const params = status ? { status } : {}
-    apiClient
-      .get('/students/me/applications', { params })
-      .then((res) => setApplications(res.data))
+    studentService
+      .listApplications(status)
+      .then(setApplications)
       .catch((err) => setError(errorMessage(err, 'Could not load your applications')))
   }, [status])
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as studentService from '../../services/studentService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
@@ -13,9 +13,9 @@ export default function StudentPublicProfile() {
   useEffect(() => {
     setStudent(null)
     setError('')
-    apiClient
-      .get(`/students/${studentId}`)
-      .then((res) => setStudent(res.data))
+    studentService
+      .getStudent(studentId)
+      .then(setStudent)
       .catch((err) => setError(errorMessage(err, 'Could not load this student')))
   }, [studentId])
 
