@@ -11,6 +11,7 @@ from .application import Application, ApplicationStatus
 from .event import Event
 from .registration import Registration
 from .preferences import StudentPreferences
+from .saved_job import SavedJob
 
 __all__ = [
     "Student",
@@ -22,4 +23,5 @@ __all__ = [
     "Event",
     "Registration",
     "StudentPreferences",
+    "SavedJob",
 ]

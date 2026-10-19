@@ -68,27 +68,22 @@ pages/ , components/ , context/  ─►  services/  ─►  api/client.js  ─�
 - Backend: `python -m pytest` (needs the `p05_handshake_test` database, see the README).
 - Frontend: `npm test` (architecture checks).
 
-## For the Part B assistant tools
-Tools run inside the backend, so they should call the **services directly**, not the HTTP API,
-and must catch `DomainError` and return a string (a tool must never raise):
-
-```python
-from db import SessionLocal
-from exceptions import DomainError
-from services import job_service, preferences_service
-
-def get_student_preferences(student_id):
-    with SessionLocal() as db:
-        prefs = preferences_service.load_preferences(db, student_id)
-    if not prefs["has_preferences"]:
-        return "This student has no saved preferences."
-    return str(prefs)
+## The assistant (Part B and C)
 ```
+routers/assistant_routes.py     POST /assistant/chat, /assistant/confirm   (HTTP only)
+services/assistant_service.py   per-student conversation memory + web confirmation hand-off
+agent.py                        run_assistant(): the hand-built loop, iteration ceiling, repair path,
+                                injection wrapper, confirmation gate (no agent framework)
+assistant_tools.py              the five tool schemas + implementations (always return a string)
+confirmation.py                 confirm_action(tool_name, arguments, auto_approve=False)
+model_client.py                 ModelClient.complete(messages, tools) + OllamaModelClient:
+                                the ONLY code that talks to Ollama
+```
+Tools run inside the backend and call the **services directly** (not the HTTP API). They catch every
+exception and return a string. `save_job_or_event` uses `saved_service.save_job` for jobs and the
+existing `event_service.register_for_event` for events, so eligibility and duplicate rules are the
+same as in the UI. Which tool does what, and what each returns, is in `assistant_tools.py`.
 
-| Tool | Service to use | Gap |
-|---|---|---|
-| `get_student_preferences` | `preferences_service.load_preferences` | none |
-| `search_jobs` | `job_service.search_jobs(db, q, category, city)` | salary, skills, remote and deadline filters don't exist yet (jobs have no skills/remote fields) |
-| `get_job_details` | `job_service.get_job` | none |
-| `search_events` | `event_service.list_upcoming_events(db, q)` | city, date range and major filters don't exist yet |
-| `save_job_or_event` | — | no saved-items table or service yet |
+How a gated call flows on the web: the loop asks `confirm_action`; the web approver raises
+`ConfirmationRequired`; the loop pauses and `/assistant/chat` returns a `pending_action`; the student
+answers via `/assistant/confirm`; `resume_assistant` runs or cancels the call and the model answers.

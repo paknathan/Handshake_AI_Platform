@@ -21,7 +21,7 @@ available at `http://127.0.0.1:9050/docs` while the backend is running.
 |---|---|---|
 | Sign up | `/student/signup` | Create an account with name, email, password, college |
 | Log in | `/student/login` | Start a session; lands on Home |
-| Home | `/student/home` | Dashboard with the AI Assistant chat panel (stub until Part B) |
+| Home | `/student/home` | Dashboard with the AI Assistant chat panel |
 | Profile | `/student/profile` | View and edit your profile; upload a profile picture |
 | Jobs | `/student/jobs` | Search jobs by title/company; filter by category and city |
 | Job details | `/student/jobs/:id` | Full job and company info; apply with a PDF resume |
@@ -129,8 +129,10 @@ didn't add is added automatically when you click away or press Save. If nothing
 is saved, the page says so, and the assistant will too.
 
 ### AI Assistant (Home page)
-The chat panel is in place, but the assistant itself arrives with Part B of the
-lab. For now every message gets the same fixed reply.
+Ask about jobs and events in plain English ("Find an internship in my city", "Make it higher
+paying"). The assistant searches the real data with its tools and never invents postings. If it
+wants to **save a job or register you for an event** it first shows an *Approve / Decline* bar;
+nothing changes until you answer. Declining makes it acknowledge and stop, it does not retry.
 
 ---
 
@@ -250,11 +252,15 @@ preferences you get is decided by your login: a `student_id` in the body is igno
   "updated_at": "2026-10-19T01:04:41" }
 ```
 
-### AI Assistant (stub)
+### AI Assistant
 
 | Method | Path | Body | Success |
 |---|---|---|---|
-| POST | `/assistant/chat` | `{"message": "…"}` (1–2000 chars) | 200 `{"reply": "…"}` — fixed text until Part B |
+| POST | `/assistant/chat` | `{"message": "…"}` (1–2000 chars) | 200 `{"reply": "…", "pending_action": null}`. When the assistant wants to save a job / register for an event, `pending_action` is `{"tool_name": "save_job_or_event", "arguments": {"item_type": "job", "item_id": 7}}` and nothing has changed yet. 400 if a previous action is still unanswered |
+| POST | `/assistant/confirm` | `{"approved": true}` or `false` | 200 same shape as `/assistant/chat` (the assistant's follow-up). 400 if nothing is pending |
+
+Both need a student login (401 otherwise). Conversation memory is kept per student on the server
+(it is lost when the backend restarts).
 
 ---
 
@@ -284,7 +290,7 @@ A 422 looks like this (note `detail` is a **list**, unlike the others):
   both at once.
 - **Seeded applications have no resume file** — their resume path is a
   placeholder. Only resumes uploaded through the app exist on disk.
-- **The AI Assistant is a stub** until Part B.
+- **Assistant conversations are kept in server memory**, per student; restarting the backend clears them.
 - Job search is a plain substring match; there is no ranking or pagination.
-- **Preferences are saved but not yet used by search.** The assistant will read
-  them in Part B; the Jobs and Events pages do not filter by them automatically.
+- **Preferences are read by the assistant** (`get_student_preferences`); the Jobs and Events
+  pages do not filter by them automatically.

@@ -17,3 +17,9 @@ dist/
 
 # Uploaded resumes -- user data, not source
 backend/uploads/
+
+# Office lock files
+~$*
+
+# Local virtualenv / eval scratch
+.pytest_cache/

@@ -9,7 +9,7 @@ Each partner documents: (1) how they used an AI assistant, (2) one incorrect AI 
 
 ### 1. Assistant use
 
-**Tool:** Claude (Anthropic), chat interface, **[dates, e.g. Oct 5 to Oct 19, 2026]**.
+**Tool:** Claude (Anthropic), chat interface, **[fill in your dates, e.g. Oct 5 to Oct 19, 2026]**.
 **I also used Gemini to produce the first draft of
 `assistant_tools.py`**
 
@@ -67,26 +67,40 @@ final logged run (`RUN_LOG.txt`, commit `c6f977e`), Test 1 returns jobs with dea
 
 ---
 
-## **[Partner name]**: Part A (Handshake platform)
+## Akanksha Shukla: Part A (Handshake platform)
+- Tool used: Claude (Claude Code and claude.ai chat). I used it for most of Part A: the
+  project scaffold, database models and seed generator, session login, the student and
+  company endpoints and React pages, the logo and UI redesign, splitting the backend into
+  routers and services, the automated tests, and the guides in `docs/`. I ran and checked
+  everything against the real MySQL database and in the browser before keeping it.
 
-> My partner fills this section in herself, in her own words. It must include the same four
-> items, and it should describe her real use, including any tools other than Claude.
+### Incorrect output 1: job posting date default rejected by MySQL
+- Incorrect output: The AI wrote the `Job` model with
+  `posting_date = Column(Date, server_default=func.current_date())`. SQLAlchemy turned that
+  into `DEFAULT CURRENT_DATE` on a `DATE` column, which MySQL 8 does not accept.
+- How detected: Running `python init_db.py` against the real MySQL container failed with a
+  MySQL syntax error (1064) near `CURRENT_DATE` while creating the `jobs` table.
+- Fix: Replaced it with a Python-side default (`default=date.today`) in `models/job.py`, then
+  re-ran `init_db.py` and `seed_generator.py` successfully.
 
-### 1. Assistant use
-**[Tool(s), dates, and which files or tasks the AI helped with: for example
-`preferences_service.py`, auth routes, the React pages, seed generator, tests. Say what
-the AI produced and what she wrote or changed herself.]**
-
-### 2. One incorrect output
-**[One specific wrong AI output, with the actual code or message it produced.]**
-
-### 3. How it was detected
-**[Test failure, error message, code review, or manual check.]**
-
-### 4. The fix
-**[What she changed, and how she confirmed it works.]**
+### Incorrect output 2: student application status filter accepted any value
+- Incorrect output: The AI wrote `GET /students/me/applications?status=...` so that `status`
+  was read as plain text. A made-up status such as `Hired` was silently accepted and returned
+  `200` with an empty list, while the equivalent company endpoint correctly returned `422`.
+- How detected: The automated test suite (pytest). A test that expects an unknown status to
+  be rejected failed against the existing code
+  (`test_applications_are_listed_with_status_filter`).
+- Fix: Typed the query parameter as the `ApplicationStatus` enum, so FastAPI now returns a
+  `422` that lists the allowed values. The test passes and stays in the suite.
 
 ---
+
+## Final review pass (both partners should confirm this)
+
+On 2026-10-19 a Claude Code session reviewed the repository against the lab document and made the final
+fixes: the `SavedJob`/`Student.saved_jobs` mapping error, the web confirmation flow, the repair path and
+failure classification, the instruction scrubber, `tests/test_agent.py`, the evaluation scripts and the
+documentation. Whichever partner submits these changes must read them and be able to explain them.
 
 ## Integrity statement
 

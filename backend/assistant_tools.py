@@ -2,11 +2,10 @@
 from datetime import date
 from sqlalchemy import or_, select
 from db import SessionLocal
-from models import Job, Company, Event, Registration
+from exceptions import DomainError
+from models import Job, Company, Event, Student
 from models.job import JobCategory
-from models.saved_job import SavedJob
-from services import preferences_service
-from confirmation import confirm_action
+from services import event_service, preferences_service, saved_service
 
 SEARCH_JOBS_SCHEMA = {
     "type": "function",
@@ -118,7 +117,7 @@ SAVE_JOB_OR_EVENT_SCHEMA = {
     "type": "function",
     "function": {
         "name": "save_job_or_event",
-        "description": "Save a job or register for an event for the current student. Requires item_type ('job' or 'event') and item_id.",
+        "description": "Save a job, or register the student for an event. CHANGES STATE: the student is asked to confirm first. Use only when the student explicitly asks to save a job or sign up for an event; take the id from a previous search result. Do not retry if the student declines.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -288,49 +287,33 @@ def search_events(student_id, name=None, city=None, date_from=None, date_to=None
     except Exception as e:
         return "Event search could not be completed at this time."
 
-def save_job_or_event(student_id, item_type=None, item_id=None, job_id=None, event_id=None, auto_approve=False):
-    if not item_type:
-        if job_id is not None:
-            item_type = "job"
-            item_id = job_id
-        elif event_id is not None:
-            item_type = "event"
-            item_id = event_id
+def save_job_or_event(student_id, item_type=None, item_id=None):
+    """Save a job, or register for an event, for the current student.
 
-    if not item_type or item_id is None:
-        return "Please specify both item_type ('job' or 'event') and item_id to save."
-
-    item_type = item_type.strip().lower()
-
-    approved = confirm_action("save_job_or_event", {"item_type": item_type, "item_id": item_id}, auto_approve=auto_approve)
-    if not approved:
-        return "Action cancelled: the student declined the confirmation prompt to save this item."
-
+    State-changing, so the agent loop asks the student to confirm BEFORE this runs
+    (agent.GATED_TOOLS / confirmation.confirm_action). Always returns a string."""
     try:
+        item_type = (item_type or "").strip().lower()
+        if item_type not in ("job", "event") or item_id is None:
+            return "Please specify item_type ('job' or 'event') and a numeric item_id to save."
+        try:
+            item_id = int(item_id)
+        except (TypeError, ValueError):
+            return f"'{item_id}' is not a valid numeric id."
         with SessionLocal() as db:
             if item_type == "job":
-                job = db.get(Job, item_id)
-                if not job:
-                    return f"No job found with ID {item_id}."
-                
-                saved_item = SavedJob(student_id=student_id, job_id=item_id)
-                db.add(saved_item)
-                db.commit()
-                return f"Successfully saved job #{item_id}: {job.title} at {job.company.name}."
-
-            elif item_type == "event":
-                event = db.get(Event, item_id)
-                if not event:
-                    return f"No event found with ID {item_id}."
-                
-                registration = Registration(student_id=student_id, event_id=item_id)
-                db.add(registration)
-                db.commit()
-                return f"Successfully registered for event #{item_id}: {event.name} on {event.date.isoformat()}."
-            else:
-                return f"Unknown item type '{item_type}'. Must be 'job' or 'event'."
-    except Exception as e:
-        return f"Unable to complete saving {item_type} right now."
+                job = saved_service.save_job(db, student_id, item_id)
+                return f"Saved job #{item_id}: {job.title} at {job.company.name}."
+            student = db.get(Student, student_id)
+            if student is None:
+                return "Could not find the current student."
+            registration = event_service.register_for_event(db, student, item_id)
+            event = registration.event
+            return f"Registered for event #{item_id}: {event.name} on {event.date.isoformat()}."
+    except DomainError as e:
+        return f"Could not save: {e.message}"
+    except Exception:
+        return f"Unable to complete saving the {item_type or 'item'} right now."
 
 # Register them in your TOOL_REGISTRY dictionary
 TOOL_REGISTRY = {
