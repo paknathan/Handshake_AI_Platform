@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useCompanyAuth } from '../../context/CompanyAuthContext.jsx'
+import AuthLayout from '../../components/AuthLayout.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
 export default function CompanyLogin() {
@@ -26,25 +27,26 @@ export default function CompanyLogin() {
   }
 
   return (
-    <div className="container" style={{ maxWidth: 480 }}>
-      <h2 className="mt-4 mb-3">Company Login</h2>
+    <AuthLayout
+      audience="company"
+      title="Employer log in"
+      subtitle="Manage your jobs, applicants and events."
+      footer={<>New employer? <Link to="/company/signup">Create an account</Link></>}
+    >
       {error && <div className="alert alert-danger">{error}</div>}
       <form onSubmit={handleSubmit}>
         <div className="mb-3">
           <label className="form-label">Email</label>
           <input className="form-control" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
-        <div className="mb-3">
+        <div className="mb-4">
           <label className="form-label">Password</label>
           <input className="form-control" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
-        <button className="btn btn-primary" type="submit" disabled={submitting}>
+        <button className="btn btn-primary w-100" type="submit" disabled={submitting}>
           {submitting ? 'Logging in...' : 'Log in'}
         </button>
       </form>
-      <p className="mt-3">
-        No account? <Link to="/company/signup">Sign up</Link>
-      </p>
-    </div>
+    </AuthLayout>
   )
 }

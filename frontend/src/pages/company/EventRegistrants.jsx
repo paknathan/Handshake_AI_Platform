@@ -36,7 +36,7 @@ export default function EventRegistrants() {
 
   if (notFound) {
     return (
-      <div className="container mt-4">
+      <div className="container hs-page">
         <p>Event not found.</p>
         <Link to="/company/events">&larr; Back to my events</Link>
       </div>
@@ -44,8 +44,8 @@ export default function EventRegistrants() {
   }
 
   return (
-    <div className="container">
-      <p className="mt-4 mb-1"><Link to="/company/events">&larr; Back to my events</Link></p>
+    <div className="container hs-page">
+      <p className="mb-1"><Link to="/company/events">&larr; Back to my events</Link></p>
       <h2 className="mb-3">Registrations{eventName ? ` — ${eventName}` : ''}</h2>
 
       {error && <div className="alert alert-danger">{error}</div>}
@@ -53,7 +53,7 @@ export default function EventRegistrants() {
       {registrants && registrants.length === 0 && <p>No one has registered yet.</p>}
 
       {registrants && registrants.length > 0 && (
-        <table className="table align-middle">
+        <div className="hs-card hs-table-card"><table className="table align-middle">
           <thead>
             <tr>
               <th></th>
@@ -74,7 +74,7 @@ export default function EventRegistrants() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

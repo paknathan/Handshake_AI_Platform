@@ -63,11 +63,11 @@ export default function CompanyEvents() {
   }
 
   return (
-    <div className="container">
-      <h2 className="mt-4 mb-3">Post an Event</h2>
+    <div className="container hs-page">
+      <h2 className="hs-page-title mb-3">Post an Event</h2>
       {status && <div className="alert alert-success">{status}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
-      <form className="row g-3 mb-5" onSubmit={handleSubmit}>
+      <div className="hs-card p-4 mb-5"><form className="row g-3" onSubmit={handleSubmit}>
         <div className="col-md-6">
           <label className="form-label">Event name</label>
           <input className="form-control" name="name" value={form.name} onChange={handleChange} maxLength={150} required />
@@ -97,14 +97,14 @@ export default function CompanyEvents() {
             {posting ? 'Posting...' : 'Post event'}
           </button>
         </div>
-      </form>
+      </form></div>
 
       <h3 className="mb-3">My Events</h3>
       {loadError && <div className="alert alert-danger">{loadError}</div>}
       {!events && !loadError && <p>Loading...</p>}
       {events && events.length === 0 && <p>You haven't posted any events yet.</p>}
       {events && events.length > 0 && (
-        <table className="table align-middle">
+        <div className="hs-card hs-table-card"><table className="table align-middle">
           <thead>
             <tr>
               <th>Name</th>
@@ -127,7 +127,7 @@ export default function CompanyEvents() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

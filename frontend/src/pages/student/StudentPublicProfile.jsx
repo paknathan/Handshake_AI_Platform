@@ -21,7 +21,7 @@ export default function StudentPublicProfile() {
 
   if (error) {
     return (
-      <div className="container" style={{ maxWidth: 600 }}>
+      <div className="container hs-page" style={{ maxWidth: 600 }}>
         <div className="alert alert-danger mt-4">{error}</div>
         <Link to="/student/students">Back to students</Link>
       </div>
@@ -32,7 +32,7 @@ export default function StudentPublicProfile() {
   const skills = student.skills ? student.skills.split(',').map((s) => s.trim()).filter(Boolean) : []
 
   return (
-    <div className="container" style={{ maxWidth: 600 }}>
+    <div className="container hs-page" style={{ maxWidth: 600 }}>
       <Link className="d-inline-block mt-3" to="/student/students">&larr; Back to students</Link>
       <div className="d-flex align-items-center gap-3 mt-3 mb-4">
         <Avatar src={student.profile_picture} name={student.name} size={96} />

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useCompanyAuth } from '../../context/CompanyAuthContext.jsx'
+import AuthLayout from '../../components/AuthLayout.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
 /**
  * Matches the doc's company signup bullet: company name, email, password,
- * and location. Description, contact info and picture come later via Profile.
+ * and location. Description, contact info and logo come later via Profile.
  */
 export default function CompanySignup() {
   const { signup } = useCompanyAuth()
@@ -38,8 +39,12 @@ export default function CompanySignup() {
   }
 
   return (
-    <div className="container" style={{ maxWidth: 480 }}>
-      <h2 className="mt-4 mb-3">Company Signup</h2>
+    <AuthLayout
+      audience="company"
+      title="Create your employer account"
+      subtitle="Start posting jobs and events today."
+      footer={<>Already have an account? <Link to="/company/login">Log in</Link></>}
+    >
       {error && <div className="alert alert-danger">{error}</div>}
       <form onSubmit={handleSubmit}>
         <div className="mb-3">
@@ -51,20 +56,17 @@ export default function CompanySignup() {
           <input className="form-control" type="email" name="email" value={form.email} onChange={handleChange} required />
         </div>
         <div className="mb-3">
-          <label className="form-label">Password</label>
+          <label className="form-label">Password <span className="text-muted fw-normal">(8+ characters)</span></label>
           <input className="form-control" type="password" name="password" value={form.password} onChange={handleChange} minLength={8} required />
         </div>
-        <div className="mb-3">
+        <div className="mb-4">
           <label className="form-label">Location</label>
           <input className="form-control" name="location" value={form.location} onChange={handleChange} />
         </div>
-        <button className="btn btn-primary" type="submit" disabled={submitting}>
-          {submitting ? 'Signing up...' : 'Sign up'}
+        <button className="btn btn-primary w-100" type="submit" disabled={submitting}>
+          {submitting ? 'Creating account...' : 'Sign up'}
         </button>
       </form>
-      <p className="mt-3">
-        Already have an account? <Link to="/company/login">Log in</Link>
-      </p>
-    </div>
+    </AuthLayout>
   )
 }

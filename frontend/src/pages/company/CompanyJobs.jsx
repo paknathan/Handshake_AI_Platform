@@ -63,11 +63,11 @@ export default function CompanyJobs() {
   }
 
   return (
-    <div className="container">
-      <h2 className="mt-4 mb-3">Post a Job</h2>
+    <div className="container hs-page">
+      <h2 className="hs-page-title mb-3">Post a Job</h2>
       {status && <div className="alert alert-success">{status}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
-      <form className="row g-3 mb-5" onSubmit={handleSubmit}>
+      <div className="hs-card p-4 mb-5"><form className="row g-3" onSubmit={handleSubmit}>
         <div className="col-md-6">
           <label className="form-label">Title</label>
           <input className="form-control" name="title" value={form.title} onChange={handleChange} maxLength={150} required />
@@ -103,14 +103,14 @@ export default function CompanyJobs() {
             {posting ? 'Posting...' : 'Post job'}
           </button>
         </div>
-      </form>
+      </form></div>
 
       <h3 className="mb-3">My Job Postings</h3>
       {loadError && <div className="alert alert-danger">{loadError}</div>}
       {!jobs && !loadError && <p>Loading...</p>}
       {jobs && jobs.length === 0 && <p>You haven't posted any jobs yet.</p>}
       {jobs && jobs.length > 0 && (
-        <table className="table align-middle">
+        <div className="hs-card hs-table-card"><table className="table align-middle">
           <thead>
             <tr>
               <th>Title</th>
@@ -137,7 +137,7 @@ export default function CompanyJobs() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

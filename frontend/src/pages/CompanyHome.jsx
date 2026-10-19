@@ -1,6 +1,7 @@
-import { Routes, Route, Link, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { CompanyAuthProvider, useCompanyAuth } from '../context/CompanyAuthContext.jsx'
 import CompanyProtectedRoute from '../components/CompanyProtectedRoute.jsx'
+import AppNavbar from '../components/AppNavbar.jsx'
 import CompanySignup from './company/CompanySignup.jsx'
 import CompanyLogin from './company/CompanyLogin.jsx'
 import CompanyProfile from './company/CompanyProfile.jsx'
@@ -11,20 +12,29 @@ import CompanyStudentProfile from './company/CompanyStudentProfile.jsx'
 import CompanyEvents from './company/CompanyEvents.jsx'
 import EventRegistrants from './company/EventRegistrants.jsx'
 
+const COMPANY_LINKS = [
+  { to: '/company/jobs', label: 'Jobs' },
+  { to: '/company/students', label: 'Students' },
+  { to: '/company/events', label: 'Events' },
+]
+const COMPANY_MENU = [{ to: '/company/profile', label: 'Company profile' }]
+
 function CompanyNav() {
   const { company, logout } = useCompanyAuth()
-  if (!company) return null
+  const navigate = useNavigate()
+  async function handleLogout() {
+    await logout()
+    navigate('/company/login')
+  }
   return (
-    <nav className="navbar navbar-expand bg-light border-bottom px-3 mb-2">
-      <span className="navbar-brand">{company.name}</span>
-      <div className="navbar-nav">
-        <Link className="nav-link" to="/company/jobs">Jobs</Link>
-        <Link className="nav-link" to="/company/students">Students</Link>
-        <Link className="nav-link" to="/company/events">Events</Link>
-        <Link className="nav-link" to="/company/profile">Profile</Link>
-        <button className="btn btn-outline-secondary btn-sm ms-2" onClick={logout}>Log out</button>
-      </div>
-    </nav>
+    <AppNavbar
+      homeTo={company ? '/company/jobs' : '/'}
+      links={COMPANY_LINKS}
+      menuItems={COMPANY_MENU}
+      user={company && { name: company.name, picture: company.profile_picture }}
+      onLogout={handleLogout}
+      switcher={{ to: '/student/login', label: 'For students' }}
+    />
   )
 }
 

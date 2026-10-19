@@ -105,7 +105,7 @@ export default function JobApplicants() {
 
   if (notFound) {
     return (
-      <div className="container mt-4">
+      <div className="container hs-page">
         <p>Job not found.</p>
         <Link to="/company/jobs">&larr; Back to my jobs</Link>
       </div>
@@ -113,8 +113,8 @@ export default function JobApplicants() {
   }
 
   return (
-    <div className="container">
-      <p className="mt-4 mb-1"><Link to="/company/jobs">&larr; Back to my jobs</Link></p>
+    <div className="container hs-page">
+      <p className="mb-1"><Link to="/company/jobs">&larr; Back to my jobs</Link></p>
       <h2 className="mb-3">Applicants{jobTitle ? ` — ${jobTitle}` : ''}</h2>
 
       <div className="mb-3" style={{ maxWidth: 240 }}>
@@ -131,7 +131,7 @@ export default function JobApplicants() {
       )}
 
       {applicants && applicants.length > 0 && (
-        <table className="table align-middle">
+        <div className="hs-card hs-table-card"><table className="table align-middle">
           <thead>
             <tr>
               <th></th>
@@ -178,7 +178,7 @@ export default function JobApplicants() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
 
       {previewError && <div className="alert alert-danger">{previewError}</div>}

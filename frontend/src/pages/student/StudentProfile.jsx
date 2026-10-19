@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import apiClient from '../../api/client.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
+import { useStudentAuth } from '../../context/StudentAuthContext.jsx'
 
 const FIELDS = [
   ['name', 'text', 'Name'],
@@ -50,6 +51,7 @@ function buildPayload(form) {
 }
 
 export default function StudentProfile() {
+  const { refreshMe } = useStudentAuth()
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState(null)
   const [status, setStatus] = useState('')
@@ -86,6 +88,7 @@ export default function StudentProfile() {
       setProfile(res.data)
       setForm(res.data)
       setStatus('Profile updated.')
+      refreshMe() // so the name in the top bar stays current
     } catch (err) {
       setError(errorMessage(err, 'Update failed'))
     } finally {
@@ -120,6 +123,7 @@ export default function StudentProfile() {
       // Only swap the picture; don't overwrite unsaved edits in the form.
       setForm((f) => ({ ...f, profile_picture: res.data.profile_picture }))
       setPictureStatus('Picture updated.')
+      refreshMe() // so the avatar in the top bar updates
       if (fileInput.current) fileInput.current.value = ''
     } catch (err) {
       setPictureError(errorMessage(err, 'Upload failed'))
@@ -128,14 +132,14 @@ export default function StudentProfile() {
     }
   }
 
-  if (loadError) return <div className="container"><div className="alert alert-danger mt-4">{loadError}</div></div>
+  if (loadError) return <div className="container hs-page"><div className="alert alert-danger mt-4">{loadError}</div></div>
   if (!profile) return <p className="p-3">Loading...</p>
 
   return (
-    <div className="container" style={{ maxWidth: 600 }}>
-      <h2 className="mt-4 mb-3">My Profile</h2>
+    <div className="container hs-page" style={{ maxWidth: 600 }}>
+      <h2 className="hs-page-title mb-3">My Profile</h2>
 
-      <div className="d-flex align-items-center gap-3 mb-4">
+      <div className="hs-card p-4 d-flex align-items-center gap-3 mb-4">
         <Avatar src={profile.profile_picture} name={profile.name} size={96} />
         <form onSubmit={handlePictureUpload}>
           <label className="form-label mb-1" htmlFor="picture">Profile picture (PNG or JPEG, up to 2 MB)</label>
@@ -158,7 +162,7 @@ export default function StudentProfile() {
 
       {status && <div className="alert alert-success">{status}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
-      <form onSubmit={handleSubmit}>
+      <form className="hs-card p-4 mb-5" onSubmit={handleSubmit}>
         {FIELDS.map(([field, type, label]) => (
           <div className="mb-3" key={field}>
             <label className="form-label">{label}</label>

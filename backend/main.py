@@ -17,6 +17,7 @@ from routers.auth_routes import router as auth_router
 from routers.student_routes import router as student_router, PICTURE_DIR
 from routers.assistant_routes import router as assistant_router
 from routers.company_routes import router as company_router
+from routers.preferences_routes import router as preferences_router
 
 load_dotenv()
 
@@ -41,6 +42,7 @@ app.include_router(auth_router)
 app.include_router(student_router)
 app.include_router(assistant_router)
 app.include_router(company_router)
+app.include_router(preferences_router)
 
 # Serve ONLY the profile_pictures folder. Do not mount the parent uploads/
 # folder -- that would make every uploaded resume downloadable by URL.

@@ -24,12 +24,12 @@ export default function CompanyStudentProfile() {
 
   const back = <button className="btn btn-link px-0 mt-4" onClick={() => navigate(-1)}>&larr; Back</button>
 
-  if (notFound) return <div className="container">{back}<p>Student not found.</p></div>
-  if (error) return <div className="container">{back}<div className="alert alert-danger">{error}</div></div>
+  if (notFound) return <div className="container hs-page">{back}<p>Student not found.</p></div>
+  if (error) return <div className="container hs-page">{back}<div className="alert alert-danger">{error}</div></div>
   if (!student) return <p className="p-3">Loading...</p>
 
   return (
-    <div className="container" style={{ maxWidth: 700 }}>
+    <div className="container hs-page" style={{ maxWidth: 700 }}>
       {back}
       <div className="d-flex align-items-center gap-3 mb-3">
         <Avatar src={student.profile_picture} name={student.name} size={96} />

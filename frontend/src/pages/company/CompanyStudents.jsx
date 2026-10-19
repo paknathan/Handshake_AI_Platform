@@ -34,9 +34,9 @@ export default function CompanyStudents() {
   useEffect(() => { runSearch() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="container">
-      <h2 className="mt-4 mb-3">Students</h2>
-      <form className="row g-2 mb-4" onSubmit={runSearch}>
+    <div className="container hs-page">
+      <h2 className="hs-page-title mb-3">Students</h2>
+      <form className="hs-filterbar" onSubmit={runSearch}>
         <div className="col-md-4">
           <input className="form-control" placeholder="Name or college" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
@@ -59,7 +59,7 @@ export default function CompanyStudents() {
       {students && students.length > 0 && (
         <>
           <p className="text-muted small">{students.length} student{students.length === 1 ? '' : 's'}</p>
-          <table className="table align-middle">
+          <div className="hs-card hs-table-card"><table className="table align-middle">
             <thead>
               <tr>
                 <th></th>
@@ -86,7 +86,7 @@ export default function CompanyStudents() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       )}
     </div>
