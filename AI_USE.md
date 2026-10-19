@@ -9,9 +9,9 @@ Each partner documents: (1) how they used an AI assistant, (2) one incorrect AI 
 
 ### 1. Assistant use
 
-**Tool:** Claude (Anthropic), chat interface, **[fill in your dates, e.g. Oct 5 to Oct 19, 2026]**.
+**Tool:** Claude (Anthropic), chat interface.
 **I also used Gemini to produce the first draft of
-`assistant_tools.py`**
+`assistant_tools.py`.**
 
 | File / task | What the AI did | What I did |
 |---|---|---|
