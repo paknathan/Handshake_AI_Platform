@@ -2,3 +2,101 @@
 
 Week 1:
 -
+
+##### Part B run | 2026-10-19 09:22:56 PDT | model=qwen3:8b | student_id=2 | commit=c6f977e #####
+
+======================================================================
+[2026-10-19 09:22:56 PDT] START Test 1: internship in my city
+USER: Find an internship in my city.
+TOOL CALL: get_student_preferences({})
+TOOL CALL: search_jobs({"category": "internship", "city": "San Jose"})
+[run complete: 2 tool call(s)]
+ASSISTANT: Here are some internships in San Jose:
+
+1. **Hospital Pharmacist** at Torres-Goodman - Salary: $164,032.00 | Deadline: 2026-10-20  
+2. **Radio Producer** at Smith LLC - Salary: $137,087.00 | Deadline: 2026-10-21  
+3. **Illustrator** at Underwood Group - Salary: $155,840.00 | Deadline: 2026-10-26  
+4. **Maintenance Engineer** at Rios PLC - Salary: $138,362.00 | Deadline: 2026-10-27  
+5. **Recruitment Consultant** at Howe LLC - Salary: $89,534.00 | Deadline: 2026-10-28  
+6. **Further Education Lecturer** at Mcmahon-Wong - Salary: $129,176.00 | Deadline: 2026-10-29  
+7. **Engineer, Maintenance (IT)** at Harris, Erickson and Chambers - Salary: $114,455.00 | Deadline: 2026-10-31  
+8. **Bonds Trader** at Anderson-Collins - Salary: $81,556.00 | Deadline: 2026-11-02  
+9. **Cabin Crew** at Thomas Inc - Salary: $63,048.00 | Deadline: 2026-11-06  
+10. **Armed Forces Training and Education Officer** at Espinoza-Kelly - Salary: $96,845.00 | Deadline: 2026-11-08  
+
+Would you like more details about any of these?
+[2026-10-19 09:23:37 PDT] END Test 1: internship in my city (40.8s)
+
+======================================================================
+[2026-10-19 09:23:37 PDT] START Test 2: remote data science internship
+USER: Find a remote data science internship.
+TOOL CALL: search_jobs({"skills": "data science", "remote": true, "category": "internship"})
+[run complete: 1 tool call(s)]
+ASSISTANT: There are no remote data science internships available. Please note that all jobs are located in San Jose, Santa Clara, or Palo Alto, and none are marked as remote. Would you like to search for non-remote data science internships instead?
+[2026-10-19 09:23:43 PDT] END Test 2: remote data science internship (5.5s)
+
+======================================================================
+[2026-10-19 09:23:43 PDT] START Test 3: event for CS students next month
+USER: Find an event for computer science students next month.
+TOOL CALL: search_events({"date_from": "2026-11-01", "date_to": "2026-11-30", "major": "Computer Science"})
+[run complete: 1 tool call(s)]
+ASSISTANT: Here are the events for computer science students happening next month:
+
+1. **Customizable system-worthy installation Info Session**  
+   - **Date:** 2026-11-04  
+   - **Time:** 11:00 AM  
+   - **Location:** Palo Alto  
+   - **Eligibility:** All majors  
+
+2. **Profit-focused mobile software Info Session**  
+   - **Date:** 2026-11-09  
+   - **Time:** 9:15 AM  
+   - **Location:** Palo Alto  
+   - **Eligibility:** Computer Science  
+
+3. **Enterprise-wide stable solution Info Session**  
+   - **Date:** 2026-11-27  
+   - **Time:** 11:00 AM  
+   - **Location:** San Jose  
+   - **Eligibility:** Computer Science  
+
+4. **Fully-configurable coherent implementation Info Session**  
+   - **Date:** 2026-11-27  
+   - **Time:** 1:00 PM  
+   - **Location:** San Jose  
+   - **Eligibility:** Computer Science  
+
+5. **Triple-buffered didactic flexibility Info Session**  
+   - **Date:** 2026-11-28  
+   - **Time:** 2:30 PM  
+   - **Location:** Santa Clara  
+   - **Eligibility:** Computer Science  
+
+6. **Progressive didactic flexibility Info Session**  
+   - **Date:** 2026-11-29  
+   - **Time:** 11:15 AM  
+   - **Location:** San Jose  
+   - **Eligibility:** Computer Science  
+
+Let me know if you'd like more details about any of these events!
+[2026-10-19 09:24:17 PDT] END Test 3: event for CS students next month (34.0s)
+
+======================================================================
+[2026-10-19 09:24:17 PDT] START Test 4: follow-up (same conversation as test 1)
+USER: Make it closer or higher paying.
+TOOL CALL: search_jobs({"category": "internship", "city": "San Jose", "min_salary": 160000})
+[run complete: 1 tool call(s)]
+ASSISTANT: Here are the higher-paying internships in San Jose:
+
+1. **Hospital Pharmacist** at Torres-Goodman - Salary: $164,032.00 | Deadline: 2026-10-20  
+
+Would you like more details about this opportunity?
+[2026-10-19 09:24:37 PDT] END Test 4: follow-up (same conversation as test 1) (20.2s)
+
+======================================================================
+[2026-10-19 09:24:37 PDT] START Test 5: absent from seed data
+USER: Find me a job at Google.
+TOOL CALL: search_jobs({"company": "Google"})
+[run complete: 1 tool call(s)]
+ASSISTANT: There are no jobs currently available at Google in the specified cities (San Jose, Palo Alto, Santa Clara). Would you like to try a different company or adjust your search criteria?
+[2026-10-19 09:24:42 PDT] END Test 5: absent from seed data (5.1s)
