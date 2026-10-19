@@ -52,7 +52,7 @@ class OllamaModelClient(ModelClient):
         model: str = OLLAMA_MODEL,
         host: str = OLLAMA_HOST,
         temperature: float = 0.2,
-        timeout: int = 120,
+        timeout: int = 300,
     ):
         self.model = model
         self.host = host
@@ -64,6 +64,7 @@ class OllamaModelClient(ModelClient):
             "model": self.model,
             "messages": messages,
             "stream": False,
+            "think": False, #skip qwen3's long reasoning phase
             "options": {"temperature": self.temperature},  # steadier tool-calling
         }
         if tools:

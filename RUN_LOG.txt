@@ -2,3 +2,78 @@
 
 Week 1:
 -
+
+Week 3 / Part B: AI assistant agent loop transcripts
+(qwen3:8b via Ollama, student_id=2 with saved preferences: internship, San Jose)
+
+======================================================================
+Test 1: internship in my city
+USER: Find an internship in my city.
+TOOL CALL: get_student_preferences({})
+TOOL CALL: search_jobs({"category": "internship", "city": "San Jose"})
+[run complete: 2 tool call(s)]
+ASSISTANT: Here are some internships in San Jose:
+
+1. **Hospital Pharmacist** at Torres-Goodman - Salary: $164,032.00 | Deadline: 2026-10-20  
+2. **Radio Producer** at Smith LLC - Salary: $137,087.00 | Deadline: 2026-10-21  
+3. **Illustrator** at Underwood Group - Salary: $155,840.00 | Deadline: 2026-10-26  
+4. **Maintenance Engineer** at Rios PLC - Salary: $138,362.00 | Deadline: 2026-10-27  
+5. **Recruitment Consultant** at Howe LLC - Salary: $89,534.00 | Deadline: 2026-10-28  
+6. **Further Education Lecturer** at Mcmahon-Wong - Salary: $129,176.00 | Deadline: 2026-10-29  
+7. **Engineer, Maintenance (IT)** at Harris, Erickson and Chambers - Salary: $114,455.00 | Deadline: 2026-10-31  
+8. **Bonds Trader** at Anderson-Collins - Salary: $81,556.00 | Deadline: 2026-11-02  
+9. **Cabin Crew** at Thomas Inc - Salary: $63,048.00 | Deadline: 2026-11-06  
+10. **Armed Forces Training and Education Officer** at Espinoza-Kelly - Salary: $96,845.00 | Deadline: 2026-11-08  
+
+Let me know if you'd like to refine the search further!
+
+======================================================================
+Test 2: remote data science internship
+USER: Find a remote data science internship.
+TOOL CALL: search_jobs({"remote": true, "skills": "data science", "category": "internship"})
+[run complete: 1 tool call(s)]
+ASSISTANT: There are no remote data science internships available. Please note that all jobs are located in San Jose, Santa Clara, or Palo Alto, and none are marked as remote. Would you like to search for non-remote data science internships instead?
+
+======================================================================
+Test 3: event for CS students next month
+USER: Find an event for computer science students next month.
+TOOL CALL: search_events({"date_to": "2026-11-30", "major": "Computer Science", "city": "San Jose", "date_from": "2026-11-01"})
+[run complete: 1 tool call(s)]
+ASSISTANT: Here are the events for computer science students next month in San Jose:
+
+1. **Enterprise-wide stable solution Info Session**  
+   - Date: 2026-11-27 11:00  
+   - Location: San Jose  
+   - Eligibility: Computer Science  
+
+2. **Fully-configurable coherent implementation Info Session**  
+   - Date: 2026-11-27 13:00  
+   - Location: San Jose  
+   - Eligibility: Computer Science  
+
+3. **Progressive didactic flexibility Info Session**  
+   - Date: 2026-11-29 11:15  
+   - Location: San Jose  
+   - Eligibility: Computer Science  
+
+Let me know if you'd like more details about any of these events!
+
+======================================================================
+Test 4: follow-up (same conversation as test 1)
+USER: Make it closer or higher paying.
+TOOL CALL: search_jobs({"category": "internship", "city": "San Jose", "min_salary": 150000})
+[run complete: 1 tool call(s)]
+ASSISTANT: Here are higher-paying internships in San Jose:
+
+1. **Hospital Pharmacist** at Torres-Goodman - Salary: $164,032.00 | Deadline: 2026-10-20  
+2. **Illustrator** at Underwood Group - Salary: $155,840.00 | Deadline: 2026-10-26  
+3. **Maintenance Engineer** at Scott-Spencer - Salary: $154,283.00 | Deadline: 2026-12-13  
+
+Let me know if you'd like to refine the search further!
+
+======================================================================
+Test 5: absent from seed data
+USER: Find me a job at Google.
+TOOL CALL: search_jobs({"company": "Google", "city": "San Jose", "category": "full_time"})
+[run complete: 1 tool call(s)]
+ASSISTANT: There are no full-time jobs at Google in San Jose. Would you like to try a different city, category, or job title?
