@@ -26,6 +26,7 @@ EXPECTED = {
     ("GET", "/students/me/registrations"),
     ("GET", "/students/{student_id}"),
     ("POST", "/assistant/chat"),
+    ("POST", "/assistant/confirm"),
     ("POST", "/auth/company/login"),
     ("POST", "/auth/company/signup"),
     ("POST", "/auth/logout"),

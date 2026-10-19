@@ -9,6 +9,7 @@ Ollama's raw response format:
 
     {"content": str, "tool_calls": [{"name": str, "arguments": dict}, ...]}
 """
+import json
 import os
 import re
 from abc import ABC, abstractmethod
@@ -24,6 +25,19 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
 # qwen3 can emit its reasoning inline as <think>...</think>; strip it so it
 # never leaks into answers shown to the student.
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+
+
+def _parse_arguments(raw):
+    """Ollama normally returns arguments as a dict. Some models return a JSON string;
+    parse it if we can, otherwise hand the raw value on so the agent can flag it as malformed."""
+    if raw is None or raw == "":
+        return {}
+    if isinstance(raw, str):
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return raw
+    return raw
 
 
 class ModelClient(ABC):
@@ -80,8 +94,7 @@ class OllamaModelClient(ModelClient):
         tool_calls = [
             {
                 "name": call["function"]["name"],
-                # Ollama returns arguments as a dict already (not a JSON string)
-                "arguments": call["function"].get("arguments") or {},
+                "arguments": _parse_arguments(call["function"].get("arguments")),
             }
             for call in (message.get("tool_calls") or [])
         ]

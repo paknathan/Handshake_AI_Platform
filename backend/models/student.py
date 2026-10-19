@@ -29,3 +29,4 @@ class Student(Base):
 
     applications = relationship("Application", back_populates="student")
     registrations = relationship("Registration", back_populates="student")
+    saved_jobs = relationship("SavedJob", back_populates="student")
