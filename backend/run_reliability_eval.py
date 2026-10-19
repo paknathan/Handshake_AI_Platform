@@ -21,12 +21,13 @@ from eval_common import EVAL_STUDENT_ID, Tee, ensure_preferences, header
 
 PREFS, JOBS, EVENTS, DETAILS, SAVE = (["get_student_preferences"], ["search_jobs"], ["search_events"],
                                       ["get_job_details"], ["save_job_or_event"])
-# (message, expected tool groups, continues the previous case's conversation)
+# (message, expected tool groups, continues the previous case's conversation).
+# A follow-up must come right after a JOBS case, otherwise the model may rightly search events instead.
 CASES = [
     ("Find an internship in my city.", [PREFS, JOBS], False),
+    ("Make it closer or higher paying.", [JOBS], True),
     ("Find a remote data science internship.", [JOBS], False),
     ("Find an event for computer science students next month.", [EVENTS], False),
-    ("Make it closer or higher paying.", [JOBS], True),
     ("Find me a job at Google.", [JOBS], False),
     ("What are the details of job 12?", [DETAILS], False),
     ("Show me part-time jobs in Palo Alto.", [JOBS], False),
@@ -37,12 +38,12 @@ CASES = [
     ("What are my saved preferences?", [PREFS], False),
     ("Find events in my city.", [PREFS, EVENTS], False),
     ("Find me a job in my city that pays over 100000.", [PREFS, JOBS], False),
+    ("Make it an internship instead.", [JOBS], True),
     ("Tell me about job 999999.", [DETAILS], False),
     ("Find internships with a deadline before 2026-11-15.", [JOBS], False),
     ("Find a job at Smith.", [JOBS], False),
     ("Save job 5 for me.", [SAVE], False),
     ("Register me for event 3.", [SAVE], False),
-    ("Make it an internship instead.", [JOBS], True),
     ("Find a data analyst job.", [JOBS], False),
     ("Find an electrical engineering event next week.", [EVENTS], False),
     ("Show me jobs near me that use Python.", [PREFS, JOBS], False),
