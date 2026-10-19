@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import * as assistantService from '../services/assistantService.js'
 import errorMessage from '../utils/errorMessage.js'
 
+/** Show the model's **bold** markers as bold text instead of literal asterisks. */
+function renderText(text) {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+}
+
 /**
  * Chat panel for the AI assistant (POST /assistant/chat). When the assistant wants to
  * change something (save a job, register for an event) the reply carries a pending_action
@@ -66,7 +71,7 @@ export default function AssistantChat() {
               className={`px-3 py-2 rounded ${m.role === 'user' ? 'bg-primary text-white' : 'bg-light border'}`}
               style={{ maxWidth: '80%', whiteSpace: 'pre-wrap' }}
             >
-              {m.text}
+              {m.role === 'assistant' ? renderText(m.text) : m.text}
             </div>
           </div>
         ))}

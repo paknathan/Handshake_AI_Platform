@@ -1,0 +1,206 @@
+API test log (curl against http://localhost:9060, seeded eval database, 2026-10-19)
+
+--- 1. Student sign-in (seeded test account)
+HTTP/1.1 200 OK
+set-cookie: session=<signed cookie>; path=/; Max-Age=1209600; httponly; samesite=lax
+{"id":2,"name":"Deborah Rivera","email":"carlsonjasmine@example.org","college_name":"Kelly-Torres University","city":"San Jose","major":"Electrical Engineering","profile_picture":null}
+
+--- 2. Search jobs: title/company "engineer", category internship, city San Jose
+[
+    {
+        "id": 239,
+        "title": "Maintenance engineer",
+        "company_name": "Scott-Spencer",
+        "location": "San Jose",
+        "category": "internship",
+        "salary": "154283.00",
+        "deadline": "2026-12-14"
+    },
+    {
+        "id": 225,
+        "title": "Engineer, maintenance (IT)",
+        "company_name": "Harris, Erickson and Chambers",
+        "location": "San Jose",
+        "category": "internship",
+        "salary": "114455.00",
+        "deadline": "2026-11-01"
+    },
+    {
+        "id": 98,
+        "title": "Maintenance engineer",
+        "company_name": "Rios PLC",
+        "location": "San Jose",
+        "category": "internship",
+        "salary": "138362.00",
+        "deadline": "2026-10-28"
+    }
+]
+--- 3. Job details
+{
+    "id": 27,
+    "title": "Leisure centre manager",
+    "company_name": "Mcmahon-Wong",
+    "location": "San Jose",
+    "category": "internship",
+    "salary": "58878.00",
+    "deadline": "2026-10-18",
+    "description": "Fly every agree the with of. Million hard peace reason. Environment bit with among. Including knowledge opportunity stop from.",
+    "posting_date": "2026-08-27",
+    "company_description": "Monitored scalable conglomeration",
+    "company_contact_info": "(377)859-2995x431"
+}
+--- 4. Apply to an open job (id 239) with a PDF resume
+{
+    "id": 1501,
+    "job_id": 239,
+    "job_title": "Maintenance engineer",
+    "company_name": "Scott-Spencer",
+    "status": "Pending",
+    "applied_date": "2026-10-19T20:56:40",
+    "resume_path": "uploads/resumes/2_239_06843b54.pdf"
+}
+--- 5. Apply to the same job again (blocked)
+{"detail":"You already applied to this job"}
+--- 6. Apply with a non-PDF file (blocked)
+{"detail":"Resume must be a PDF file"}
+--- 6b. Apply to a job whose deadline has passed (job 27, blocked)
+{"detail":"Application deadline has passed"}
+--- 7. Upcoming events, searched by name "Info"
+[
+    {
+        "id": 81,
+        "name": "Visionary context-sensitive toolset Info Session",
+        "company_name": "Henry, Hernandez and Short",
+        "date": "2026-10-19",
+        "time": "09:15:00",
+        "location": "Santa Clara",
+        "eligibility": "Electrical Engineering"
+    },
+    {
+        "id": 19,
+        "name": "Adaptive stable benchmark Info Session",
+        "company_name": "Espinoza-Kelly",
+--- 8. Register for an event the student is not eligible for
+{"id": 19, "name": "Adaptive stable benchmark Info Session", "company_name": "Espinoza-Kelly", "date": "2026-10-19", "time": "12:30:00", "location": "Santa Clara", "eligibility": "Data Science"}
+--- 8b. Register for event 19 (needs another major): blocked
+{"detail":"Not eligible -- this event requires major 'Data Science'"}
+--- 8c. Register for event 81 (open to this student)
+{"id":401,"event_id":81,"event_name":"Visionary context-sensitive toolset Info Session","date":"2026-10-19","registered_at":"2026-10-19T20:56:41"}
+--- 8d. Register again (blocked)
+{"detail":"Already registered for this event"}
+--- 10. Company sign-in
+{"id":1,"name":"Anderson-Collins","email":"jamie25@green.com","location":"Santa Clara","profile_picture":null}
+--- 11. Post a job
+{
+    "id": 304,
+    "title": "Data Analyst Intern",
+    "category": "internship",
+    "posting_date": "2026-10-19",
+    "deadline": "2026-12-01",
+    "location": "San Jose",
+    "salary": "72000.00",
+    "description": "Help analyse student hiring data.",
+    "applicant_count": 0
+}
+--- 12. Invalid job (empty title, bad category)
+{"detail":[{"type":"string_too_short","loc":["body","title"],"msg":"String should have at least 1 character","input":"  ","ctx":{"min_length":1}},{"type":"enum","loc":["body","category"],"msg":"Input should be 'full_time', 'part_time', 'on_campus' or 'internship'","input":"astronaut","ctx":{"expected":"'full_time', 'part_time', 'on_campus' or 'internship'"}}]}
+--- 13. My job postings
+[
+  {
+    "id": 304,
+    "title": "Data Analyst Intern",
+    "category": "internship",
+    "posting_date": "2026-10-19",
+    "deadline": "2026-12-01",
+    "location": "San Jose",
+    "salary": "72000.00",
+    "description": "Help analyse student hiring data.",
+    "applicant_count": 0
+  },
+  {
+    "id": 219,
+    "title": "Bonds trader",
+    "category": "internship",
+    "posting_date": "2026-10-18",
+    "deadline": "2026-11-03",
+    "location": "San Jose",
+    "salary": "81556.00",
+    "description": "Five scientist choose each be face stand. Rich newspaper most deal. Expert effort full bit mention responsibility. Show voice without generation change citizen.",
+    "applicant_count": 5
+  }
+]
+4 postings
+--- 14. Students who applied to job 219
+[
+  {
+    "application_id": 1284,
+    "status": "Pending",
+    "applied_date": "2026-10-19T19:58:57",
+    "resume_available": false,
+    "student": {
+      "id": 196,
+      "name": "Don Fox",
+      "college_name": "Johnson and Sons University",
+      "major": "Electrical Engineering",
+      "graduation_year": 2026,
+      "city": "San Jose",
+      "profile_picture": null
+    }
+  },
+  {
+    "application_id": 1078,
+    "status": "Pending",
+    "applied_date": "2026-10-19T19:58:57",
+    "resume_available": false,
+    "student": {
+      "id": 130,
+      "name": "Steven Smith",
+      "college_name": "Brooks and Sons University",
+      "major": "Computer Science",
+      "graduation_year": 2025,
+      "city": "San Jose",
+      "profile_picture": null
+    }
+  }
+]
+--- 15. Update an application status to Reviewed (application 1284)
+{"application_id":1284,"status":"Reviewed","applied_date":"2026-10-19T19:58:57","resume_available":false,"student":{"id":196,"name":"Don Fox","college_name":"Johnson and Sons University","major":"Electrical Engineering","graduation_year":2026,"city":"San Jose","profile_picture":null}}
+--- 16. Invalid status value
+{"detail":[{"type":"enum","loc":["body","status"],"msg":"Input should be 'Pending', 'Reviewed' or 'Declined'","input":"Hired","ctx":{"expected":"'Pending', 'Reviewed' or 'Declined'"}}]}
+--- 17. Student signed in tries a company-only endpoint
+{"detail":"Not logged in as a company"}
+--- 18. Company tries to change the status of another company's application (application 1, not on its jobs)
+{"detail":"Application not found"}
+--- 19. Student directory: search "Smith", major filter
+[
+  {
+    "id": 30,
+    "name": "Charles Roberts",
+    "college_name": "Smith, Pierce and Rosario University",
+    "major": "Computer Science",
+    "graduation_year": 2027,
+    "city": "Santa Clara",
+    "profile_picture": null
+  }
+]
+4 students
+--- 20. Sign-up validation (short password, no college)
+{"detail":[{"type":"value_error","loc":["body","email"],"msg":"value is not a valid email address: An email address must have an @-sign.","input":"not-an-email","ctx":{"reason":"An email address must have an @-sign."}},{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 8 characters","input":"123","ctx":{"min_length":8}}]}
+--- 21. My applications filtered by status=Pending (first result)
+[
+  {
+    "id": 1502,
+    "job_id": 53,
+    "job_title": "Scientist, research (physical sciences)",
+    "company_name": "Scott-Spencer",
+    "status": "Pending",
+    "applied_date": "2026-10-19T20:59:31",
+    "resume_path": "uploads/resumes/2_53_dde6307c.pdf"
+  }
+]
+5 pending applications
+--- 22. Unknown status value (rejected with 422)
+{"detail":[{"type":"enum","loc":["query","status"],"msg":"Input should be 'Pending', 'Reviewed' or 'Declined'","input":"Hired","ctx":{"expected":"'Pending', 'Reviewed' or 'Declined'"}}]}
+--- 23. No login (rejected with 401)
+HTTP/1.1 401 Unauthorized
+{"detail":"Not logged in as a student"}
