@@ -95,14 +95,9 @@ final logged run (`RUN_LOG.txt`, commit `c6f977e`), Test 1 returns jobs with dea
 
 ---
 
-## Final review pass (both partners should confirm this)
+## Final review pass
 
 On 2026-10-19 a Claude Code session reviewed the repository against the lab document and made the final
 fixes: the `SavedJob`/`Student.saved_jobs` mapping error, the web confirmation flow, the repair path and
 failure classification, the instruction scrubber, `tests/test_agent.py`, the evaluation scripts and the
 documentation. Whichever partner submits these changes must read them and be able to explain them.
-
-## Integrity statement
-
-**[Each partner: one or two sentences confirming this is an accurate account of AI use and
-that you can explain the code you submitted.]**
