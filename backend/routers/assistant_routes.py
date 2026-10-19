@@ -1,18 +1,26 @@
 """
-AI assistant chat endpoint -- STUB. Part B replaces services/assistant_service.py
-with the hand-built agent loop; this route (and the chat UI) won't need to change.
-Requires a logged-in student, like the rest of the student-side API.
+AI assistant chat endpoint -- wired to the hand-built agent loop (Part B).
+Requires a logged-in student.
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from dependencies import get_current_student
 from models import Student
 from schemas import AssistantChatRequest, AssistantChatResponse
-from services import assistant_service
+from agent import run_assistant
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 
 @router.post("/chat", response_model=AssistantChatResponse)
-def chat(payload: AssistantChatRequest, student: Student = Depends(get_current_student)):
-    return {"reply": assistant_service.reply(payload.message)}
+def chat(request: Request, payload: AssistantChatRequest, student: Student = Depends(get_current_student)):
+    # Retrieve or initialize conversation history from the user's session
+    conversation = request.session.setdefault("chat_conversation", [])
+    
+    # Run the agent loop with the logged-in student's ID
+    reply = run_assistant(payload.message, conversation, student_id=student.id)
+    
+    # Save the updated conversation back to the session
+    request.session["chat_conversation"] = conversation
+    
+    return {"reply": reply}
