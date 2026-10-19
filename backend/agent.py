@@ -1,3 +1,4 @@
+#agent.py
 import json
 from datetime import date
 from model_client import OllamaModelClient
@@ -19,7 +20,7 @@ def _execute(name: str, args: dict, student_id) -> str:
     if fn is None:
         return f"Error: unknown tool '{name}'."
     try:
-        return str(fn(student_id, **args))        # student_id is injected, never model-supplied
+        return str(fn(student_id, **args))       # student_id is injected, never model-supplied
     except Exception as e:                         # tools must never raise
         return f"Error running {name}: {e}"
 
@@ -52,7 +53,3 @@ def run_assistant(user_message: str, conversation: list, student_id=None) -> str
 
     print(f"[run complete: {n_calls} tool call(s)]")
     return reply
-
-# Domain Tools
-
-def get_student_preferences()
