@@ -1,11 +1,11 @@
 # AI_USE: Pair 05
 
-Each partner documents: (1) how they used an AI assistant, (2) one incorrect AI output,
+documented: (1) how they used an AI assistant, (2) one incorrect AI output,
 (3) how it was detected, and (4) how it was fixed.
 
 ---
 
-## Nathan Pak: Part B (AI assistant agent loop)
+## Nathan Pak:
 
 ### 1. Assistant use
 
@@ -67,7 +67,7 @@ final logged run (`RUN_LOG.txt`, commit `c6f977e`), Test 1 returns jobs with dea
 
 ---
 
-## Akanksha Shukla: Part A (Handshake platform)
+## Akanksha Shukla:
 - Tool used: Claude (Claude Code and claude.ai chat). I used it for most of Part A: the
   project scaffold, database models and seed generator, session login, the student and
   company endpoints and React pages, the logo and UI redesign, splitting the backend into
