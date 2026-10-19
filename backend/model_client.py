@@ -1,11 +1,18 @@
+#model_client.py
 """
 Single point of contact for all Ollama calls, per the lab requirement that
 nothing else in the application may call Ollama directly.
 
-Week 1 scope: stub only, wired to Ollama's /api/chat endpoint, unused by
-the rest of the app until Part B (the agent loop) is built.
+Part B scope: a ModelClient interface plus an Ollama-backed implementation.
+complete() returns a normalized dict so the agent loop never has to know
+Ollama's raw response format:
+
+    {"content": str, "tool_calls": [{"name": str, "arguments": dict}, ...]}
 """
 import os
+import re
+from abc import ABC, abstractmethod
+
 import requests
 from dotenv import load_dotenv
 
@@ -14,41 +21,100 @@ load_dotenv()
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
 
+# qwen3 can emit its reasoning inline as <think>...</think>; strip it so it
+# never leaks into answers shown to the student.
+_THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 
-class ModelClient:
-    """Wraps the local Ollama model. All model calls in this project must
-    go through this class's complete() method."""
 
-    def __init__(self, model: str = OLLAMA_MODEL, host: str = OLLAMA_HOST):
-        self.model = model
-        self.host = host
+class ModelClient(ABC):
+    """Interface for the language model. The agent loop depends only on this."""
 
-    def complete(self, messages: list, tools: list = None) -> dict:
+    @abstractmethod
+    def complete(self, messages: list, tools: list | None = None) -> dict:
         """
-        Send a chat completion request to Ollama.
+        Send a chat completion request.
 
         messages: list of {"role": ..., "content": ...} dicts
-        tools: optional list of tool JSON schemas (added in Part B)
+                  (roles: system, user, assistant, tool)
+        tools: optional list of tool JSON schemas
 
-        Returns Ollama's raw response dict. Tool-calling / parsing logic
-        is added when the agent loop (Part B) is built.
+        Returns {"content": str, "tool_calls": [{"name": str, "arguments": dict}, ...]}.
+        tool_calls is an empty list when the model gave a final answer.
         """
+
+
+class OllamaModelClient(ModelClient):
+    """Ollama-backed implementation. All model calls in this project must
+    go through this class's complete() method."""
+
+    def __init__(
+        self,
+        model: str = OLLAMA_MODEL,
+        host: str = OLLAMA_HOST,
+        temperature: float = 0.2,
+        timeout: int = 120,
+    ):
+        self.model = model
+        self.host = host
+        self.temperature = temperature
+        self.timeout = timeout
+
+    def complete(self, messages: list, tools: list | None = None) -> dict:
         payload = {
             "model": self.model,
             "messages": messages,
             "stream": False,
+            "options": {"temperature": self.temperature},  # steadier tool-calling
         }
         if tools:
             payload["tools"] = tools
 
-        response = requests.post(f"{self.host}/api/chat", json=payload, timeout=60)
+        response = requests.post(
+            f"{self.host}/api/chat", json=payload, timeout=self.timeout
+        )
         response.raise_for_status()
-        return response.json()
+        message = response.json().get("message", {})
+
+        content = _THINK_RE.sub("", message.get("content") or "").strip()
+        tool_calls = [
+            {
+                "name": call["function"]["name"],
+                # Ollama returns arguments as a dict already (not a JSON string)
+                "arguments": call["function"].get("arguments") or {},
+            }
+            for call in (message.get("tool_calls") or [])
+        ]
+        return {"content": content, "tool_calls": tool_calls}
 
 
 if __name__ == "__main__":
     # Quick manual smoke test: `python model_client.py`
     # Requires `ollama serve` running locally with OLLAMA_MODEL pulled.
-    client = ModelClient()
-    result = client.complete([{"role": "user", "content": "Say hello in five words."}])
-    print(result)
+    client = OllamaModelClient()
+
+    print("Plain completion:")
+    print(client.complete([{"role": "user", "content": "Say hello in five words."}]))
+
+    print("\nTool-call completion:")
+    demo_tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "get_weather",
+                "description": "Get the current weather for a city.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "city": {"type": "string", "description": "City name"}
+                    },
+                    "required": ["city"],
+                },
+            },
+        }
+    ]
+    print(
+        client.complete(
+            [{"role": "user", "content": "What's the weather in San Jose?"}],
+            tools=demo_tools,
+        )
+    )
