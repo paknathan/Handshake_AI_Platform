@@ -1,4 +1,4 @@
-import apiClient from '../api/client.js'
+import { API_BASE_URL } from '../api/client.js'
 
 /**
  * Turns a backend-relative path (e.g. "uploads/profile_pictures/3_ab12.png")
@@ -6,5 +6,5 @@ import apiClient from '../api/client.js'
  */
 export default function assetUrl(path) {
   if (!path) return null
-  return `${apiClient.defaults.baseURL}/${path}`
+  return `${API_BASE_URL}/${path}`
 }

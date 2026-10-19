@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import apiClient from '../../api/client.js'
+import * as companyService from '../../services/companyService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
+import { useCompanyAuth } from '../../context/CompanyAuthContext.jsx'
 
 const REQUIRED_FIELDS = ['name', 'email'] // backend rejects null/empty for these
 const OPTIONAL_FIELDS = ['location', 'contact_info', 'description']
@@ -20,6 +21,7 @@ function buildPayload(form) {
 }
 
 export default function CompanyProfile() {
+  const { refreshMe } = useCompanyAuth()
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -33,11 +35,11 @@ export default function CompanyProfile() {
   const fileInput = useRef(null)
 
   useEffect(() => {
-    apiClient
-      .get('/companies/me/profile')
-      .then((res) => {
-        setProfile(res.data)
-        setForm(res.data)
+    companyService
+      .getProfile()
+      .then((data) => {
+        setProfile(data)
+        setForm(data)
       })
       .catch((err) => setLoadError(errorMessage(err, 'Could not load your profile')))
   }, [])
@@ -52,10 +54,11 @@ export default function CompanyProfile() {
     setStatus('')
     setSaving(true)
     try {
-      const res = await apiClient.put('/companies/me/profile', buildPayload(form))
-      setProfile(res.data)
-      setForm(res.data)
+      const data = await companyService.updateProfile(buildPayload(form))
+      setProfile(data)
+      setForm(data)
       setStatus('Profile updated.')
+      refreshMe() // so the name in the top bar stays current
     } catch (err) {
       setError(errorMessage(err, 'Update failed'))
     } finally {
@@ -81,15 +84,14 @@ export default function CompanyProfile() {
       setPictureError('Picture must be 2 MB or smaller.')
       return
     }
-    const body = new FormData()
-    body.append('picture', file)
     setUploading(true)
     try {
-      const res = await apiClient.post('/companies/me/profile-picture', body)
-      setProfile(res.data)
+      const data = await companyService.uploadLogo(file)
+      setProfile(data)
       // Only swap the picture; don't overwrite unsaved edits in the form.
-      setForm((f) => ({ ...f, profile_picture: res.data.profile_picture }))
+      setForm((f) => ({ ...f, profile_picture: data.profile_picture }))
       setPictureStatus('Picture updated.')
+      refreshMe() // so the logo in the top bar updates
       if (fileInput.current) fileInput.current.value = ''
     } catch (err) {
       setPictureError(errorMessage(err, 'Upload failed'))
@@ -98,14 +100,14 @@ export default function CompanyProfile() {
     }
   }
 
-  if (loadError) return <div className="container"><div className="alert alert-danger mt-4">{loadError}</div></div>
+  if (loadError) return <div className="container hs-page"><div className="alert alert-danger mt-4">{loadError}</div></div>
   if (!profile) return <p className="p-3">Loading...</p>
 
   return (
-    <div className="container" style={{ maxWidth: 600 }}>
-      <h2 className="mt-4 mb-3">Company Profile</h2>
+    <div className="container hs-page" style={{ maxWidth: 600 }}>
+      <h2 className="hs-page-title mb-3">Company Profile</h2>
 
-      <div className="d-flex align-items-center gap-3 mb-4">
+      <div className="hs-card p-4 d-flex align-items-center gap-3 mb-4">
         <Avatar src={profile.profile_picture} name={profile.name} size={96} />
         <form onSubmit={handlePictureUpload}>
           <label className="form-label mb-1" htmlFor="picture">Logo / picture (PNG or JPEG, up to 2 MB)</label>
@@ -128,7 +130,7 @@ export default function CompanyProfile() {
 
       {status && <div className="alert alert-success">{status}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
-      <form onSubmit={handleSubmit}>
+      <form className="hs-card p-4 mb-5" onSubmit={handleSubmit}>
         <div className="mb-3">
           <label className="form-label">Company name</label>
           <input className="form-control" name="name" value={form.name ?? ''} onChange={handleChange} required />

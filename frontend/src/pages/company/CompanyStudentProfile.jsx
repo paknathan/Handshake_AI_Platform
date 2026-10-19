@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as companyService from '../../services/companyService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
@@ -13,23 +13,25 @@ export default function CompanyStudentProfile() {
 
   useEffect(() => {
     setStudent(null)
-    apiClient
-      .get(`/companies/me/students/${studentId}`)
-      .then((res) => setStudent(res.data))
+    setNotFound(false)
+    setError('')
+    companyService
+      .getStudent(studentId)
+      .then(setStudent)
       .catch((err) => {
-        if (err.response?.status === 404) setNotFound(true)
+        if (err.status === 404) setNotFound(true)
         else setError(errorMessage(err, 'Could not load this student'))
       })
   }, [studentId])
 
   const back = <button className="btn btn-link px-0 mt-4" onClick={() => navigate(-1)}>&larr; Back</button>
 
-  if (notFound) return <div className="container">{back}<p>Student not found.</p></div>
-  if (error) return <div className="container">{back}<div className="alert alert-danger">{error}</div></div>
+  if (notFound) return <div className="container hs-page">{back}<p>Student not found.</p></div>
+  if (error) return <div className="container hs-page">{back}<div className="alert alert-danger">{error}</div></div>
   if (!student) return <p className="p-3">Loading...</p>
 
   return (
-    <div className="container" style={{ maxWidth: 700 }}>
+    <div className="container hs-page" style={{ maxWidth: 700 }}>
       {back}
       <div className="d-flex align-items-center gap-3 mb-3">
         <Avatar src={student.profile_picture} name={student.name} size={96} />

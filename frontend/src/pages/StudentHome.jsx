@@ -1,6 +1,7 @@
-import { Routes, Route, Link, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { StudentAuthProvider, useStudentAuth } from '../context/StudentAuthContext.jsx'
 import ProtectedRoute from '../components/ProtectedRoute.jsx'
+import AppNavbar from '../components/AppNavbar.jsx'
 import StudentSignup from './student/StudentSignup.jsx'
 import StudentLogin from './student/StudentLogin.jsx'
 import StudentProfile from './student/StudentProfile.jsx'
@@ -13,24 +14,38 @@ import MyRegistrations from './student/MyRegistrations.jsx'
 import StudentDashboard from './student/StudentDashboard.jsx'
 import StudentsBrowse from './student/StudentsBrowse.jsx'
 import StudentPublicProfile from './student/StudentPublicProfile.jsx'
+import StudentPreferences from './student/StudentPreferences.jsx'
+
+const STUDENT_LINKS = [
+  { to: '/student/home', label: 'Home' },
+  { to: '/student/jobs', label: 'Jobs' },
+  { to: '/student/events', label: 'Events' },
+  { to: '/student/students', label: 'Students' },
+  { to: '/student/applications', label: 'Applications' },
+  { to: '/student/registrations', label: 'Registrations' },
+]
+const STUDENT_MENU = [
+  { to: '/student/profile', label: 'My profile' },
+  { to: '/student/preferences', label: 'Preferences' },
+]
 
 function StudentNav() {
   const { student, logout } = useStudentAuth()
-  if (!student) return null
+  const navigate = useNavigate()
+  async function handleLogout() {
+    await logout()
+    navigate('/student/login')
+  }
   return (
-    <nav className="navbar navbar-expand bg-light border-bottom px-3 mb-2">
-      <span className="navbar-brand">Hi, {student.name}</span>
-      <div className="navbar-nav">
-        <Link className="nav-link" to="/student/home">Home</Link>
-        <Link className="nav-link" to="/student/profile">Profile</Link>
-        <Link className="nav-link" to="/student/jobs">Jobs</Link>
-        <Link className="nav-link" to="/student/applications">My Applications</Link>
-        <Link className="nav-link" to="/student/events">Events</Link>
-        <Link className="nav-link" to="/student/registrations">My Registrations</Link>
-        <Link className="nav-link" to="/student/students">Students</Link>
-        <button className="btn btn-outline-secondary btn-sm ms-2" onClick={logout}>Log out</button>
-      </div>
-    </nav>
+    <AppNavbar
+      homeTo={student ? '/student/home' : '/'}
+      links={STUDENT_LINKS}
+      menuItems={STUDENT_MENU}
+      user={student && { name: student.name, picture: student.profile_picture }}
+      onLogout={handleLogout}
+      search={{ placeholder: 'Search jobs', onSubmit: (q) => navigate(q ? `/student/jobs?q=${encodeURIComponent(q)}` : '/student/jobs') }}
+      switcher={{ to: '/company/login', label: 'For employers' }}
+    />
   )
 }
 
@@ -59,6 +74,7 @@ export default function StudentHome() {
         <Route path="registrations" element={<ProtectedRoute><MyRegistrations /></ProtectedRoute>} />
         <Route path="students" element={<ProtectedRoute><StudentsBrowse /></ProtectedRoute>} />
         <Route path="students/:studentId" element={<ProtectedRoute><StudentPublicProfile /></ProtectedRoute>} />
+        <Route path="preferences" element={<ProtectedRoute><StudentPreferences /></ProtectedRoute>} />
       </Routes>
     </StudentAuthProvider>
   )

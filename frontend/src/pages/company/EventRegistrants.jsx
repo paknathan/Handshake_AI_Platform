@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as companyService from '../../services/companyService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
@@ -14,10 +14,10 @@ export default function EventRegistrants() {
   // The registrations endpoint doesn't return the event, so find its name in
   // this company's own event list.
   useEffect(() => {
-    apiClient
-      .get('/companies/me/events')
-      .then((res) => {
-        const ev = res.data.find((e) => String(e.id) === String(eventId))
+    companyService
+      .listEvents()
+      .then((events) => {
+        const ev = events.find((e) => String(e.id) === String(eventId))
         if (ev) setEventName(ev.name)
       })
       .catch(() => { /* the registrations request below reports the error */ })
@@ -25,18 +25,20 @@ export default function EventRegistrants() {
 
   useEffect(() => {
     setRegistrants(null)
-    apiClient
-      .get(`/companies/me/events/${eventId}/registrations`)
-      .then((res) => setRegistrants(res.data))
+    setNotFound(false)
+    setError('')
+    companyService
+      .listEventRegistrations(eventId)
+      .then(setRegistrants)
       .catch((err) => {
-        if (err.response?.status === 404) setNotFound(true)
+        if (err.status === 404) setNotFound(true)
         else setError(errorMessage(err, 'Could not load registrations'))
       })
   }, [eventId])
 
   if (notFound) {
     return (
-      <div className="container mt-4">
+      <div className="container hs-page">
         <p>Event not found.</p>
         <Link to="/company/events">&larr; Back to my events</Link>
       </div>
@@ -44,8 +46,8 @@ export default function EventRegistrants() {
   }
 
   return (
-    <div className="container">
-      <p className="mt-4 mb-1"><Link to="/company/events">&larr; Back to my events</Link></p>
+    <div className="container hs-page">
+      <p className="mb-1"><Link to="/company/events">&larr; Back to my events</Link></p>
       <h2 className="mb-3">Registrations{eventName ? ` — ${eventName}` : ''}</h2>
 
       {error && <div className="alert alert-danger">{error}</div>}
@@ -53,7 +55,7 @@ export default function EventRegistrants() {
       {registrants && registrants.length === 0 && <p>No one has registered yet.</p>}
 
       {registrants && registrants.length > 0 && (
-        <table className="table align-middle">
+        <div className="hs-card hs-table-card"><table className="table align-middle">
           <thead>
             <tr>
               <th></th>
@@ -74,7 +76,7 @@ export default function EventRegistrants() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

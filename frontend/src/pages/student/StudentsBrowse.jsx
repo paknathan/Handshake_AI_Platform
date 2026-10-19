@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import apiClient from '../../api/client.js'
+import * as studentService from '../../services/studentService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 
@@ -16,11 +16,7 @@ export default function StudentsBrowse() {
     setError('')
     setLoading(true)
     try {
-      const params = {}
-      if (q.trim()) params.q = q.trim()
-      if (major.trim()) params.major = major.trim()
-      const res = await apiClient.get('/students', { params })
-      setStudents(res.data)
+      setStudents(await studentService.searchStudents({ q: q.trim(), major: major.trim() }))
     } catch (err) {
       setError(errorMessage(err, 'Search failed'))
     } finally {
@@ -32,9 +28,9 @@ export default function StudentsBrowse() {
   useEffect(() => { runSearch() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="container">
-      <h2 className="mt-4 mb-3">Students</h2>
-      <form className="row g-2 mb-4" onSubmit={runSearch}>
+    <div className="container hs-page">
+      <h2 className="hs-page-title mb-3">Students</h2>
+      <form className="hs-filterbar" onSubmit={runSearch}>
         <div className="col-md-4">
           <input
             className="form-control"
@@ -62,7 +58,7 @@ export default function StudentsBrowse() {
       {students && students.length === 0 && !error && <p>No matching students.</p>}
 
       {students && students.length > 0 && (
-        <table className="table align-middle">
+        <div className="hs-card hs-table-card"><table className="table align-middle">
           <thead>
             <tr>
               <th></th>
@@ -87,7 +83,7 @@ export default function StudentsBrowse() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

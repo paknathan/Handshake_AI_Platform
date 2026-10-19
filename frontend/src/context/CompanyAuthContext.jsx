@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import apiClient from '../api/client.js'
+import * as authService from '../services/authService.js'
 
 const CompanyAuthContext = createContext(null)
 
@@ -17,8 +17,8 @@ export function CompanyAuthProvider({ children }) {
 
   async function refreshMe() {
     try {
-      const res = await apiClient.get('/auth/me')
-      setCompany(res.data.role === 'company' ? res.data.user : null)
+      const me = await authService.getCurrentUser()
+      setCompany(me.role === 'company' ? me.user : null)
     } catch {
       setCompany(null)
     } finally {
@@ -32,17 +32,15 @@ export function CompanyAuthProvider({ children }) {
   }, [])
 
   async function login(email, password) {
-    const res = await apiClient.post('/auth/company/login', { email, password })
-    setCompany(res.data)
+    setCompany(await authService.loginCompany(email, password))
   }
 
   async function signup(payload) {
-    const res = await apiClient.post('/auth/company/signup', payload)
-    setCompany(res.data)
+    setCompany(await authService.signupCompany(payload))
   }
 
   async function logout() {
-    await apiClient.post('/auth/logout')
+    await authService.logout()
     setCompany(null)
   }
 

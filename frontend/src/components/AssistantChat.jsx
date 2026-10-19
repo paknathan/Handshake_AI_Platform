@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import apiClient from '../api/client.js'
+import * as assistantService from '../services/assistantService.js'
 import errorMessage from '../utils/errorMessage.js'
 
 /**
@@ -29,8 +29,8 @@ export default function AssistantChat() {
     setMessages((m) => [...m, { role: 'user', text }])
     setSending(true)
     try {
-      const res = await apiClient.post('/assistant/chat', { message: text })
-      setMessages((m) => [...m, { role: 'assistant', text: res.data.reply }])
+      const reply = await assistantService.sendMessage(text)
+      setMessages((m) => [...m, { role: 'assistant', text: reply }])
     } catch (err) {
       setError(errorMessage(err, 'The assistant could not respond'))
     } finally {
