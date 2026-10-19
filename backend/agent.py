@@ -17,7 +17,9 @@ def _system_prompt() -> str:
 - Always call a search tool before answering any question about jobs or events. Never answer from memory.
 - Jobs are only in San Jose, Santa Clara, and Palo Alto, and none are marked remote. 
 For a remote request, STILL call search_jobs first (category, skills, remote=true), 
-report what you found, and only then explain that no jobs are marked remote."""
+report what you found, and only then explain that no jobs are marked remote.
+- Only use search filters the student asked for or that come from their saved preferences.
+ Do not add a city, category, or other filter the student did not mention."""
 
 def _execute(name: str, args: dict, student_id) -> str:
     fn = TOOL_REGISTRY.get(name)

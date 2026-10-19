@@ -102,7 +102,7 @@ SEARCH_EVENTS_SCHEMA = {
             "type": "object",
             "properties": {
                 "name": {"type": "string", "description": "Keyword in the event name."},
-                "city": {"type": "string", "description": "City of the event: San Jose, Santa Clara, or Palo Alto."},
+                "city": {"type": "string", "description": "Only set this if the student names a city. City of the event: San Jose, Santa Clara, or Palo Alto."},
                 "date_from": {"type": "string", "description": "Earliest event date, YYYY-MM-DD."},
                 "date_to": {"type": "string", "description": "Latest event date, YYYY-MM-DD."},
                 "major": {"type": "string", "description": "Student's major, e.g. 'Computer Science'. Also returns events open to all majors."}
