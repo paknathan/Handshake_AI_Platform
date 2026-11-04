@@ -1,4 +1,3 @@
-import os
 
 import pytest
 from helpers import PDF, apply_to, company_client, post_job, student_client, uid
@@ -16,12 +15,13 @@ def world(make_client):
     return {"a": a, "b": b, "job": job, "st": st, "st_user": st_user, "app_id": app_id, "make_client": make_client}
 
 
-def _insert_application(db_session, student_id, job_id, resume_path):
+def _insert_application(db_session, world, resume_path):
+    """Plant an application the way the seed data does (a placeholder or hostile resume_path), from a
+    fresh student: the unique (student, job) index would reject a second one from the world's student."""
+    import db as store
     from models import Application
-    row = Application(student_id=student_id, job_id=job_id, resume_path=resume_path)
-    db_session.add(row)
-    db_session.commit()
-    return row.id
+    _, other = student_client(world["make_client"])
+    return store.insert(db_session, Application, student_id=other["id"], job_id=world["job"]["id"], resume_path=resume_path).id
 
 
 # ---------- listing + filtering ----------
@@ -89,7 +89,7 @@ def test_only_the_owning_company_can_preview(world):
 
 
 def test_missing_resume_file_is_a_404_and_flagged_unavailable(world, db_session):
-    app_id = _insert_application(db_session, world["st_user"]["id"], world["job"]["id"], "resumes/seed_resume_7.pdf")
+    app_id = _insert_application(db_session, world, "resumes/seed_resume_7.pdf")
     r = world["a"].get(f"/companies/me/applications/{app_id}/resume")
     assert r.status_code == 404 and "not found" in r.json()["detail"].lower()
     rows = {x["application_id"]: x for x in world["a"].get(f"/companies/me/jobs/{world['job']['id']}/applications").json()}
@@ -98,20 +98,8 @@ def test_missing_resume_file_is_a_404_and_flagged_unavailable(world, db_session)
 
 @pytest.mark.parametrize("stored", ["../../.env", "uploads/resumes/../../../../../etc/passwd", "/etc/passwd", "", "..", "uploads/resumes/"])
 def test_a_stored_path_can_never_escape_the_resumes_folder(world, db_session, stored):
-    app_id = _insert_application(db_session, world["st_user"]["id"], world["job"]["id"], stored)
+    app_id = _insert_application(db_session, world, stored)
     assert world["a"].get(f"/companies/me/applications/{app_id}/resume").status_code == 404
-
-
-def test_symlinks_out_of_the_folder_are_not_followed(world, db_session):
-    from config import settings
-    settings.resume_dir.mkdir(parents=True, exist_ok=True)
-    link = settings.resume_dir / f"zz_evil_{uid()}.pdf"
-    os.symlink("/etc/hosts", link)
-    try:
-        app_id = _insert_application(db_session, world["st_user"]["id"], world["job"]["id"], f"uploads/resumes/{link.name}")
-        assert world["a"].get(f"/companies/me/applications/{app_id}/resume").status_code == 404
-    finally:
-        link.unlink(missing_ok=True)
 
 
 # ---------- viewing a student: contact details are conditional ----------

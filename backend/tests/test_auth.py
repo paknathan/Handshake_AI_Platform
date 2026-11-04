@@ -14,10 +14,11 @@ def test_student_signup_logs_in_and_never_returns_the_password(make_client):
 
 
 def test_student_password_is_stored_as_a_bcrypt_hash(make_client, db_session):
+    import db as store
     from models import Student
     c = make_client()
     s = signup_student(c)
-    row = db_session.get(Student, s["id"])
+    row = store.get(db_session, Student, s["id"])
     assert row.hashed_password.startswith("$2") and row.hashed_password != PASSWORD
 
 
@@ -109,11 +110,12 @@ def test_boundary_values_are_accepted(make_client):
 
 
 def test_signup_trims_names_and_stores_blank_optionals_as_null(make_client, db_session):
+    import db as store
     from models import Student
     c = make_client()
     s = signup_student(c, name="  Trim Me  ", college_name="   ", major="")
     assert s["name"] == "Trim Me"
-    row = db_session.get(Student, s["id"])
+    row = store.get(db_session, Student, s["id"])
     assert row.college_name is None and row.major is None
 
 

@@ -1,27 +1,28 @@
 """Searching and reading jobs (the student's view)."""
-from sqlalchemy import or_, select
-from sqlalchemy.orm import contains_eager, joinedload
+from pymongo.database import Database
 
+import db as store
 from exceptions import NotFoundError
-from models import Company, Job, JobCategory
-from sqlalchemy.orm import Session
-from utils.text import like_pattern
+from models import Job, JobCategory
+from services.loaders import attach_companies
 
 
-def search_jobs(db: Session, q: str | None = None, category: JobCategory | None = None, city: str | None = None) -> list[Job]:
-    stmt = select(Job).join(Job.company).options(contains_eager(Job.company))
+def search_jobs(db: Database, q: str | None = None, category: JobCategory | None = None, city: str | None = None) -> list[Job]:
+    query: dict = {}
     if q:
-        like = like_pattern(q)
-        stmt = stmt.where(or_(Job.title.ilike(like, escape="\\"), Company.name.ilike(like, escape="\\")))
+        company_ids = [raw["_id"] for raw in db.companies.find({"name": store.contains(q)}, {"_id": 1})]
+        query["$or"] = [{"title": store.contains(q)}, {"company_id": {"$in": company_ids}}]
     if category:
-        stmt = stmt.where(Job.category == category)
+        query["category"] = JobCategory(category).value
     if city:
-        stmt = stmt.where(Job.location.ilike(like_pattern(city), escape="\\"))
-    return list(db.scalars(stmt.order_by(Job.posting_date.desc(), Job.id.desc())))
+        query["location"] = store.contains(city)
+    jobs = store.find(db, Job, query, sort=[("posting_date", -1), ("_id", -1)])
+    return attach_companies(db, jobs)
 
 
-def get_job(db: Session, job_id: int) -> Job:
-    job = db.scalar(select(Job).options(joinedload(Job.company)).where(Job.id == job_id))
+def get_job(db: Database, job_id: int) -> Job:
+    job = store.get(db, Job, job_id)
     if job is None:
         raise NotFoundError("Job not found")
+    attach_companies(db, [job])
     return job

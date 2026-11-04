@@ -1,23 +1,129 @@
 """
-Database wiring: the SQLAlchemy engine, session factory, declarative Base,
-and the `get_db` FastAPI dependency (one session per request).
+Database wiring for MongoDB: the shared client, the `get_db` FastAPI dependency,
+integer ids (so the public API is unchanged from Lab 1), indexes, and a few small
+helpers that every service uses.
 
-Table definitions live in models/, queries live in services/.
+Table definitions became document classes in models/; queries live in services/.
+A service receives the `pymongo.database.Database` (named `db`) plus plain values.
 """
-from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+import re
+from datetime import date, datetime, timezone
+
+from pymongo import ASCENDING, MongoClient
+from pymongo.collation import Collation
+from pymongo.database import Database
+from pymongo.errors import DuplicateKeyError  # noqa: F401  (re-exported for services)
 
 from config import settings
 
-engine = create_engine(settings.database_url, pool_pre_ping=True)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-Base = declarative_base()
+# One client per process (it is thread-safe and pools connections). tz_aware so every
+# datetime read back is timezone-aware UTC.
+client = MongoClient(settings.mongo_uri, tz_aware=True, serverSelectionTimeoutMS=5000)
+
+# MySQL compared and sorted text case-insensitively; keep that behaviour for emails and names.
+CI = Collation(locale="en", strength=2)
+
+
+def get_database() -> Database:
+    return client[settings.mongo_db_name]
 
 
 def get_db():
-    """FastAPI dependency that yields a DB session and closes it after use."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+    """FastAPI dependency that yields the database (the client pools connections for us)."""
+    yield get_database()
+
+
+def utcnow() -> datetime:
+    """Current UTC time at millisecond precision (all MongoDB stores)."""
+    moment = datetime.now(timezone.utc)
+    return moment.replace(microsecond=moment.microsecond // 1000 * 1000)
+
+
+# ---------- dates and search ----------
+
+def day(value: date) -> datetime:
+    """BSON has no date-only type: dates are stored as midnight UTC. Use this in filters."""
+    return datetime(value.year, value.month, value.day, tzinfo=timezone.utc)
+
+
+def contains(term: str) -> dict:
+    """Case-insensitive substring match, safe against regex injection. The MongoDB
+    equivalent of Lab 1's like_pattern(); use as {"field": contains(term)}."""
+    return {"$regex": re.escape(term), "$options": "i"}
+
+
+# ---------- ids ----------
+
+def next_id(db: Database, name: str) -> int:
+    """Auto-increment integer ids per collection, so URLs and the frontend keep using ints."""
+    row = db.counters.find_one_and_update(
+        {"_id": name}, {"$inc": {"seq": 1}}, upsert=True, return_document=True
+    )
+    return row["seq"]
+
+
+# ---------- generic document access (used by the services) ----------
+
+def insert(db: Database, cls, **values):
+    """Create a document of type `cls`; assigns the id. Raises DuplicateKeyError on a unique-index clash."""
+    values["id"] = values.get("id") or next_id(db, cls.collection)
+    obj = cls(**values)
+    db[cls.collection].insert_one(obj.to_mongo())
+    return obj
+
+
+def get(db: Database, cls, doc_id):
+    raw = db[cls.collection].find_one({"_id": doc_id}) if doc_id is not None else None
+    return cls.from_mongo(raw) if raw else None
+
+
+def find_one(db: Database, cls, query: dict):
+    raw = db[cls.collection].find_one(query, collation=CI if _has_text(query) else None)
+    return cls.from_mongo(raw) if raw else None
+
+
+def find(db: Database, cls, query: dict | None = None, sort: list | None = None, limit: int = 0) -> list:
+    cursor = db[cls.collection].find(query or {}, collation=CI)
+    if sort:
+        cursor = cursor.sort(sort)
+    if limit:
+        cursor = cursor.limit(limit)
+    return [cls.from_mongo(raw) for raw in cursor]
+
+
+def exists(db: Database, cls, query: dict) -> bool:
+    return db[cls.collection].count_documents(query, limit=1) > 0
+
+
+def update(db: Database, obj, **changes):
+    """Persist `changes` on `obj` (both in memory and in MongoDB). Raises DuplicateKeyError on a clash."""
+    stored = obj.encode(changes)
+    db[obj.collection].update_one({"_id": obj.id}, {"$set": stored})
+    for name, value in changes.items():
+        setattr(obj, name, obj.normalize(name, value))
+    return obj
+
+
+def _has_text(query: dict) -> bool:
+    # Equality lookups on email must match regardless of case, as they did on MySQL.
+    return "email" in query
+
+
+# ---------- indexes ----------
+
+def ensure_indexes(db: Database) -> None:
+    """Idempotent. Unique indexes replace Lab 1's UNIQUE constraints; sessions expire via a TTL index."""
+    ci = {"collation": CI}
+    db.students.create_index([("email", ASCENDING)], unique=True, **ci)
+    db.companies.create_index([("email", ASCENDING)], unique=True, **ci)
+    db.jobs.create_index([("company_id", ASCENDING)])
+    db.jobs.create_index([("posting_date", -1), ("_id", -1)])
+    db.applications.create_index([("student_id", ASCENDING), ("job_id", ASCENDING)], unique=True)
+    db.applications.create_index([("job_id", ASCENDING)])
+    db.events.create_index([("company_id", ASCENDING)])
+    db.events.create_index([("date", ASCENDING)])
+    db.registrations.create_index([("student_id", ASCENDING), ("event_id", ASCENDING)], unique=True)
+    db.registrations.create_index([("event_id", ASCENDING)])
+    db.saved_jobs.create_index([("student_id", ASCENDING), ("job_id", ASCENDING)], unique=True)
+    db.student_preferences.create_index([("student_id", ASCENDING)], unique=True)
+    db.sessions.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)

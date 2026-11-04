@@ -1,5 +1,5 @@
 """
-Seed data generator for the Handshake platform (Pair 05).
+Seed data generator for the Handshake platform (Pair 05), writing to MongoDB.
 
 Generates the minimum required volumes from the lab spec: 200 students,
 50 companies, 300 jobs, 1500 applications, and 100 events, spread across
@@ -7,9 +7,12 @@ CITY_SET (San Jose, Santa Clara, Palo Alto), using SEED=5 for every
 generator and random_state, per the lab's common requirements table.
 
 Also generates 400 event registrations. That count is NOT in the lab's
-required-volumes list -- it's an addition so the Registration table isn't
-left empty. Remove gen_registrations() below if you'd rather leave event
-sign-ups to be created through the real registration endpoint instead.
+required-volumes list -- it's an addition so the registrations collection isn't
+left empty.
+
+`--scale load` generates a bigger data set for the JMeter tests (1,000 students,
+100 companies, 2,000 jobs, 10,000 applications, 300 events, 2,000 registrations),
+still with SEED=5.
 
 All seeded student/company accounts share one bcrypt-hashed test password
 ("Password123!") so you can log into any seeded account while testing.
@@ -17,17 +20,20 @@ Seeded resume_path values are placeholder strings, not real PDF files --
 actual uploads get stored once the apply/upload endpoint exists.
 
 Usage:
-    docker compose up -d      # start MySQL
+    docker compose up -d mongo           # start MongoDB
     cd backend
-    python seed_generator.py  # creates tables (if needed) and seeds data
+    python seed_generator.py             # seed the base data (refuses if data exists)
+    python seed_generator.py --reset     # drop the seeded collections first
+    python seed_generator.py --scale load --reset
 """
+import argparse
 import random
 from datetime import timedelta, time as dtime
 
 from faker import Faker
 from passlib.hash import bcrypt
 
-from db import SessionLocal, engine, Base
+from db import ensure_indexes, get_database
 from models import (
     Student,
     Company,
@@ -47,6 +53,12 @@ random.seed(SEED)
 fake = Faker()
 Faker.seed(SEED)
 
+SCALES = {
+    # students, companies, jobs, applications, events, registrations
+    "base": dict(students=200, companies=50, jobs=300, applications=1500, events=100, registrations=400),
+    "load": dict(students=1000, companies=100, jobs=2000, applications=10000, events=300, registrations=2000),
+}
+
 MAJORS = [
     "Computer Science",
     "Data Science",
@@ -64,8 +76,9 @@ SKILLS_POOL = [
 
 def gen_students(n=200):
     students = []
-    for _ in range(n):
+    for i in range(1, n + 1):
         students.append(Student(
+            id=i,
             name=fake.name(),
             email=fake.unique.email(),
             hashed_password=SEED_PASSWORD_HASH,
@@ -89,8 +102,9 @@ def gen_students(n=200):
 
 def gen_companies(n=50):
     companies = []
-    for _ in range(n):
+    for i in range(1, n + 1):
         companies.append(Company(
+            id=i,
             name=fake.company(),
             email=fake.unique.company_email(),
             hashed_password=SEED_PASSWORD_HASH,
@@ -105,10 +119,11 @@ def gen_companies(n=50):
 def gen_jobs(companies, n=300):
     jobs = []
     categories = list(JobCategory)
-    for _ in range(n):
+    for i in range(1, n + 1):
         posting = fake.date_between(start_date="-60d", end_date="today")
         jobs.append(Job(
-            company=random.choice(companies),
+            id=i,
+            company_id=random.choice(companies).id,
             title=fake.job(),
             posting_date=posting,
             deadline=posting + timedelta(days=random.randint(14, 60)),
@@ -121,12 +136,22 @@ def gen_jobs(companies, n=300):
 
 
 def gen_applications(students, jobs, n=1500):
+    """One application per (student, job) pair -- the database enforces it with a unique index."""
     applications = []
     statuses = list(ApplicationStatus)
-    for i in range(n):
+    seen = set()
+    attempts = 0
+    while len(applications) < n and attempts < n * 20:
+        attempts += 1
+        student, job = random.choice(students), random.choice(jobs)
+        if (student.id, job.id) in seen:
+            continue
+        seen.add((student.id, job.id))
+        i = len(applications)
         applications.append(Application(
-            student=random.choice(students),
-            job=random.choice(jobs),
+            id=i + 1,
+            student_id=student.id,
+            job_id=job.id,
             resume_path=f"resumes/seed_resume_{i % 200}.pdf",
             status=random.choice(statuses),
         ))
@@ -135,9 +160,10 @@ def gen_applications(students, jobs, n=1500):
 
 def gen_events(companies, n=100):
     events = []
-    for _ in range(n):
+    for i in range(1, n + 1):
         events.append(Event(
-            company=random.choice(companies),
+            id=i,
+            company_id=random.choice(companies).id,
             name=fake.catch_phrase() + " Info Session",
             description=fake.paragraph(nb_sentences=3),
             date=fake.date_between(start_date="today", end_date="+90d"),
@@ -157,58 +183,59 @@ def gen_registrations(students, events, n=400):
         attempts += 1
         s = random.choice(students)
         e = random.choice(events)
-        key = (id(s), id(e))
-        if key in seen:
+        if (s.id, e.id) in seen:
             continue
-        seen.add(key)
-        regs.append(Registration(student=s, event=e))
+        seen.add((s.id, e.id))
+        regs.append(Registration(id=len(regs) + 1, student_id=s.id, event_id=e.id))
     return regs
 
 
-def run():
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        print("Generating students...")
-        students = gen_students(200)
-        db.add_all(students)
-        db.flush()
+def _save(db, cls, rows):
+    """Insert with the ids already assigned, and move the id counter past them."""
+    if rows:
+        db[cls.collection].insert_many([r.to_mongo() for r in rows])
+    db.counters.replace_one({"_id": cls.collection}, {"_id": cls.collection, "seq": len(rows)}, upsert=True)
 
-        print("Generating companies...")
-        companies = gen_companies(50)
-        db.add_all(companies)
-        db.flush()
 
-        print("Generating jobs...")
-        jobs = gen_jobs(companies, 300)
-        db.add_all(jobs)
-        db.flush()
+COLLECTIONS = ["students", "companies", "jobs", "applications", "events", "registrations", "counters"]
 
-        print("Generating applications...")
-        applications = gen_applications(students, jobs, 1500)
-        db.add_all(applications)
 
-        print("Generating events...")
-        events = gen_events(companies, 100)
-        db.add_all(events)
-        db.flush()
+def run(scale: str = "base", reset: bool = False):
+    counts = SCALES[scale]
+    db = get_database()
+    if reset:
+        for name in COLLECTIONS:
+            db[name].drop()
+    elif db.students.count_documents({}, limit=1):
+        raise SystemExit("The database already has students. Re-run with --reset to replace the seed data.")
+    ensure_indexes(db)
 
-        print("Generating event registrations (extra, not required by spec)...")
-        registrations = gen_registrations(students, events, 400)
-        db.add_all(registrations)
+    print("Generating students...")
+    students = gen_students(counts["students"])
+    print("Generating companies...")
+    companies = gen_companies(counts["companies"])
+    print("Generating jobs...")
+    jobs = gen_jobs(companies, counts["jobs"])
+    print("Generating applications...")
+    applications = gen_applications(students, jobs, counts["applications"])
+    print("Generating events...")
+    events = gen_events(companies, counts["events"])
+    print("Generating event registrations (extra, not required by spec)...")
+    registrations = gen_registrations(students, events, counts["registrations"])
 
-        db.commit()
-        print(
-            f"Seeded: {len(students)} students, {len(companies)} companies, "
-            f"{len(jobs)} jobs, {len(applications)} applications, "
-            f"{len(events)} events, {len(registrations)} registrations."
-        )
-    except Exception:
-        db.rollback()
-        raise
-    finally:
-        db.close()
+    for cls, rows in [(Student, students), (Company, companies), (Job, jobs), (Application, applications),
+                      (Event, events), (Registration, registrations)]:
+        _save(db, cls, rows)
+    print(
+        f"Seeded ({scale}): {len(students)} students, {len(companies)} companies, "
+        f"{len(jobs)} jobs, {len(applications)} applications, "
+        f"{len(events)} events, {len(registrations)} registrations. SEED={SEED}"
+    )
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    parser.add_argument("--scale", choices=sorted(SCALES), default="base")
+    parser.add_argument("--reset", action="store_true", help="drop the seeded collections first")
+    args = parser.parse_args()
+    run(args.scale, args.reset)

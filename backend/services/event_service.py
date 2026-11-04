@@ -1,51 +1,48 @@
 """Browsing events and registering for them (the student's view)."""
 from datetime import date
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, contains_eager, joinedload
+from pymongo.database import Database
 
+import db as store
 from exceptions import BadRequestError, NotFoundError
 from models import Event, Registration, Student
-from utils.text import like_pattern
+from services.loaders import attach_companies, attach_events
 
 
-def list_upcoming_events(db: Session, q: str | None = None) -> list[Event]:
-    stmt = select(Event).join(Event.company).options(contains_eager(Event.company)).where(Event.date >= date.today())
+def list_upcoming_events(db: Database, q: str | None = None) -> list[Event]:
+    query: dict = {"date": {"$gte": store.day(date.today())}}
     if q:
-        stmt = stmt.where(Event.name.ilike(like_pattern(q), escape="\\"))
-    return list(db.scalars(stmt.order_by(Event.date.asc(), Event.time.asc(), Event.id.asc())))
+        query["name"] = store.contains(q)
+    events = store.find(db, Event, query, sort=[("date", 1), ("time", 1), ("_id", 1)])
+    return attach_companies(db, events)
 
 
-def get_event(db: Session, event_id: int) -> Event:
-    event = db.scalar(select(Event).options(joinedload(Event.company)).where(Event.id == event_id))
+def get_event(db: Database, event_id: int) -> Event:
+    event = store.get(db, Event, event_id)
     if event is None:
         raise NotFoundError("Event not found")
+    attach_companies(db, [event])
     return event
 
 
-def register_for_event(db: Session, student: Student, event_id: int) -> Registration:
+def register_for_event(db: Database, student: Student, event_id: int) -> Registration:
     event = get_event(db, event_id)
 
     # An event is open to everyone ("All majors" or blank) or to one specific major.
     if event.eligibility and event.eligibility != "All majors" and event.eligibility != student.major:
         raise BadRequestError(f"Not eligible -- this event requires major '{event.eligibility}'")
 
-    already = db.scalar(select(Registration.id).where(Registration.student_id == student.id, Registration.event_id == event.id))
-    if already:
+    if store.exists(db, Registration, {"student_id": student.id, "event_id": event.id}):
         raise BadRequestError("Already registered for this event")
 
-    registration = Registration(student_id=student.id, event_id=event.id)
-    db.add(registration)
-    db.commit()
-    db.refresh(registration)
+    try:
+        registration = store.insert(db, Registration, student_id=student.id, event_id=event.id)
+    except store.DuplicateKeyError:
+        raise BadRequestError("Already registered for this event")
+    registration.event = event
     return registration
 
 
-def list_student_registrations(db: Session, student_id: int) -> list[Registration]:
-    stmt = (
-        select(Registration)
-        .where(Registration.student_id == student_id)
-        .options(joinedload(Registration.event))
-        .order_by(Registration.registered_at.desc(), Registration.id.desc())
-    )
-    return list(db.scalars(stmt))
+def list_student_registrations(db: Database, student_id: int) -> list[Registration]:
+    registrations = store.find(db, Registration, {"student_id": student_id}, sort=[("registered_at", -1), ("_id", -1)])
+    return attach_events(db, registrations)

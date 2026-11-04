@@ -100,7 +100,7 @@ for name, rows in (("BEFORE repair", before), ("AFTER repair", after)):
 
 count = lambda rows, mode: Counter(m for r in rows for m in r["modes"])[mode]
 example = lambda rows, mode: next((f"turn {r['i']}: \"{r['message']}\"" for r in rows if mode in r["modes"]), "-")
-print(f"\n| Failure mode | Before repair | After repair | Example |\n|---|---|---|---|")
+print("\n| Failure mode | Before repair | After repair | Example |\n|---|---|---|---|")
 for label, mode in (("Malformed arguments", MALFORMED), ("Unknown tool name", UNKNOWN_TOOL),
                     ("Text where a call was required", TEXT_INSTEAD_OF_TOOL), ("Chain lost after two or more steps", CHAIN_LOST)):
     print(f"| {label} | {count(before, mode)} | {count(after, mode)} | {example(before, mode)} |")

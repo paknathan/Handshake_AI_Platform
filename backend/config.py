@@ -8,63 +8,47 @@ here, so no other module reads os.environ directly.
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
-from sqlalchemy.engine import URL
 
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
 
 
+def _default_mongo_uri() -> str:
+    user = quote_plus(os.getenv("MONGO_USER", "handshake"))
+    password = quote_plus(os.getenv("MONGO_PASSWORD", "changeme"))
+    host = os.getenv("MONGO_HOST", "127.0.0.1")
+    port = os.getenv("MONGO_PORT", "9052")
+    return f"mongodb://{user}:{password}@{host}:{port}/?authSource=admin"
+
+
 @dataclass(frozen=True)
 class Settings:
-    db_host: str
-    db_port: int
-    db_user: str
-    db_password: str
-    db_name: str
-    session_secret_key: str
+    mongo_uri: str
+    mongo_db_name: str
+    session_ttl_seconds: int
+    session_cookie_name: str
+    cookie_secure: bool
     cors_origins: tuple[str, ...]
-    upload_dir: Path
     max_picture_bytes: int = 2 * 1024 * 1024
     max_resume_bytes: int = 10 * 1024 * 1024
-
-    @property
-    def database_url(self) -> URL:
-        # URL.create() escapes special characters in the password for us.
-        return URL.create(
-            "mysql+pymysql",
-            username=self.db_user,
-            password=self.db_password,
-            host=self.db_host,
-            port=self.db_port,
-            database=self.db_name,
-        )
-
-    @property
-    def picture_dir(self) -> Path:
-        # Served publicly as static files. Resumes must never live here.
-        return self.upload_dir / "profile_pictures"
-
-    @property
-    def resume_dir(self) -> Path:
-        # Private: only streamed through an authenticated endpoint.
-        return self.upload_dir / "resumes"
 
     @classmethod
     def from_env(cls) -> "Settings":
         origins = os.getenv("CORS_ORIGINS", "http://localhost:9051")
         return cls(
             # 127.0.0.1, not "localhost": on macOS "localhost" can resolve to IPv6 first and hang.
-            db_host=os.getenv("DB_HOST", "127.0.0.1"),
-            db_port=int(os.getenv("DB_PORT", "9052")),
-            db_user=os.getenv("DB_USER", "handshake"),
-            db_password=os.getenv("DB_PASSWORD", "changeme"),
-            db_name=os.getenv("DB_NAME", "p05_handshake"),
-            session_secret_key=os.getenv("SESSION_SECRET_KEY", "dev-only-change-me"),
+            # MONGO_URI wins; otherwise it is built from the pieces (the .env.example values).
+            mongo_uri=os.getenv("MONGO_URI") or _default_mongo_uri(),
+            mongo_db_name=os.getenv("MONGO_DB", "p05_handshake"),
+            # Sessions live in MongoDB (opaque random token in an HttpOnly cookie), so there is no signing secret.
+            session_ttl_seconds=int(os.getenv("SESSION_TTL_SECONDS", str(8 * 3600))),
+            session_cookie_name=os.getenv("SESSION_COOKIE_NAME", "p05_session"),
+            cookie_secure=os.getenv("SESSION_COOKIE_SECURE", "").lower() in ("1", "true", "yes"),  # set once served over HTTPS
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
-            upload_dir=Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "uploads"))),
         )
 
 

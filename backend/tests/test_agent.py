@@ -3,7 +3,6 @@ The agent loop, the confirmation gate, the injection wrapper and the repair path
 driven by a scripted fake model so they need no Ollama and are deterministic.
 """
 import pytest
-from sqlalchemy import select
 
 import agent
 from agent import CHAIN_LOST, MALFORMED, MAX_ITERATIONS, TEXT_INSTEAD_OF_TOOL, UNKNOWN_TOOL, RunStats, run_assistant, wrap_untrusted
@@ -225,9 +224,7 @@ def _job_for_saving(make_client):
 
 
 def _saved_ids(db_session, student_id):
-    from models import SavedJob
-    db_session.rollback()  # end the open transaction so MySQL's snapshot doesn't hide rows committed since
-    return list(db_session.scalars(select(SavedJob.job_id).where(SavedJob.student_id == student_id)))
+    return sorted(row["job_id"] for row in db_session.saved_jobs.find({"student_id": student_id}))
 
 
 def test_declined_save_does_nothing_is_not_retried_and_is_acknowledged(make_client, db_session):

@@ -1,46 +1,43 @@
 """Everything a company does: profile, jobs, applicants, browsing students, events."""
 from datetime import date
-from pathlib import Path
 
-from sqlalchemy import exists, func, or_, select
-from sqlalchemy.orm import Session, joinedload
+from pymongo.database import Database
 
+import db as store
 from exceptions import NotFoundError
 from models import Application, ApplicationStatus, Company, Event, Job, Registration, Student
 from schemas import CompanyProfileUpdate, EventCreate, JobCreate
 from services import storage
+from services.loaders import attach_students, count_by
 from services.profiles import apply_profile_updates
-from utils.text import like_pattern
 
-REQUIRED_PROFILE_FIELDS = {"name", "email"}  # NOT NULL columns
+REQUIRED_PROFILE_FIELDS = {"name", "email"}
 
 
 # ---------- profile ----------
 
-def update_profile(db: Session, company: Company, data: CompanyProfileUpdate) -> Company:
+def update_profile(db: Database, company: Company, data: CompanyProfileUpdate) -> Company:
     return apply_profile_updates(db, company, data.model_dump(exclude_unset=True), REQUIRED_PROFILE_FIELDS)
 
 
-def set_logo(db: Session, company: Company, file_obj) -> Company:
+def set_logo(db: Database, company: Company, file_obj) -> Company:
     prefix = f"company_{company.id}_"
-    new_url = storage.save_picture(file_obj, prefix)
+    new_url = storage.save_picture(db, file_obj, prefix)
     old_url = company.profile_picture
-    company.profile_picture = new_url
     try:
-        db.commit()
+        store.update(db, company, profile_picture=new_url)
     except Exception:
-        db.rollback()
-        storage.delete_picture(new_url, prefix)
+        storage.delete_picture(db, new_url, prefix)
         raise
-    db.refresh(company)
-    storage.delete_picture(old_url, prefix)
+    storage.delete_picture(db, old_url, prefix)
     return company
 
 
 # ---------- jobs ----------
 
-def create_job(db: Session, company: Company, data: JobCreate) -> Job:
-    job = Job(
+def create_job(db: Database, company: Company, data: JobCreate) -> Job:
+    return store.insert(
+        db, Job,
         company_id=company.id,
         title=data.title,
         category=data.category,
@@ -50,26 +47,17 @@ def create_job(db: Session, company: Company, data: JobCreate) -> Job:
         salary=data.salary,
         description=data.description,
     )
-    db.add(job)
-    db.commit()
-    db.refresh(job)
-    return job
 
 
-def list_jobs_with_counts(db: Session, company_id: int) -> list[tuple[Job, int]]:
+def list_jobs_with_counts(db: Database, company_id: int) -> list[tuple[Job, int]]:
     """This company's jobs, newest first, each with its number of applicants."""
-    stmt = (
-        select(Job, func.count(Application.id))
-        .outerjoin(Application, Application.job_id == Job.id)
-        .where(Job.company_id == company_id)
-        .group_by(Job.id)
-        .order_by(Job.posting_date.desc(), Job.id.desc())
-    )
-    return [(job, count) for job, count in db.execute(stmt).all()]
+    jobs = store.find(db, Job, {"company_id": company_id}, sort=[("posting_date", -1), ("_id", -1)])
+    counts = count_by(db, Application.collection, "job_id", [j.id for j in jobs])
+    return [(job, counts[job.id]) for job in jobs]
 
 
-def get_owned_job(db: Session, company_id: int, job_id: int) -> Job:
-    job = db.get(Job, job_id)
+def get_owned_job(db: Database, company_id: int, job_id: int) -> Job:
+    job = store.get(db, Job, job_id)
     # 404 (not 403) for someone else's job, so a company can't probe which ids exist.
     if job is None or job.company_id != company_id:
         raise NotFoundError("Job not found")
@@ -78,82 +66,74 @@ def get_owned_job(db: Session, company_id: int, job_id: int) -> Job:
 
 # ---------- applicants ----------
 
-def list_applicants(db: Session, company_id: int, job_id: int, status: ApplicationStatus | None = None) -> list[tuple[Application, bool]]:
+def list_applicants(db: Database, company_id: int, job_id: int, status: ApplicationStatus | None = None) -> list[tuple[Application, bool]]:
     """Applicants to one of this company's jobs, newest first, each with whether a resume file exists."""
     get_owned_job(db, company_id, job_id)
-    stmt = (
-        select(Application)
-        .where(Application.job_id == job_id)
-        .options(joinedload(Application.student))
-        .order_by(Application.applied_date.desc(), Application.id.desc())
-    )
+    query: dict = {"job_id": job_id}
     if status:
-        stmt = stmt.where(Application.status == status)
-    return [(a, storage.resolve_resume_file(a.resume_path) is not None) for a in db.scalars(stmt)]
+        query["status"] = ApplicationStatus(status).value
+    applications = store.find(db, Application, query, sort=[("applied_date", -1), ("_id", -1)])
+    attach_students(db, applications)
+    return [(a, storage.resume_exists(db, a.resume_path)) for a in applications]
 
 
-def get_owned_application(db: Session, company_id: int, application_id: int) -> Application:
+def get_owned_application(db: Database, company_id: int, application_id: int) -> Application:
     """The application, but only if it was submitted to one of THIS company's jobs."""
-    application = db.scalar(
-        select(Application)
-        .join(Job, Application.job_id == Job.id)
-        .where(Application.id == application_id, Job.company_id == company_id)
-    )
-    if application is None:
+    application = store.get(db, Application, application_id)
+    job = store.get(db, Job, application.job_id) if application else None
+    if application is None or job is None or job.company_id != company_id:
         raise NotFoundError("Application not found")
     return application
 
 
-def set_application_status(db: Session, company_id: int, application_id: int, status: ApplicationStatus) -> tuple[Application, bool]:
+def set_application_status(db: Database, company_id: int, application_id: int, status: ApplicationStatus) -> tuple[Application, bool]:
     application = get_owned_application(db, company_id, application_id)
-    application.status = status
-    db.commit()
-    db.refresh(application)
-    return application, storage.resolve_resume_file(application.resume_path) is not None
+    store.update(db, application, status=status)
+    attach_students(db, [application])
+    return application, storage.resume_exists(db, application.resume_path)
 
 
-def get_resume_file(db: Session, company_id: int, application_id: int) -> Path:
+def get_resume_pdf(db: Database, company_id: int, application_id: int) -> bytes:
     application = get_owned_application(db, company_id, application_id)
-    path = storage.resolve_resume_file(application.resume_path)
-    if path is None:
+    pdf = storage.read_resume(db, application.resume_path)
+    if pdf is None:
         raise NotFoundError("Resume file not found")
-    return path
+    return pdf
 
 
 # ---------- students ----------
 
-def search_students(db: Session, q: str | None = None, major: str | None = None, skill: str | None = None) -> list[Student]:
-    stmt = select(Student)
+def search_students(db: Database, q: str | None = None, major: str | None = None, skill: str | None = None) -> list[Student]:
+    query: dict = {}
     if q:
-        like = like_pattern(q)
-        stmt = stmt.where(or_(Student.name.ilike(like, escape="\\"), Student.college_name.ilike(like, escape="\\")))
+        query["$or"] = [{"name": store.contains(q)}, {"college_name": store.contains(q)}]
     if major:
-        stmt = stmt.where(Student.major.ilike(like_pattern(major), escape="\\"))
+        query["major"] = store.contains(major)
     if skill:
-        stmt = stmt.where(Student.skills.ilike(like_pattern(skill), escape="\\"))
-    return list(db.scalars(stmt.order_by(Student.name.asc(), Student.id.asc())))
+        query["skills"] = store.contains(skill)
+    return store.find(db, Student, query, sort=[("name", 1), ("_id", 1)])
 
 
-def get_student_for_company(db: Session, company_id: int, student_id: int) -> tuple[Student, bool]:
+def get_student_for_company(db: Database, company_id: int, student_id: int) -> tuple[Student, bool]:
     """A student, plus whether this company may see their contact details: only if the
     student applied to one of its jobs or registered for one of its events."""
-    student = db.get(Student, student_id)
+    student = store.get(db, Student, student_id)
     if student is None:
         raise NotFoundError("Student not found")
-    applied = exists().where(
-        Application.student_id == student_id, Application.job_id == Job.id, Job.company_id == company_id
+    job_ids = [raw["_id"] for raw in db.jobs.find({"company_id": company_id}, {"_id": 1})]
+    event_ids = [raw["_id"] for raw in db.events.find({"company_id": company_id}, {"_id": 1})]
+    contact_visible = (
+        store.exists(db, Application, {"student_id": student_id, "job_id": {"$in": job_ids}})
+        or store.exists(db, Registration, {"student_id": student_id, "event_id": {"$in": event_ids}})
     )
-    registered = exists().where(
-        Registration.student_id == student_id, Registration.event_id == Event.id, Event.company_id == company_id
-    )
-    contact_visible = bool(db.scalar(select(or_(applied, registered))))
     return student, contact_visible
 
 
 # ---------- events ----------
 
-def create_event(db: Session, company: Company, data: EventCreate) -> Event:
-    event = Event(
+def create_event(db: Database, company: Company, data: EventCreate) -> Event:
+    return store.insert(
+        db, Event,
         company_id=company.id,
         name=data.name,
         description=data.description,
@@ -164,31 +144,17 @@ def create_event(db: Session, company: Company, data: EventCreate) -> Event:
         # eligibility is stored as the explicit "All majors".
         eligibility=data.eligibility or "All majors",
     )
-    db.add(event)
-    db.commit()
-    db.refresh(event)
-    return event
 
 
-def list_events_with_counts(db: Session, company_id: int) -> list[tuple[Event, int]]:
-    stmt = (
-        select(Event, func.count(Registration.id))
-        .outerjoin(Registration, Registration.event_id == Event.id)
-        .where(Event.company_id == company_id)
-        .group_by(Event.id)
-        .order_by(Event.date.asc(), Event.id.asc())
-    )
-    return [(event, count) for event, count in db.execute(stmt).all()]
+def list_events_with_counts(db: Database, company_id: int) -> list[tuple[Event, int]]:
+    events = store.find(db, Event, {"company_id": company_id}, sort=[("date", 1), ("_id", 1)])
+    counts = count_by(db, Registration.collection, "event_id", [e.id for e in events])
+    return [(event, counts[event.id]) for event in events]
 
 
-def list_event_registrations(db: Session, company_id: int, event_id: int) -> list[Registration]:
-    event = db.get(Event, event_id)
+def list_event_registrations(db: Database, company_id: int, event_id: int) -> list[Registration]:
+    event = store.get(db, Event, event_id)
     if event is None or event.company_id != company_id:
         raise NotFoundError("Event not found")
-    stmt = (
-        select(Registration)
-        .where(Registration.event_id == event_id)
-        .options(joinedload(Registration.student))
-        .order_by(Registration.registered_at.desc(), Registration.id.desc())
-    )
-    return list(db.scalars(stmt))
+    registrations = store.find(db, Registration, {"event_id": event_id}, sort=[("registered_at", -1), ("_id", -1)])
+    return attach_students(db, registrations)

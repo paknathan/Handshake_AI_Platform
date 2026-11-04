@@ -1,0 +1,7 @@
+# Lint only for real mistakes (syntax errors, unused or undefined names); no style rules,
+# so the check stays useful without churning the whole codebase.
+target-version = "py312"
+extend-exclude = ["venv", "uploads"]
+
+[lint]
+select = ["E9", "F"]

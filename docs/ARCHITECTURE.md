@@ -4,10 +4,10 @@ How the code is organised and why. The rules below are **enforced by tests**
 (`backend/tests/test_architecture.py` and `frontend/tests/architecture.test.mjs`), so
 they can't quietly erode.
 
-## Backend (FastAPI + SQLAlchemy 2 + MySQL)
+## Backend (FastAPI + PyMongo + MongoDB)
 
 ```
-request ─► routers/ ─► services/ ─► models/ + db.py ─► MySQL
+request ─► routers/ ─► services/ ─► models/ + db.py ─► MongoDB
               │            │
           schemas/     exceptions.py (DomainError)  ──► one handler in main.py ─► JSON {"detail": ...}
 ```
@@ -15,7 +15,7 @@ request ─► routers/ ─► services/ ─► models/ + db.py ─► MySQL
 | Layer | Folder | Responsibility | Must not |
 |---|---|---|---|
 | Routers | `routers/` | Parse the request, call **one** service function, shape the response (`response_model`). Set/clear the login cookie. | Query the database, open files, raise `HTTPException`, hold business rules |
-| Services | `services/` | Business rules and database queries (SQLAlchemy 2 `select()`), file storage, password hashing. Raise `DomainError`s. | Import FastAPI/Starlette; know about HTTP |
+| Services | `services/` | Business rules and database queries (PyMongo), file storage (GridFS), password hashing. Raise `DomainError`s. | Import FastAPI/Starlette; know about HTTP |
 | Models | `models/` | Table definitions. | Import services, routers or schemas |
 | Schemas | `schemas/` | Pydantic request/response models and their validation rules, split by domain. `from_job(...)`-style constructors turn ORM rows into responses. | Import services or routers |
 | Config | `config.py` | The only module that reads environment variables. Everything else uses `settings`. | |
@@ -27,7 +27,7 @@ request ─► routers/ ─► services/ ─► models/ + db.py ─► MySQL
   with the right status code (the same shape FastAPI uses for its own 422s).
   Something that belongs to another company is a **404, not a 403**, so ids can't be probed.
 - **Validation:** shape and size rules live in the Pydantic schemas (so bad input is a clean 422
-  and never reaches MySQL as a 500). Rules that need the database or other state live in services.
+  and never reaches the database as a 500). Rules that need the database or other state live in services.
 - **Transactions:** one session per request (`get_db`); a service commits when it has finished
   a unit of work, and removes any file it wrote if the commit fails.
 - **Uploads:** only `services/storage.py` touches the filesystem. Pictures are public static files
@@ -45,7 +45,7 @@ request ─► routers/ ─► services/ ─► models/ + db.py ─► MySQL
 ### Adding a feature (checklist)
 1. Table change? Edit/add a model, import it in `models/__init__.py`, run `python init_db.py`.
 2. Add request/response models in the right `schemas/` module and export them in `schemas/__init__.py`.
-3. Put the logic in a `services/` function (take a `Session` and plain values; raise `DomainError`).
+3. Put the logic in a `services/` function (take the MongoDB `db` and plain values; raise `DomainError`).
 4. Add a thin route in `routers/`.
 5. Write tests, add the endpoint to `tests/test_api_contract.py`, and update the guide in `docs/`.
 

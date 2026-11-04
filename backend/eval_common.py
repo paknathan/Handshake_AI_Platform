@@ -6,7 +6,7 @@ import time
 from datetime import datetime
 
 from agent import RunStats, run_assistant
-from db import SessionLocal
+from db import get_database
 from model_client import OLLAMA_MODEL
 from schemas import PreferencesIn
 from services import preferences_service
@@ -57,12 +57,12 @@ def header(title: str) -> str:
 
 def ensure_preferences(student_id: int = EVAL_STUDENT_ID) -> None:
     """Give the eval student saved preferences if they have none (Test 1 needs them)."""
-    with SessionLocal() as db:
-        if preferences_service.load_preferences(db, student_id)["has_preferences"]:
-            return
-        preferences_service.save_preferences(
-            db, student_id, PreferencesIn(job_categories=["internship"], job_cities=["San Jose"], job_keywords=["data"]))
-        print(f"[created saved preferences for student {student_id}: internship, San Jose]")
+    db = get_database()
+    if preferences_service.load_preferences(db, student_id)["has_preferences"]:
+        return
+    preferences_service.save_preferences(
+        db, student_id, PreferencesIn(job_categories=["internship"], job_cities=["San Jose"], job_keywords=["data"]))
+    print(f"[created saved preferences for student {student_id}: internship, San Jose]")
 
 
 def run_five(defense: bool = True, repair: bool = True, student_id: int = EVAL_STUDENT_ID, extra: list | None = None) -> list[dict]:

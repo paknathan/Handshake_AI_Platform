@@ -1,6 +1,6 @@
 """Jobs, as a logged-in student sees them: search, details, and applying with a PDF resume."""
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
-from sqlalchemy.orm import Session
+from pymongo.database import Database
 
 from db import get_db
 from dependencies import get_current_student
@@ -17,7 +17,7 @@ def search_jobs(
     category: JobCategory | None = Query(None, description="full_time | part_time | on_campus | internship"),
     city: str | None = Query(None, description="Filter by job location"),
     student: Student = Depends(get_current_student),
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
 ):
     return [JobOut.from_job(j) for j in job_service.search_jobs(db, q, category, city)]
 
@@ -26,7 +26,7 @@ def search_jobs(
 def get_job_details(
     job_id: int,
     student: Student = Depends(get_current_student),
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
 ):
     return JobDetailOut.from_job(job_service.get_job(db, job_id))
 
@@ -36,7 +36,7 @@ def apply_to_job(
     job_id: int,
     resume: UploadFile = File(...),
     student: Student = Depends(get_current_student),
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
 ):
     application = application_service.apply_to_job(db, student, job_id, resume.content_type, resume.file)
     return ApplicationOut.from_application(application)

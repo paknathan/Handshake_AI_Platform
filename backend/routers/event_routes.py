@@ -1,6 +1,6 @@
 """Events, as a logged-in student sees them: browse, details, register."""
 from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy.orm import Session
+from pymongo.database import Database
 
 from db import get_db
 from dependencies import get_current_student
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/events", tags=["events"])
 def search_events(
     q: str | None = Query(None, description="Match against event name"),
     student: Student = Depends(get_current_student),
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
 ):
     return [EventOut.from_event(e) for e in event_service.list_upcoming_events(db, q)]
 
@@ -24,7 +24,7 @@ def search_events(
 def get_event_details(
     event_id: int,
     student: Student = Depends(get_current_student),
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
 ):
     return EventDetailOut.from_event(event_service.get_event(db, event_id))
 
@@ -33,6 +33,6 @@ def get_event_details(
 def register_for_event(
     event_id: int,
     student: Student = Depends(get_current_student),
-    db: Session = Depends(get_db),
+    db: Database = Depends(get_db),
 ):
     return RegistrationOut.from_registration(event_service.register_for_event(db, student, event_id))

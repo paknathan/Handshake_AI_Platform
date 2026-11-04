@@ -18,11 +18,12 @@ def world(make_client):
 
 
 def test_events_are_upcoming_only_and_soonest_first(world, db_session):
+    import db as store
     from models import Event
     m, st = world["m"], world["st"]
-    db_session.add(Event(company_id=world["events"]["open"]["id"] and db_session.get(Event, world["events"]["open"]["id"]).company_id,
-                         name=f"Past{m}", date=datetime.date.today() - datetime.timedelta(days=3), eligibility="All majors"))
-    db_session.commit()
+    company_id = store.get(db_session, Event, world["events"]["open"]["id"]).company_id
+    store.insert(db_session, Event, company_id=company_id, name=f"Past{m}",
+                 date=datetime.date.today() - datetime.timedelta(days=3), eligibility="All majors")
     rows = st.get("/events", params={"q": m}).json()
     names = [e["name"] for e in rows]
     assert names == [f"CSOnly{m}", f"Open{m}", f"Later{m}"]            # ascending by date, past one excluded

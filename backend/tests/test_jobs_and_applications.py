@@ -1,5 +1,5 @@
 import pytest
-from helpers import PDF, apply_to, company_client, future, past, post_job, student_client, uid
+from helpers import apply_to, company_client, future, past, post_job, student_client, uid
 
 
 @pytest.fixture
@@ -112,9 +112,9 @@ def test_job_search_text_is_literal_not_a_wildcard(world, make_client):
     m = world["m"]
     post_job(world["co"], title=f"Bonus{m} 100% Remote", location="Santa Clara")
     st = world["st"]
-    assert [j["title"] for j in st.get("/jobs", params={"q": f"100% Remote"}).json()] == [f"Bonus{m} 100% Remote"]
+    assert [j["title"] for j in st.get("/jobs", params={"q": "100% Remote"}).json()] == [f"Bonus{m} 100% Remote"]
     assert st.get("/jobs", params={"q": f"Bonus{m} 1_0"}).json() == []      # '_' is not "any one character"
-    assert st.get("/jobs", params={"q": "%", "city": f"Santa Clara"}).json() != st.get("/jobs", params={"city": "Santa Clara"}).json()
+    assert st.get("/jobs", params={"q": "%", "city": "Santa Clara"}).json() != st.get("/jobs", params={"city": "Santa Clara"}).json()
 
 
 def test_resume_bytes_must_really_be_a_pdf(world):

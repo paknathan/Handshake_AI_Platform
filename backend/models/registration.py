@@ -1,16 +1,8 @@
-from sqlalchemy import Column, Integer, DateTime, ForeignKey
-from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
-from db import Base
+from .base import Document, now
 
 
-class Registration(Base):
-    __tablename__ = "registrations"
-
-    id = Column(Integer, primary_key=True, index=True)
-    student_id = Column(Integer, ForeignKey("students.id"), nullable=False)
-    event_id = Column(Integer, ForeignKey("events.id"), nullable=False)
-    registered_at = Column(DateTime(timezone=True), server_default=func.now())
-
-    student = relationship("Student", back_populates="registrations")
-    event = relationship("Event", back_populates="registrations")
+class Registration(Document):
+    collection = "registrations"
+    fields = ("id", "student_id", "event_id", "registered_at", "student", "event")
+    defaults = {"registered_at": now}
+    transient = ("student", "event")

@@ -1,15 +1,14 @@
 """
-Creates all tables from the SQLAlchemy models.
+Creates the MongoDB indexes (unique emails, one application per student and job,
+session expiry, ...). Collections themselves are created on first write.
 
-Run this once before using the app (or rely on seed_generator.py, which
-calls this itself before inserting data).
+Run once before using the app (seed_generator.py also calls it).
 
 Usage: python init_db.py
-Requires MySQL to be up: docker compose up -d
+Requires MongoDB to be up: docker compose up -d mongo
 """
-from db import Base, engine
-import models  # noqa: F401  (import registers model classes with Base)
+from db import ensure_indexes, get_database
 
 if __name__ == "__main__":
-    Base.metadata.create_all(bind=engine)
-    print("Tables created.")
+    ensure_indexes(get_database())
+    print("Indexes created.")

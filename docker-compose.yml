@@ -1,17 +1,44 @@
+# Handshake Lab 2 -- Pair 05 (PORT_BASE 9050). Resource names carry the p05 prefix.
+#
+#   docker compose up -d mongo                 # the app database (host port 9052)
+#   docker compose --profile legacy up -d mysql  # Lab 1 MySQL, only needed to run the migration script
+#
+# Credentials come from the environment / .env (never committed); the defaults below
+# are for local development only.
 services:
+  mongo:
+    image: mongo:7
+    container_name: p05_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-handshake}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-changeme}
+    ports:
+      - "9052:27017"
+    volumes:
+      - p05_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Lab 1 database, kept (read-only use) so scripts/migrate_mysql_to_mongo.py can copy it.
   mysql:
+    profiles: ["legacy"]
     image: mysql:8.0
     container_name: p05_mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: changeme
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-changeme}
       MYSQL_DATABASE: p05_handshake
       MYSQL_USER: handshake
-      MYSQL_PASSWORD: changeme
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-changeme}
     ports:
-      - "9052:3306"
+      - "3307:3306"
     volumes:
       - p05_mysql_data:/var/lib/mysql
 
 volumes:
+  p05_mongo_data:
   p05_mysql_data:
