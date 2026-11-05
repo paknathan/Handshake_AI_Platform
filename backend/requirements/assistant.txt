@@ -1,0 +1,2 @@
+-r common.txt
+requests==2.32.3  # talks to Ollama

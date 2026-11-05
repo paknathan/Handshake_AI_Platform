@@ -392,3 +392,22 @@ def resume_assistant(approved: bool, conversation: list, pending: dict, student_
         pending.update(t.pending)
         pending["turn"] = t
     return reply
+
+
+def export_pending(pending: dict) -> dict:
+    """The JSON-able part of a turn that paused for confirmation, so it can wait in MongoDB
+    and any replica can resume it (the live `_Turn` object itself cannot be stored)."""
+    t: _Turn = pending["turn"]
+    return {"call": pending["call"], "queued": pending["queued"], "user_message": t.user_message,
+            "repairs_used": t.repairs_used, "tools_called": list(t.tools_called),
+            "declined": t.declined, "n_calls": t.n_calls}
+
+
+def restore_pending(data: dict, conversation: list, student_id) -> dict:
+    """Rebuild the `pending` dict that resume_assistant() expects from what export_pending() stored."""
+    t = _Turn(conversation, student_id, data["user_message"], _client, RunStats(), True, True, False)
+    t.repairs_used = data["repairs_used"]
+    t.tools_called = list(data["tools_called"])
+    t.declined = data["declined"]
+    t.n_calls = data["n_calls"]
+    return {"call": data["call"], "queued": data["queued"], "turn": t}

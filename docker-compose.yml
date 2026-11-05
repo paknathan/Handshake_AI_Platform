@@ -1,10 +1,27 @@
-# Handshake Lab 2 -- Pair 05 (PORT_BASE 9050). Resource names carry the p05 prefix.
+# Handshake Lab 2 -- Pair 05 (PORT_BASE 9050). Every resource carries the p05 prefix.
 #
-#   docker compose up -d mongo                 # the app database (host port 9052)
-#   docker compose --profile legacy up -d mysql  # Lab 1 MySQL, only needed to run the migration script
+#   make up                  # build and start the whole stack, wait until everything is healthy
+#   make smoke               # one request per service through the gateway
+#   make down                # stop it (data volumes are kept)
 #
-# Credentials come from the environment / .env (never committed); the defaults below
-# are for local development only.
+# Ports (the pair's whole range, 9050-9059):
+#   9050 gateway (API entry)   9051 frontend (same nginx)   9052 MongoDB
+#   9054 student  9055 company  9056 job  9057 application  9058 event  9059 assistant
+#
+# Credentials come from the environment / .env (never committed); the defaults below are for
+# local development only.
+
+x-service-env: &service-env
+  MONGO_HOST: mongo
+  MONGO_PORT: "27017"
+  MONGO_USER: ${MONGO_USER:-handshake}
+  MONGO_PASSWORD: ${MONGO_PASSWORD:-changeme}
+  MONGO_DB: ${MONGO_DB:-p05_handshake}
+
+networks:
+  p05_net:
+    name: p05_net
+
 services:
   mongo:
     image: mongo:7
@@ -17,13 +34,134 @@ services:
       - "9052:27017"
     volumes:
       - p05_mongo_data:/data/db
+    networks: [p05_net]
     healthcheck:
       test: ["CMD-SHELL", "mongosh --quiet -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
       interval: 5s
       timeout: 5s
       retries: 12
 
-  # Lab 1 database, kept (read-only use) so scripts/migrate_mysql_to_mongo.py can copy it.
+  p05-student-svc:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.student
+    image: p05-student:dev
+    container_name: p05-student-svc
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "9054:9054"
+    networks: [p05_net]
+
+  p05-company-svc:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.company
+    image: p05-company:dev
+    container_name: p05-company-svc
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "9055:9055"
+    networks: [p05_net]
+
+  p05-job-svc:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.job
+    image: p05-job:dev
+    container_name: p05-job-svc
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "9056:9056"
+    networks: [p05_net]
+
+  p05-application-svc:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.application
+    image: p05-application:dev
+    container_name: p05-application-svc
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "9057:9057"
+    networks: [p05_net]
+
+  p05-event-svc:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.event
+    image: p05-event:dev
+    container_name: p05-event-svc
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "9058:9058"
+    networks: [p05_net]
+
+  p05-assistant-svc:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.assistant
+    image: p05-assistant:dev
+    container_name: p05-assistant-svc
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      # Ollama runs on the host (it needs the GPU/CPU you have); the container reaches it through the host gateway.
+      OLLAMA_HOST: ${OLLAMA_HOST_DOCKER:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "9059:9059"
+    networks: [p05_net]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # nginx: serves the React app and routes /api/<path> to the service that owns the path.
+  p05-frontend:
+    build:
+      context: ./frontend
+    image: p05-frontend:dev
+    container_name: p05-frontend
+    restart: unless-stopped
+    depends_on:
+      p05-student-svc: {condition: service_healthy}
+      p05-company-svc: {condition: service_healthy}
+      p05-job-svc: {condition: service_healthy}
+      p05-application-svc: {condition: service_healthy}
+      p05-event-svc: {condition: service_healthy}
+      p05-assistant-svc: {condition: service_healthy}
+    ports:
+      - "9050:80"   # API entry point for curl, JMeter and the smoke test
+      - "9051:80"   # the website
+    networks: [p05_net]
+
+  # Lab 1 database, kept (read-only use) so backend/migrate_mysql_to_mongo.py can copy it.
   mysql:
     profiles: ["legacy"]
     image: mysql:8.0
@@ -38,6 +176,7 @@ services:
       - "3307:3306"
     volumes:
       - p05_mysql_data:/var/lib/mysql
+    networks: [p05_net]
 
 volumes:
   p05_mongo_data:

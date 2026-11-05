@@ -3,13 +3,15 @@ import axios from 'axios'
 /**
  * The one place that knows how to talk to the backend over HTTP.
  *
- * - Base URL: set VITE_API_URL in frontend/.env to point somewhere else.
+ * - Base URL: '/api' (same origin). The nginx gateway (Docker/Kubernetes) and the Vite dev server
+ *   both forward /api to the backend, so the browser never needs to know where the services live.
+ *   Set VITE_API_URL in frontend/.env to point somewhere else.
  * - `withCredentials: true` sends the session cookie on every request; without
  *   it the backend can never tell who is logged in.
  * - Every failure is turned into an ApiError, so the rest of the app (services,
  *   pages) never has to look inside an Axios error.
  */
-export const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:9050'
+export const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 /** A failed API call: `status` (null if the server was unreachable), `message`, and the raw `detail`. */
 export class ApiError extends Error {

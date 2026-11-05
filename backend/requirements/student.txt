@@ -1,0 +1,4 @@
+-r common.txt
+python-multipart==0.0.12  # picture uploads
+passlib[bcrypt]==1.7.4  # password hashing
+bcrypt==4.0.1

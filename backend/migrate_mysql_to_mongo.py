@@ -98,7 +98,10 @@ def import_uploads(mongo, uploads: Path) -> dict:
 
 def migrate(reset: bool, uploads: Path) -> None:
     mongo = get_database()
-    targets = [cls.collection for _, cls in TABLES] + ["counters", "resumes.files", "resumes.chunks", "pictures.files", "pictures.chunks"]
+    # Everything the app stores: the id counters restart, so leftovers (sessions, chat history, files) would
+    # collide with, or point at, the copied records.
+    targets = [cls.collection for _, cls in TABLES] + [
+        "counters", "sessions", "conversations", "resumes.files", "resumes.chunks", "pictures.files", "pictures.chunks"]
     if reset:
         for name in targets:
             mongo[name].drop()

@@ -197,7 +197,13 @@ def _save(db, cls, rows):
     db.counters.replace_one({"_id": cls.collection}, {"_id": cls.collection, "seq": len(rows)}, upsert=True)
 
 
-COLLECTIONS = ["students", "companies", "jobs", "applications", "events", "registrations", "counters"]
+# Everything the app stores. A reset drops all of it together: the id counters restart, so anything
+# left behind (preferences, sessions, files, ...) would collide with, or point at, the new records.
+COLLECTIONS = [
+    "students", "companies", "jobs", "applications", "events", "registrations", "counters",
+    "student_preferences", "saved_jobs", "sessions", "conversations",
+    "resumes.files", "resumes.chunks", "pictures.files", "pictures.chunks",
+]
 
 
 def run(scale: str = "base", reset: bool = False):

@@ -19,14 +19,21 @@ The Lab 2 plan is in [docs/LAB2_PLAN.md](docs/LAB2_PLAN.md) and [docs/LAB2_WEEKL
 The lab spec only defines PORT_BASE; the split below across services is
 this repo's own convention, not something the assignment specifies.
 
-| Service | Port |
+| Port | What |
 |---|---|
-| FastAPI backend | 9050 (PORT_BASE) |
-| React frontend (Vite dev server) | 9051 |
-| MongoDB | 9052 → container's 27017 |
-| Lab 1 MySQL (only for the migration script, `--profile legacy`) | 3307 → container's 3306 |
+| 9050 | API gateway (PORT_BASE); also `uvicorn main:app` when you run the all-in-one backend by hand |
+| 9051 | The website (the same nginx as the gateway; the Vite dev server when you run the frontend by hand) |
+| 9052 | MongoDB (container's 27017) |
+| 9054 | student-svc |
+| 9055 | company-svc |
+| 9056 | job-svc |
+| 9057 | application-svc |
+| 9058 | event-svc |
+| 9059 | assistant-svc |
+| 3307 | Lab 1 MySQL (only for the migration script, `--profile legacy`) |
 
-Lab 2 uses the whole 9050–9059 range; the full plan is in [docs/LAB2_PLAN.md](docs/LAB2_PLAN.md).
+Lab 2 uses the pair's whole 9050–9059 range (9053 is reserved for Kafka); the full plan is in
+[docs/LAB2_PLAN.md](docs/LAB2_PLAN.md).
 
 ## Status
 
@@ -64,6 +71,44 @@ the frontend and the assistant are unchanged.
 Integer ids are kept (a `counters` collection), so URLs and the frontend behave as before.
 `make` targets (run `make help`): `mongo-up`, `seed`, `seed-load`, `migrate`, `test`, `lint`, `hygiene`, `check`.
 CI is in `.github/workflows/ci.yml` (lint, backend tests against `mongo:7`, frontend, repo hygiene and secret scan).
+
+**Phase 2 (services, Docker, Compose): done.** The backend runs as six services, each in its own container,
+behind one nginx gateway. `main.py` still serves everything in one process for tests and quick local work.
+
+| Service (image, port) | Owns | Extra dependencies |
+|---|---|---|
+| `p05-student-svc` (9054) | `/auth/*`, student profile and directory, preferences, public pictures | bcrypt, multipart |
+| `p05-company-svc` (9055) | company profile, student directory for companies | multipart |
+| `p05-job-svc` (9056) | `/jobs`, a company's job postings | — |
+| `p05-application-svc` (9057) | applying, my applications, a company's applicants and resume preview | multipart |
+| `p05-event-svc` (9058) | `/events`, registrations, a company's events | — |
+| `p05-assistant-svc` (9059) | `/assistant/*` (chat state is stored in MongoDB, so any replica can continue a chat) | requests |
+| `p05-frontend` (9050, 9051) | the React app and the gateway: `/api/<path>` goes to the one service that owns the path | — |
+
+```
+Browser ─► p05-frontend (nginx) ─ /api/jobs ─────► job-svc ─────┐
+                                 ─ /api/jobs/1/apply ► application-svc ─┤
+                                 ─ /api/events ───► event-svc ───┼──► MongoDB (+ GridFS)
+                                 ─ /api/auth ─────► student-svc ─┤
+                                 ─ /api/companies/me ► company-svc ─┤
+                                 ─ /api/assistant ─► assistant-svc ┴──► Ollama (on the host)
+```
+All services share one database and write only their own collections (a deliberate trade-off, see
+[docs/LAB2_PLAN.md](docs/LAB2_PLAN.md)). Each service accepts both `/jobs` and `/api/jobs`, so the same code runs
+behind the gateway or called directly. `tests/test_services_split.py` proves the six services together expose
+exactly the documented API and no endpoint lives in two of them.
+
+### Run the whole stack in Docker
+```bash
+make up        # build the 7 images, start MongoDB + 6 services + gateway, wait until all are healthy
+make ps        # container status and health
+make smoke     # one request per service through the gateway (33 checks); add ARGS=--assistant to ask Ollama too
+make logs      # follow all logs
+make down      # stop (data volumes are kept)
+```
+Open `http://localhost:9051`. The data is whatever is in MongoDB (`make seed` or `make migrate` first). The assistant
+container reaches Ollama on your Mac at `host.docker.internal:11434`, so keep `ollama serve` running.
+To try the stack without touching your data: `MONGO_DB=p05_stack make up`.
 
 ### Data: seed or migrate
 ```bash
@@ -241,8 +286,8 @@ AI_USE.md, METRICS.md, RUN_LOG.txt   Lab deliverables
    uvicorn main:app --reload --port 9050
    ```
    Check it's up: `http://localhost:9050/health`
-   (returns `{"status": "ok", "pair": "05"}`)
-4. Frontend:
+   (returns `{"status": "ok", "pair": "05", "service": "monolith"}`)
+4. Frontend (the Vite dev server forwards `/api` to `http://localhost:9050`; change it with `VITE_PROXY_TARGET`):
    ```
    cd frontend
    npm install
@@ -250,11 +295,13 @@ AI_USE.md, METRICS.md, RUN_LOG.txt   Lab deliverables
    ```
    Opens on `http://localhost:9051`. The student pages live under
    `http://localhost:9051/student`.
+
+Or skip steps 3 and 4 and run everything in containers with `make up` (see above).
 5. Ollama: make sure `ollama serve` is running and you've pulled a model,
    e.g. `ollama pull qwen3:8b`.
 
-> The backend CORS config allows only `http://localhost:9051` with credentials,
-> so run the frontend on that port for login sessions to work.
+> The browser calls `/api` on the page's own origin (the gateway or the Vite proxy), so no cross-origin
+> setup is needed. Only one thing may use port 9050 at a time: the Docker stack *or* `uvicorn main:app`.
 
 ## Notes
 

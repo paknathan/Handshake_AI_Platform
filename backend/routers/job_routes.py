@@ -1,12 +1,12 @@
-"""Jobs, as a logged-in student sees them: search, details, and applying with a PDF resume."""
-from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+"""Jobs, as a logged-in student sees them: search and details (job-svc). Applying is in application_routes.py."""
+from fastapi import APIRouter, Depends, Query
 from pymongo.database import Database
 
 from db import get_db
 from dependencies import get_current_student
 from models import JobCategory, Student
-from schemas import ApplicationOut, JobDetailOut, JobOut
-from services import application_service, job_service
+from schemas import JobDetailOut, JobOut
+from services import job_service
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -29,14 +29,3 @@ def get_job_details(
     db: Database = Depends(get_db),
 ):
     return JobDetailOut.from_job(job_service.get_job(db, job_id))
-
-
-@router.post("/{job_id}/apply", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
-def apply_to_job(
-    job_id: int,
-    resume: UploadFile = File(...),
-    student: Student = Depends(get_current_student),
-    db: Database = Depends(get_db),
-):
-    application = application_service.apply_to_job(db, student, job_id, resume.content_type, resume.file)
-    return ApplicationOut.from_application(application)

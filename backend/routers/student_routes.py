@@ -1,6 +1,7 @@
 """
-Student-only endpoints: my profile and picture, my applications and event
-registrations, and the student directory. (Jobs and events have their own routers.)
+Student endpoints (student-svc): my profile and picture, and the student directory.
+My applications live in application_routes.py and my event registrations in
+student_registration_routes.py, because those belong to other services.
 
 Declare the /me/... routes BEFORE /{student_id}, or "me" would be read as an id.
 """
@@ -9,11 +10,9 @@ from pymongo.database import Database
 
 from db import get_db
 from dependencies import get_current_student
-from models import ApplicationStatus, Student
-from schemas import (
-    ApplicationOut, RegistrationOut, StudentProfileOut, StudentProfileUpdate, StudentPublicOut, StudentSummaryOut,
-)
-from services import application_service, event_service, student_service
+from models import Student
+from schemas import StudentProfileOut, StudentProfileUpdate, StudentPublicOut, StudentSummaryOut
+from services import student_service
 
 router = APIRouter(prefix="/students", tags=["students"])
 
@@ -39,24 +38,6 @@ def upload_profile_picture(
     db: Database = Depends(get_db),
 ):
     return student_service.set_profile_picture(db, student, picture.file)
-
-
-@router.get("/me/applications", response_model=list[ApplicationOut])
-def list_my_applications(
-    status_filter: ApplicationStatus | None = Query(None, alias="status", description="Pending | Reviewed | Declined"),
-    student: Student = Depends(get_current_student),
-    db: Database = Depends(get_db),
-):
-    applications = application_service.list_student_applications(db, student.id, status_filter)
-    return [ApplicationOut.from_application(a) for a in applications]
-
-
-@router.get("/me/registrations", response_model=list[RegistrationOut])
-def list_my_registrations(
-    student: Student = Depends(get_current_student),
-    db: Database = Depends(get_db),
-):
-    return [RegistrationOut.from_registration(r) for r in event_service.list_student_registrations(db, student.id)]
 
 
 @router.get("", response_model=list[StudentSummaryOut])

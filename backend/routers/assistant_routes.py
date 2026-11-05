@@ -1,12 +1,14 @@
 """
-AI assistant endpoints (Part B/C). Both need a logged-in student.
+AI assistant endpoints (assistant-svc). Both need a logged-in student.
 
 POST /assistant/chat     send a message; the reply may carry a pending_action that
                          the student must approve or decline (state-changing tools)
 POST /assistant/confirm  answer that question
 """
 from fastapi import APIRouter, Depends
+from pymongo.database import Database
 
+from db import get_db
 from dependencies import get_current_student
 from models import Student
 from schemas import AssistantChatRequest, AssistantChatResponse, AssistantConfirmRequest
@@ -16,10 +18,10 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 
 @router.post("/chat", response_model=AssistantChatResponse)
-def chat(payload: AssistantChatRequest, student: Student = Depends(get_current_student)):
-    return assistant_service.chat(student.id, payload.message)
+def chat(payload: AssistantChatRequest, student: Student = Depends(get_current_student), db: Database = Depends(get_db)):
+    return assistant_service.chat(db, student.id, payload.message)
 
 
 @router.post("/confirm", response_model=AssistantChatResponse)
-def confirm(payload: AssistantConfirmRequest, student: Student = Depends(get_current_student)):
-    return assistant_service.confirm(student.id, payload.approved)
+def confirm(payload: AssistantConfirmRequest, student: Student = Depends(get_current_student), db: Database = Depends(get_db)):
+    return assistant_service.confirm(db, student.id, payload.approved)
