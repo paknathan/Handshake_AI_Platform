@@ -124,7 +124,7 @@ def test_event_registrants_become_visible_too(world):
     st2, s2 = student_client(world["make_client"])
     ev = post_event(world["a"])
     assert world["a"].get(f"/companies/me/students/{s2['id']}").json()["contact_visible"] is False
-    assert st2.post(f"/events/{ev['id']}/register").status_code == 201
+    assert st2.post(f"/events/{ev['id']}/register").status_code == 202
     d = world["a"].get(f"/companies/me/students/{s2['id']}").json()
     assert d["contact_visible"] is True and d["email"] == s2["email"]
 

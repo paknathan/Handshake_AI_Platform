@@ -16,6 +16,7 @@ import datetime
 import http.cookiejar
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -32,6 +33,22 @@ def check(label: str, condition: bool, detail: str = "") -> None:
     print(f"{'ok  ' if condition else 'FAIL'} {label}{'' if condition else '  -> ' + detail}")
     if not condition:
         failures.append(label)
+
+
+def eventually(label: str, fetch, ok, timeout: float = 20.0):
+    """Applying and registering are asynchronous: the API says 202 and a Kafka worker writes a moment later. Wait for
+    the result (and report how long it took, which is the delay a user would see)."""
+    start = time.time()
+    while True:
+        status, body = fetch()
+        elapsed = time.time() - start
+        if ok(status, body):
+            check(f"{label} (after {elapsed:.1f} s)", True)
+            return body
+        if elapsed > timeout:
+            check(label, False, f"still not true after {timeout:.0f} s: {status} {str(body)[:150]}")
+            return body
+        time.sleep(0.25)
 
 
 class Client:
@@ -103,17 +120,17 @@ def main() -> int:
     status, detail = st.call("GET", f"/jobs/{job['id']}")
     check("job details (job-svc)", status == 200 and detail["company_name"] == f"Smoke Co {tag}", f"{status} {detail}")
     status, applied = st.call("POST", f"/jobs/{job['id']}/apply", files={"resume": ("resume.pdf", PDF, "application/pdf")})
-    check("apply with a PDF resume (application-svc)", status == 201 and applied["status"] == "Pending", f"{status} {applied}")
+    check("apply with a PDF resume: accepted and queued (application-svc)", status == 202 and applied["status"] == "Pending", f"{status} {applied}")
+    eventually("the application worker stores it", lambda: st.call("GET", "/students/me/applications"),
+               lambda status, mine: status == 200 and [a["id"] for a in mine] == [applied["id"]])
     status, again = st.call("POST", f"/jobs/{job['id']}/apply", files={"resume": ("resume.pdf", PDF, "application/pdf")})
     check("applying twice is refused", status == 400, f"{status} {again}")
-    status, mine = st.call("GET", "/students/me/applications")
-    check("my applications (application-svc)", status == 200 and [a["job_id"] for a in mine] == [job["id"]], f"{status} {mine}")
     status, events = st.call("GET", f"/events?q=Smoke%20Event%20{tag}")
     check("event search (event-svc)", status == 200 and [e["id"] for e in events] == [event["id"]], f"{status} {events}")
     status, reg = st.call("POST", f"/events/{event['id']}/register")
-    check("register for the event (event-svc)", status == 201, f"{status} {reg}")
-    status, regs = st.call("GET", "/students/me/registrations")
-    check("my registrations (event-svc)", status == 200 and [r["event_id"] for r in regs] == [event["id"]], f"{status} {regs}")
+    check("register for the event: accepted and queued (event-svc)", status == 202, f"{status} {reg}")
+    eventually("the event worker stores the registration", lambda: st.call("GET", "/students/me/registrations"),
+               lambda status, regs: status == 200 and [r["event_id"] for r in regs] == [event["id"]])
     status, prefs = st.call("PUT", "/students/me/preferences", {"job_categories": ["internship"], "job_cities": ["San Jose"]})
     check("save preferences (student-svc)", status == 200 and prefs["has_preferences"] is True, f"{status} {prefs}")
     status, pic = st.call("POST", "/students/me/profile-picture", files={"picture": ("me.png", PNG, "image/png")})
@@ -127,8 +144,15 @@ def main() -> int:
     app_id = rows[0]["application_id"] if status == 200 and rows else 0
     status, updated = co.call("PUT", f"/companies/me/applications/{app_id}/status", {"status": "Reviewed"})
     check("company reviews the application", status == 200 and updated["status"] == "Reviewed", f"{status} {updated}")
+    eventually("the notification worker notifies the student", lambda: st.call("GET", "/students/me/notifications"),
+               lambda status, notes: status == 200 and len(notes) == 1 and "is now Reviewed" in notes[0]["message"])
     status, pdf = co.call("GET", f"/companies/me/applications/{app_id}/resume")
     check("company previews the resume from GridFS", status == 200 and pdf == PDF, f"{status}")
+    new_pdf = PDF + b"%version-2"
+    status, replaced = st.call("PUT", f"/students/me/applications/{app_id}/resume", files={"resume": ("v2.pdf", new_pdf, "application/pdf")})
+    check("student replaces the resume: accepted and queued", status == 202, f"{status} {replaced}")
+    eventually("the application worker swaps the resume", lambda: co.call("GET", f"/companies/me/applications/{app_id}/resume"),
+               lambda status, body: status == 200 and body == new_pdf)
     status, jobs = co.call("GET", "/companies/me/jobs")
     check("job shows 1 applicant (job-svc reads application-svc's data)", status == 200 and jobs[0]["applicant_count"] == 1, f"{status} {jobs}")
     status, evs = co.call("GET", "/companies/me/events")

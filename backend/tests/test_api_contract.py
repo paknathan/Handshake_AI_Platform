@@ -21,6 +21,7 @@ EXPECTED = {
     ("GET", "/jobs/{job_id}"),
     ("GET", "/students"),
     ("GET", "/students/me/applications"),
+    ("GET", "/students/me/notifications"),
     ("GET", "/students/me/preferences"),
     ("GET", "/students/me/profile"),
     ("GET", "/students/me/registrations"),
@@ -40,6 +41,7 @@ EXPECTED = {
     ("POST", "/students/me/profile-picture"),
     ("PUT", "/companies/me/applications/{application_id}/status"),
     ("PUT", "/companies/me/profile"),
+    ("PUT", "/students/me/applications/{application_id}/resume"),
     ("PUT", "/students/me/preferences"),
     ("PUT", "/students/me/profile"),
 }

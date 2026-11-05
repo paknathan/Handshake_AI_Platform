@@ -1,4 +1,5 @@
 """Everything a company does: profile, jobs, applicants, browsing students, events."""
+import logging
 from datetime import date
 
 from pymongo.database import Database
@@ -6,12 +7,24 @@ from pymongo.database import Database
 from core import db as store
 from core.exceptions import NotFoundError
 from models import Application, ApplicationStatus, Company, Event, Job, Registration, Student
+from messaging import PublishError, publish, topics
 from schemas import CompanyProfileUpdate, EventCreate, JobCreate
 from services import storage
 from services.loaders import attach_students, count_by
 from services.profiles import apply_profile_updates
 
 REQUIRED_PROFILE_FIELDS = {"name", "email"}
+
+log = logging.getLogger("company")
+
+
+def _announce(topic: str, key, payload: dict) -> None:
+    """Tell the workers about a change that is ALREADY saved. If Kafka is down the change still stands (the company
+    must not lose its work), and the missed event is logged. A real system would use a transactional outbox here."""
+    try:
+        publish(topic, key, payload)
+    except PublishError as exc:
+        log.error("change saved, but %s could not be announced: %s", topic, exc)
 
 
 # ---------- profile ----------
@@ -37,8 +50,9 @@ def set_logo(db: Database, company: Company, file_obj) -> Company:
 # ---------- jobs ----------
 
 def create_job(db: Database, company: Company, data: JobCreate) -> Job:
-    """Post a job as this company. The posting date defaults to today."""
-    return store.insert(
+    """Post a job as this company. The posting date defaults to today. Announces `job.created` so the job-index worker
+    can add it to the search index."""
+    job = store.insert(
         db, Job,
         company_id=company.id,
         title=data.title,
@@ -49,6 +63,8 @@ def create_job(db: Database, company: Company, data: JobCreate) -> Job:
         salary=data.salary,
         description=data.description,
     )
+    _announce(topics.JOB_CREATED, job.id, {"job_id": job.id, "company_id": company.id})
+    return job
 
 
 def list_jobs_with_counts(db: Database, company_id: int) -> list[tuple[Job, int]]:
@@ -90,7 +106,17 @@ def get_owned_application(db: Database, company_id: int, application_id: int) ->
 
 def set_application_status(db: Database, company_id: int, application_id: int, status: ApplicationStatus) -> tuple[Application, bool]:
     application = get_owned_application(db, company_id, application_id)
+    previous = application.status
     store.update(db, application, status=status)
+    if previous != application.status:
+        # The notification worker tells the student. (The company's own request does not wait for it.)
+        job = store.get(db, Job, application.job_id)
+        company = store.get(db, Company, company_id)
+        _announce(topics.APPLICATION_STATUS_CHANGED, application.id, {
+            "application_id": application.id, "student_id": application.student_id, "job_id": application.job_id,
+            "job_title": job.title if job else "a job", "company_name": company.name if company else "the company",
+            "previous_status": previous.value, "status": application.status.value,
+        })
     attach_students(db, [application])
     return application, storage.resume_exists(db, application.resume_path)
 

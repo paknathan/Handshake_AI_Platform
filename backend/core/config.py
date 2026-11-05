@@ -27,6 +27,9 @@ class Settings:
     """Every setting the app needs, read once at start-up. Frozen, so nothing changes it while running."""
     mongo_uri: str
     mongo_db_name: str
+    kafka_bootstrap_servers: str  # empty = no broker: events are handled in-process (tests, quick local runs)
+    worker_name: str  # which worker this process runs (workers/registry.py), set by the container
+    worker_demo_pause_seconds: float  # failure demo only: a worker waits this long after its database write
     session_ttl_seconds: int
     session_cookie_name: str
     cookie_secure: bool
@@ -43,6 +46,9 @@ class Settings:
             # MONGO_URI wins; otherwise it is built from the pieces (the .env.example values).
             mongo_uri=os.getenv("MONGO_URI") or _default_mongo_uri(),
             mongo_db_name=os.getenv("MONGO_DB", "p05_handshake"),
+            kafka_bootstrap_servers=os.getenv("KAFKA_BOOTSTRAP_SERVERS", ""),
+            worker_name=os.getenv("WORKER", ""),
+            worker_demo_pause_seconds=float(os.getenv("WORKER_DEMO_PAUSE_SECONDS", "0")),
             # Sessions live in MongoDB (opaque random token in an HttpOnly cookie), so there is no signing secret.
             session_ttl_seconds=int(os.getenv("SESSION_TTL_SECONDS", str(8 * 3600))),
             session_cookie_name=os.getenv("SESSION_COOKIE_NAME", "p05_session"),

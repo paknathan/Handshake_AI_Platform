@@ -14,6 +14,7 @@ from .event import Event
 from .registration import Registration
 from .preferences import StudentPreferences
 from .saved_job import SavedJob
+from .notification import Notification
 
 __all__ = [
     "Document",
@@ -27,4 +28,5 @@ __all__ = [
     "Registration",
     "StudentPreferences",
     "SavedJob",
+    "Notification",
 ]

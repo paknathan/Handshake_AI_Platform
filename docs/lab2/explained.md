@@ -9,7 +9,7 @@ Read it with the code open. Everything named here is a real file or function.
 Lab 1 was one program (one FastAPI app, MySQL, state kept in memory or on disk). Lab 2 turns it into a
 **distributed system**: several small programs that run in separate containers and share one database.
 
-What exists so far (Phases 0 to 2):
+What exists so far (Phases 0 to 3):
 
 1. **MongoDB instead of MySQL.** Same API, same integer ids, different storage.
 2. **Sessions in the database** instead of a signed cookie, so any copy of any service can recognise a login.
@@ -17,9 +17,11 @@ What exists so far (Phases 0 to 2):
 4. **Six services** (student, company, job, application, event, assistant), each its own Docker image.
 5. **One gateway** (nginx) in front: the browser talks only to it, and it forwards each path to the right service.
 6. **Docker Compose** runs it all with one command (`make up`), and a **smoke test** proves each service works.
-7. **CI** (GitHub Actions) checks every change: lint, tests, image builds, and the Compose smoke test.
+7. **CI** (GitHub Actions) checks every change: lint, tests, image builds, the Compose smoke test and the Kafka failure cases.
+8. **Kafka and four workers.** Applying, registering, changing a status and posting a job are queued as events; a worker does
+   the database write a moment later. Full details: `docs/lab2/kafka.md`.
 
-Still to come: Kafka, Kubernetes, AWS, Redux, memory layers, JMeter, guardrail harness (see `docs/lab2/weekly-plan.md`).
+Still to come: Kubernetes, AWS, Redux, memory layers, JMeter, guardrail harness (see `docs/lab2/weekly-plan.md`).
 
 ## 2. The picture
 
@@ -60,8 +62,11 @@ routes. That is why the split was mostly regrouping files, not rewriting logic.
 | `backend/docker/Dockerfile.<service>` + `backend/requirements/` | One image per service with only its own packages | "how is a service built?" |
 | `frontend/nginx.conf.template` | The gateway's routing table | "how does the gateway route?" |
 | `docker-compose.yml` | The whole stack: containers, network, ports, start order | "how do you run it?" |
-| `scripts/smoke.py` | 33 checks, one real request per service | "how do you know it works?" |
-| `backend/tests/` | 297 tests; `test_services_split.py` proves the split is exact | "how do you test it?" |
+| `backend/messaging/` | The Kafka plumbing: topics, the event envelope (`event_id` is the idempotency key), publishing, and the consumer loop (handle, retry, dead-letter, commit last). Knows nothing about jobs | "how do you use Kafka?" |
+| `backend/workers/` | `registry.py`: which worker reads which topic and what it calls; `main.py`: runs one worker | "what are the workers?" |
+| `scripts/smoke.py` | 36 checks, one real request per service (waits for the workers) | "how do you know it works?" |
+| `scripts/kafka_failures.py` | The three failure cases against the real stack, with real kills | "what if a worker crashes?" |
+| `backend/tests/` | 335 tests; `test_services_split.py` proves the split is exact | "how do you test it?" |
 | `.github/workflows/ci.yml` | What runs on every change | "what is your CI?" |
 
 ## 4. Follow one request: "a student applies to a job"
@@ -79,12 +84,15 @@ routes. That is why the split was mostly regrouping files, not rewriting logic.
    role is `student`, and loads the student. Failure gives `401`.
 5. **The route** (`routers/application_routes.py`, `apply_to_job`) only passes the upload to the service.
 6. **The rules** (`services/application_service.py`, `apply_to_job`), in this order: job exists → deadline not passed →
-   not already applied → file is a PDF → **store the file** (`storage.save_resume`, which checks size ≤ 10 MB and that the
-   bytes really start with `%PDF-`) → **insert the application**. The cheap checks come first so a refused application
-   never leaves a file behind.
-7. **The database has the last word.** A unique index on `(student_id, job_id)` (`db.ensure_indexes`) stops two
-   simultaneous clicks; the loser gets "already applied" and its file is deleted.
-8. **Response.** The application is returned as JSON through the same path back.
+   not already applied → file is a PDF → **store the file** (`storage.save_resume`) → give the application its id →
+   **publish `application.created` to Kafka**. The cheap checks come first so a refused application never leaves a file
+   behind. The publish waits for Kafka's acknowledgement; if Kafka is down the file is deleted again and the client gets `503`.
+7. **The API replies `202 Accepted`** with the application as `Pending`. Nothing has been written to the database yet.
+8. **The application-worker** (`workers/registry.py` → `application_service.store_application`) reads the message from
+   Kafka, writes the application (the id comes from the event; a unique index allows one per student and job), records the
+   event in `processed_events`, and only **then** commits its Kafka offset. This takes a few milliseconds.
+9. **Why the offset is committed last:** if the worker dies after the write but before the commit, Kafka sends the message
+   again, and the repeat changes nothing (idempotent). Neither lost nor duplicated: `make failures` shows it.
 
 ## 5. Follow a login
 
@@ -108,6 +116,10 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
 | Gateway re-resolves service names (`resolver` in nginx) | A recreated container gets a new IP; before this fix the gateway returned 502 | A few seconds of cache (`valid=5s`) |
 | `root_path="/api"` instead of rewriting URLs in nginx | One simple rule: nginx forwards unchanged | The Swagger docs are on each service's own port (e.g. `localhost:9056/docs`), not through the gateway |
 | Assistant state in MongoDB with a 180 s **lease** | A second copy of the service can continue a chat; the lease replaces an in-process lock, which cannot work across copies | A second message sent while the first is answering is refused, not queued |
+| Apply and register are queued (write-behind): the API only validates and publishes, a worker writes | The API cannot lose a request by dying between two writes, a busy or dead worker does not block users, and the lab's idempotency and crash cases become real | The answer is `202`, not `201`, and the data appears a moment later (eventual consistency) |
+| Status change and new job are announcements: the API saves, then publishes | The company's own action must not fail because a notification could not be sent | If Kafka is down at that instant the event is lost (logged); a transactional outbox would fix it |
+| The offset is committed after the write, and handlers are idempotent | A crash makes the message come back ("at least once") instead of vanishing, and the repeat is harmless | Needs unique indexes and care in every handler |
+| No broker configured means the handlers run in-process | The tests and `uvicorn main:app` work without Kafka, with the same code and rules | A slightly different timing from the real thing |
 | The assistant still reads data straight from MongoDB | Simplest correct start | **Not yet** calling the other services over HTTP, as the plan intended (planned for later) |
 
 ## 7. "If the grader asks you to change…"
@@ -127,12 +139,16 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
 
 | Do | Say |
 |---|---|
-| `make up` then `make ps` | "Seven containers, all healthy: MongoDB, six services, and the gateway." |
-| `make smoke` | "One real request per service through the gateway: 33 checks." |
+| `make up` then `make ps` | "Thirteen long-running containers, all healthy: MongoDB, Kafka, six services, four workers and the gateway (plus a job that creates the topics and exits)." |
+| `make smoke` | "One real request per service through the gateway: 36 checks, including waiting for the workers." |
+| `make failures` | "The three failure cases against real Kafka: a duplicate event, a worker killed mid-processing, and a poison message." |
+| `docker compose stop p05-application-worker`, apply for a job (you get a success message), open *My applications* (empty), `docker compose start p05-application-worker`, refresh | "The request was accepted and is waiting in Kafka. Nothing is lost while the worker is down; when it returns, the application appears." |
+| `docker logs -f p05-application-worker` while applying | "Each event: handled, offset committed. Retries and dead-lettering show up here too." |
+| `make dlq` | "The dead-letter topic: messages that failed for good, with the reason in the headers." |
 | `curl localhost:9056/health` (and 9054 to 9059) | "Each service answers on its own, and says which service it is." |
 | `docker compose stop p05-job-svc`, then open the Jobs page, then `docker compose start p05-job-svc` | "Only job search breaks (the gateway answers 504 for those paths); everything else still works, and job search is back about a second after the service starts. That is the point of splitting." |
 | `docker exec -it p05_mongo mongosh -u handshake -p changeme --authenticationDatabase admin p05_handshake` then `db.sessions.find()` | "Sessions live in the database, stored as hashes." |
-| `make test` | "297 backend tests, run against a real MongoDB; the split test proves no endpoint is in two services." |
+| `make test` | "335 backend tests, run against a real MongoDB; the split test proves no endpoint is in two services." |
 
 ## 9. Honest limits (say these before they are asked)
 
@@ -142,6 +158,8 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
 - There is no "delete student" feature, so Lab 1's cascade-delete test became a unique-index test.
 - The migration skipped 25 duplicate applications that Lab 1's seed had created, because the new unique index allows only
   one application per student and job.
+- Kafka: announcements (status change, new job) are saved first and published after, so a Kafka outage at that instant loses the
+  event; there is one broker and no replication; there is no tool to replay the dead-letter topic yet. See `docs/lab2/kafka.md`.
 - The CI workflow has been written and checked locally, but has not yet run on GitHub (nothing is pushed).
 
 ## 10. Likely viva questions
@@ -153,9 +171,17 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
   working, because the gateway routes by path and the others are separate processes.
 - **How does the gateway know where to send a request?** The `map` in `nginx.conf.template`, first match wins.
 - **How do two copies of a service agree who is logged in?** They all look the session up in MongoDB.
-- **How is a double click on "Apply" handled?** The code checks first, and a unique index decides if two arrive together.
+- **How is a double click on "Apply" handled?** The API checks first; if two requests slip through before the first is written,
+  both are queued, and the worker's unique index keeps one application and deletes the other's file.
+- **What if Kafka is down?** Applying and registering fail cleanly with `503` (the stored file is removed, nothing is half-done).
+  Status changes and new jobs still succeed; only the notification or index entry is missed (logged).
+- **What if a worker crashes mid-message?** It had not committed its offset, so Kafka redelivers the message to the next worker;
+  the idempotent handler makes the repeat harmless. We tested it by killing the container (`make failures`).
+- **What is a dead-letter topic?** Where a message goes after 3 failed attempts (or if it is not valid JSON), with the reason, so
+  one bad message cannot block the ones behind it.
+- **Why 202 and not 201?** The request is accepted and queued; the record is created by the worker a moment later.
 - **How do you stop a student reading someone else's resume?** Resumes are never served publicly; only the company
   that owns the job can fetch one, through an authenticated route that checks ownership (`get_owned_application`).
 - **How would you scale it?** Run more copies of a service; they share state only through MongoDB, so that works
   (the Kubernetes phase does exactly that).
-- **How do you know it works?** 297 tests, a 33-check smoke test through the real gateway, and CI on every change.
+- **How do you know it works?** 335 tests, a 36-check smoke test through the real gateway, the Kafka failure cases against the real broker, and CI on every change.

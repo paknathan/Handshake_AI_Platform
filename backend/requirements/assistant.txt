@@ -1,2 +1,3 @@
 -r common.txt
 requests==2.32.3  # talks to Ollama
+-r kafka.txt  # a registration made through the assistant publishes an event

@@ -5,7 +5,7 @@
 #   make down                # stop it (data volumes are kept)
 #
 # Ports (the pair's whole range, 9050-9059):
-#   9050 gateway (API entry)   9051 frontend (same nginx)   9052 MongoDB
+#   9050 gateway (API entry)   9051 frontend (same nginx)   9052 MongoDB   9053 Kafka (for tools on your Mac)
 #   9054 student  9055 company  9056 job  9057 application  9058 event  9059 assistant
 #
 # Credentials come from the environment / .env (never committed); the defaults below are for
@@ -17,6 +17,19 @@ x-service-env: &service-env
   MONGO_USER: ${MONGO_USER:-handshake}
   MONGO_PASSWORD: ${MONGO_PASSWORD:-changeme}
   MONGO_DB: ${MONGO_DB:-p05_handshake}
+
+# One image, four workers: WORKER says which (see backend/workers/registry.py).
+x-worker: &worker
+  build:
+    context: ./backend
+    dockerfile: docker/Dockerfile.worker
+  image: p05-worker:dev
+  restart: unless-stopped
+  networks: [p05_net]
+  depends_on:
+    mongo: {condition: service_healthy}
+    p05-kafka: {condition: service_healthy}
+    p05-kafka-init: {condition: service_completed_successfully}
 
 networks:
   p05_net:
@@ -82,9 +95,14 @@ services:
     restart: unless-stopped
     environment:
       <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
     depends_on:
       mongo:
         condition: service_healthy
+      p05-kafka:
+        condition: service_healthy
+      p05-kafka-init:
+        condition: service_completed_successfully
     ports:
       - "9056:9056"
     networks: [p05_net]
@@ -98,9 +116,14 @@ services:
     restart: unless-stopped
     environment:
       <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
     depends_on:
       mongo:
         condition: service_healthy
+      p05-kafka:
+        condition: service_healthy
+      p05-kafka-init:
+        condition: service_completed_successfully
     ports:
       - "9057:9057"
     networks: [p05_net]
@@ -114,9 +137,14 @@ services:
     restart: unless-stopped
     environment:
       <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
     depends_on:
       mongo:
         condition: service_healthy
+      p05-kafka:
+        condition: service_healthy
+      p05-kafka-init:
+        condition: service_completed_successfully
     ports:
       - "9058:9058"
     networks: [p05_net]
@@ -130,17 +158,69 @@ services:
     restart: unless-stopped
     environment:
       <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
       # Ollama runs on the host (it needs the GPU/CPU you have); the container reaches it through the host gateway.
       OLLAMA_HOST: ${OLLAMA_HOST_DOCKER:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
     depends_on:
       mongo:
         condition: service_healthy
+      p05-kafka:
+        condition: service_healthy
+      p05-kafka-init:
+        condition: service_completed_successfully
     ports:
       - "9059:9059"
     networks: [p05_net]
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  # Kafka, one broker in KRaft mode (it is its own controller, so no ZooKeeper). Inside the network services use
+  # p05-kafka:9092; 9053 is published for tools on your Mac (kafka_failures.py, console producers).
+  p05-kafka:
+    image: apache/kafka:3.9.2
+    container_name: p05-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:9053,CONTROLLER://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://p05-kafka:9092,EXTERNAL://localhost:9053
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9094
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"        # topics are created on purpose, below
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"     # one broker, so everything has one replica
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+    ports:
+      - "9053:9053"
+    volumes:
+      - p05_kafka_data:/var/lib/kafka/data
+    networks: [p05_net]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  # Runs once: creates the topics (3 partitions each) and exits. Keep this list equal to backend/messaging/topics.py
+  # (a test checks that it is).
+  p05-kafka-init:
+    image: apache/kafka:3.9.2
+    container_name: p05-kafka-init
+    depends_on:
+      p05-kafka: {condition: service_healthy}
+    networks: [p05_net]
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        for topic in p05.application.created p05.application.updated p05.application.status_changed p05.event.registration_created p05.job.created p05.dlq; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server p05-kafka:9092 --create --if-not-exists --topic $$topic --partitions 3 --replication-factor 1
+        done
 
   # nginx: serves the React app and routes /api/<path> to the service that owns the path.
   p05-frontend:
@@ -161,6 +241,41 @@ services:
       - "9051:80"   # the website
     networks: [p05_net]
 
+  # The workers: they consume the topics and do the database writes behind the 202 replies.
+  p05-application-worker:
+    <<: *worker
+    container_name: p05-application-worker
+    environment:
+      <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
+      WORKER: application
+      # Failure demo only (scripts/kafka_failures.py): wait this long after the write and before committing the offset.
+      WORKER_DEMO_PAUSE_SECONDS: ${WORKER_DEMO_PAUSE_SECONDS:-0}
+
+  p05-notification-worker:
+    <<: *worker
+    container_name: p05-notification-worker
+    environment:
+      <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
+      WORKER: notification
+
+  p05-event-worker:
+    <<: *worker
+    container_name: p05-event-worker
+    environment:
+      <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
+      WORKER: event
+
+  p05-job-index-worker:
+    <<: *worker
+    container_name: p05-job-index-worker
+    environment:
+      <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
+      WORKER: job-index
+
   # Lab 1 database, kept (read-only use) so backend/tools/migrate_mysql_to_mongo.py can copy it.
   mysql:
     profiles: ["legacy"]
@@ -180,4 +295,5 @@ services:
 
 volumes:
   p05_mongo_data:
+  p05_kafka_data:
   p05_mysql_data:

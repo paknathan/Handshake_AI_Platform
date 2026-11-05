@@ -1,0 +1,2 @@
+# The Kafka client. Needed by the services that publish events and by the workers.
+confluent-kafka==2.16.1

@@ -1,5 +1,5 @@
 """Student profile, the student directory, and the student view a company sees."""
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 from pydantic import BaseModel, EmailStr, Field
 
@@ -94,3 +94,15 @@ class CompanyStudentView(StudentPublicOut):
             view.email = None
             view.phone = None
         return view
+
+
+class NotificationOut(BaseModel):
+    """One message for the logged-in student (made by the notification worker)."""
+    id: int
+    kind: str
+    message: str
+    application_id: Optional[int] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

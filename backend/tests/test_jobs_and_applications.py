@@ -56,14 +56,14 @@ def test_job_details_include_company_info(world):
 def test_apply_creates_a_pending_application_with_a_stored_resume(world):
     job = world["jobs"]["new_ft"]
     r = apply_to(world["st"], job["id"])
-    assert r.status_code == 201
+    assert r.status_code == 202      # accepted: the application worker stores it
     a = r.json()
     assert a["status"] == "Pending" and a["job_title"] == job["title"] and a["resume_path"].startswith("uploads/resumes/")
 
 
 def test_cannot_apply_twice(world):
     job = world["jobs"]["new_ft"]
-    assert apply_to(world["st"], job["id"]).status_code == 201
+    assert apply_to(world["st"], job["id"]).status_code == 202
     r = apply_to(world["st"], job["id"])
     assert r.status_code == 400 and r.json()["detail"] == "You already applied to this job"
 

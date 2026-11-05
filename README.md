@@ -25,6 +25,7 @@ this repo's own convention, not something the assignment specifies.
 | 9050 | API gateway (PORT_BASE); also `uvicorn main:app` when you run the all-in-one backend by hand |
 | 9051 | The website (the same nginx as the gateway; the Vite dev server when you run the frontend by hand) |
 | 9052 | MongoDB (container's 27017) |
+| 9053 | Kafka (for tools on your Mac; services reach it inside the network as `p05-kafka:9092`) |
 | 9054 | student-svc |
 | 9055 | company-svc |
 | 9056 | job-svc |
@@ -33,7 +34,7 @@ this repo's own convention, not something the assignment specifies.
 | 9059 | assistant-svc |
 | 3307 | Lab 1 MySQL (only for the migration script, `--profile legacy`) |
 
-Lab 2 uses the pair's whole 9050–9059 range (9053 is reserved for Kafka); the full plan is in
+Lab 2 uses the pair's whole 9050–9059 range; the full plan is in
 [docs/lab2/plan.md](docs/lab2/plan.md).
 
 ## Status
@@ -99,17 +100,35 @@ All services share one database and write only their own collections (a delibera
 behind the gateway or called directly. `tests/test_services_split.py` proves the six services together expose
 exactly the documented API and no endpoint lives in two of them.
 
+**Phase 3 (Kafka): done.** Applying, registering, changing an application's status and posting a job now go through Kafka.
+The API validates and queues an event (answering `202 Accepted`), and a worker writes it a moment later.
+
+| Topic | Producer | Worker | What the worker does |
+|---|---|---|---|
+| `p05.application.created` / `.updated` | application-svc | application-worker | stores the application / swaps the resume |
+| `p05.application.status_changed` | application-svc | notification-worker | notifies the student (`GET /students/me/notifications`) |
+| `p05.event.registration_created` | event-svc | event-worker | stores the registration |
+| `p05.job.created` | job-svc | job-index-worker | adds the job to the search index |
+| `p05.dlq` | any worker | (read by hand) | messages that failed for good, with the reason |
+
+Workers commit their Kafka offset only after the database write, retry a failing message 3 times, then park it on the
+dead-letter topic, and handle duplicates safely. `make failures` runs the three required failure cases against the
+real stack (duplicate event, worker killed mid-processing, poison message). Architecture diagram, flows, rules and
+limits: [docs/lab2/kafka.md](docs/lab2/kafka.md).
+
 ### Run the whole stack in Docker
 ```bash
-make up        # build the 7 images, start MongoDB + 6 services + gateway, wait until all are healthy
+make up        # build the images, start MongoDB + Kafka + 6 services + 4 workers + gateway, wait until healthy
 make ps        # container status and health
-make smoke     # one request per service through the gateway (33 checks); add ARGS=--assistant to ask Ollama too
+make smoke     # one request per service through the gateway (36 checks); add ARGS=--assistant to ask Ollama too
+make failures  # the three Kafka failure cases (duplicate, worker killed, poison message)
+make dlq       # what is on the dead-letter topic
 make logs      # follow all logs
 make down      # stop (data volumes are kept)
 ```
 Open `http://localhost:9051`. The data is whatever is in MongoDB (`make seed` or `make migrate` first). The assistant
 container reaches Ollama on your Mac at `host.docker.internal:11434`, so keep `ollama serve` running.
-To try the stack without touching your data: `MONGO_DB=p05_stack make up`.
+To try the stack without touching your data: `MONGO_DB=p05_stack make up` (give `make failures` the same `MONGO_DB`).
 
 ### Data: seed or migrate
 ```bash
@@ -244,7 +263,7 @@ saved as empty. Each is fixed and covered by a test.
   requirements.txt  Makefile  docker-compose.yml  .env.example
   backend/        see below
   frontend/       the React app, plus its Dockerfile and the nginx gateway config
-  scripts/        smoke.py (33-check smoke test), check_repo_hygiene.sh
+  scripts/        smoke.py (36-check smoke test), kafka_failures.py (the 3 failure cases), check_repo_hygiene.sh
   docs/           guides (STUDENT_GUIDE, COMPANY_GUIDE, ARCHITECTURE), openapi.json,
                   lab1/ (report, screenshots, evidence), lab2/ (plan, weekly plan, explained, api tests)
   .github/        CI workflow
@@ -255,12 +274,14 @@ backend/          each package only imports the ones beneath it, and tests enfor
   schemas/        Pydantic request/response models, split by domain
   services/       business rules + database queries (no FastAPI): auth, student, job, application, event,
                   preferences, company, saved, assistant (chat state), session, storage (GridFS), loaders, security
+  messaging/      Kafka plumbing: topics, event envelope, publishing, idempotency, the consumer loop (knows nothing about jobs)
   assistant/      the AI part: agent loop, tools, model client, confirmation gate
+  workers/        the Kafka consumers: one table (registry.py) says which handler reads which topic
   routers/        HTTP only (plus dependencies.py: who is logged in)
   apps/           one FastAPI app per service, built by factory.py; main.py is the all-in-one app
   tools/          init_db, seed_generator, migrate_mysql_to_mongo (run by hand)
   evals/          Part B/C evidence scripts (run by hand)
-  docker/         one Dockerfile per service
+  docker/         one Dockerfile per service, plus the worker
   requirements/   common.txt + one list per service; all.txt, dev.txt, migrate.txt
   tests/          pytest suite (see Testing)
 ```

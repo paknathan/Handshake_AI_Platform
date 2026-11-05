@@ -29,7 +29,7 @@ def get_event_details(
     return EventDetailOut.from_event(event_service.get_event(db, event_id))
 
 
-@router.post("/{event_id}/register", response_model=RegistrationOut, status_code=status.HTTP_201_CREATED)
+@router.post("/{event_id}/register", response_model=RegistrationOut, status_code=status.HTTP_202_ACCEPTED)
 def register_for_event(
     event_id: int,
     student: Student = Depends(get_current_student),

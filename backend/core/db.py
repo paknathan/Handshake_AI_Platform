@@ -132,3 +132,9 @@ def ensure_indexes(db: Database) -> None:
     db.saved_jobs.create_index([("student_id", ASCENDING), ("job_id", ASCENDING)], unique=True)
     db.student_preferences.create_index([("student_id", ASCENDING)], unique=True)
     db.sessions.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
+    # Messaging (Kafka workers): a notification is made once per source event, and the record of handled
+    # events is kept for a week (reprocessing after that is still safe, because the writes are idempotent).
+    db.notifications.create_index([("event_id", ASCENDING)], unique=True)
+    db.notifications.create_index([("student_id", ASCENDING), ("_id", -1)])
+    db.processed_events.create_index([("processed_at", ASCENDING)], expireAfterSeconds=7 * 24 * 3600)
+    db.job_index.create_index([("company_id", ASCENDING)])

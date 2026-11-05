@@ -5,13 +5,17 @@ router" or "import the assistant from a model" fails the build instead of slowly
 The dependency rule (an arrow means "may import"):
 
     main ──► apps ──► routers ──► services ──► models ──► core
-                          │            │          ▲          ▲
-                          │            ├─► schemas ┘          │
-                          │            └─► assistant ─────────┘   (only services/assistant_service.py)
+      │                  │            │  │         ▲          ▲
+      │                  │            │  └─► schemas ┘         │
+      │                  │            ├─► messaging ───────────┤   (events: topics, bus, idempotency, consumer loop)
+      │                  │            └─► assistant ───────────┘   (only services/assistant_service.py)
+      └─► workers ──► services, messaging         (the Kafka handlers; only main.py and workers/main.py use them)
     tools, evals ──► (anything above, never the other way round)
 
 core is the kernel (settings, MongoDB access, domain errors) and imports nothing of ours. models and
-schemas describe data. services hold the rules and know nothing about HTTP. routers speak HTTP and call
+schemas describe data. messaging is the Kafka plumbing and knows nothing about jobs or applications. services
+hold the rules (and publish events) and know nothing about HTTP; workers are the handlers that consume events
+and call back into services. routers speak HTTP and call
 services. apps assemble routers into runnable services. assistant is the AI part: it uses the platform
 through services/models, and the platform reaches it only through services/assistant_service.py.
 tools (seeding, migration) and evals (Part B/C evidence) are scripts run by hand; nothing imports them.
@@ -22,16 +26,18 @@ import re
 
 BACKEND = pathlib.Path(__file__).resolve().parents[1]
 
-PACKAGES = {"core", "models", "schemas", "services", "assistant", "routers", "apps", "tools", "evals"}
+PACKAGES = {"core", "messaging", "models", "schemas", "services", "assistant", "workers", "routers", "apps", "tools", "evals"}
 PROJECT = PACKAGES | {"main"}
 
 # Which of OUR packages each package may import (itself is always allowed).
 ALLOWED = {
     "core": set(),
+    "messaging": {"core"},
     "models": {"core"},
     "schemas": {"models"},
-    "services": {"core", "models", "schemas"},
-    "assistant": {"core", "models", "schemas", "services"},
+    "services": {"core", "messaging", "models", "schemas"},
+    "assistant": {"core", "messaging", "models", "schemas", "services"},
+    "workers": {"core", "messaging", "models", "services"},
     "routers": {"core", "models", "schemas", "services"},
     "apps": {"core", "routers", "services"},
     "tools": {"core", "models", "services"},
@@ -66,12 +72,12 @@ def test_every_package_only_imports_the_layers_beneath_it():
     assert not problems, "layering broken:\n  " + "\n  ".join(problems)
 
 
-def test_main_only_assembles_apps_and_routers():
-    assert (_imports(BACKEND / "main.py") & PROJECT) <= {"apps", "routers"}
+def test_main_only_assembles_apps_routers_and_the_in_process_workers():
+    assert (_imports(BACKEND / "main.py") & PROJECT) <= {"apps", "routers", "messaging", "workers"}
 
 
 def test_nothing_in_the_running_platform_imports_the_scripts():
-    for package in ("core", "models", "schemas", "services", "assistant", "routers", "apps"):
+    for package in ("core", "messaging", "models", "schemas", "services", "assistant", "workers", "routers", "apps"):
         for path in _files(package):
             assert not ({"tools", "evals"} & _imports(path)), f"{package}/{path.name} imports a script package"
 
@@ -86,7 +92,7 @@ def test_only_the_assistant_service_touches_the_assistant_package():
 
 
 def test_the_business_layers_know_nothing_about_http():
-    for package in ("core", "models", "schemas", "services", "assistant"):
+    for package in ("core", "messaging", "models", "schemas", "services", "assistant", "workers"):
         for path in _files(package):
             assert not ({"fastapi", "starlette"} & _imports(path)), f"{package}/{path.name} imports the web framework"
 
@@ -105,8 +111,15 @@ def test_routers_do_not_open_files_or_raise_http_errors_themselves():
 
 
 def test_only_core_config_reads_the_environment():
-    for package in ("core", "models", "schemas", "services", "routers", "apps"):
+    for package in ("core", "messaging", "models", "schemas", "services", "workers", "routers", "apps"):
         for path in _files(package):
             if (package, path.name) == ("core", "config.py"):
                 continue
             assert not re.search(r"os\.(environ|getenv)", path.read_text()), f"{package}/{path.name} reads the environment; use core.config.settings"
+
+
+def test_only_main_wires_the_workers_into_the_platform():
+    """The API services publish events and never import the code that handles them: that is the whole point of the queue."""
+    for package in ("core", "messaging", "models", "schemas", "services", "assistant", "routers", "apps"):
+        for path in _files(package):
+            assert "workers" not in _imports(path), f"{package}/{path.name} imports the workers"

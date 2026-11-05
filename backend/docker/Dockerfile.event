@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Only this service's dependencies, installed before the code so the layer is cached.
-COPY requirements/common.txt requirements/event.txt ./requirements/
+COPY requirements/common.txt requirements/kafka.txt requirements/event.txt ./requirements/
 RUN pip install -r requirements/event.txt
 
 COPY . .

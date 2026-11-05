@@ -109,5 +109,5 @@ def test_new_jobs_are_visible_to_students_and_counts_follow_applications(make_cl
     job = post_job(co, title=f"Visible{uid()}")
     st, _ = student_client(make_client)
     assert [j["id"] for j in st.get("/jobs", params={"q": job["title"]}).json()] == [job["id"]]
-    assert apply_to(st, job["id"]).status_code == 201
+    assert apply_to(st, job["id"]).status_code == 202
     assert {j["id"]: j["applicant_count"] for j in co.get("/companies/me/jobs").json()}[job["id"]] == 1

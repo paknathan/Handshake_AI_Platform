@@ -33,3 +33,8 @@ class NotFoundError(DomainError):
 
 class PayloadTooLargeError(DomainError):
     status_code = 413
+
+
+class ServiceUnavailableError(DomainError):
+    """A dependency (such as the message broker) is down: nothing was changed, the client may retry."""
+    status_code = 503

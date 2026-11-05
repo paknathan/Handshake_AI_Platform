@@ -3,7 +3,7 @@
 
 PYTHON ?= $(shell [ -x backend/venv/bin/python ] && echo backend/venv/bin/python || echo python3)
 
-.PHONY: help up down build logs ps smoke mongo-up seed seed-load migrate test test-backend test-frontend lint hygiene check
+.PHONY: help up down build logs ps smoke failures dlq mongo-up seed seed-load migrate test test-backend test-frontend lint hygiene check
 
 help:           ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -11,10 +11,10 @@ help:           ## list the targets
 mongo-up:       ## start MongoDB on host port 9052 and wait until healthy
 	docker compose up -d --wait mongo
 
-build:          ## build the seven images (six services + frontend/gateway)
+build:          ## build the images (six services, the worker, the frontend/gateway)
 	docker compose build
 
-up:             ## build and start the whole stack (MongoDB, six services, gateway), wait until healthy
+up:             ## build and start the whole stack (MongoDB, Kafka, six services, four workers, gateway), wait until healthy
 	docker compose up -d --build --wait
 
 down:           ## stop the stack (data volumes are kept)
@@ -28,6 +28,12 @@ logs:           ## follow the logs of every container
 
 smoke:          ## one request per service through the gateway (needs make up)
 	python3 scripts/smoke.py $(ARGS)
+
+failures:       ## the three Kafka failure cases against the running stack (needs make up); prefix MONGO_DB=... if you set it
+	$(PYTHON) scripts/kafka_failures.py
+
+dlq:            ## show what is on the dead-letter topic (messages that failed for good)
+	docker exec p05-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic p05.dlq --from-beginning --timeout-ms 8000 --property print.headers=true
 
 seed:           ## seed the base data set (SEED=5); add RESET=1 to replace existing data
 	cd backend && $(abspath $(PYTHON)) -m tools.seed_generator $(if $(RESET),--reset,)

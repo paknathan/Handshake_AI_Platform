@@ -9,13 +9,15 @@ How the code is organised and why. The dependency rules below are **enforced by 
 ```
 backend/
   core/        the kernel: settings, MongoDB access, domain errors        imports nothing of ours
+  messaging/   Kafka plumbing: topics, events, publish, consumer loop      imports core
   models/      document types (Student, Job, ...)                          imports core
   schemas/     request and response shapes (Pydantic)                      imports models
-  services/    business rules and database queries, no HTTP               imports core, models, schemas
-  assistant/   the AI assistant: agent loop, tools, model client          imports core, models, schemas, services
+  services/    business rules and database queries, no HTTP               imports core, messaging, models, schemas
+  assistant/   the AI assistant: agent loop, tools, model client          imports core, messaging, models, schemas, services
+  workers/     Kafka handlers (one registry table + the process entry)    imports core, messaging, models, services
   routers/     HTTP only: parse the request, call a service, shape reply   imports core, models, schemas, services
   apps/        one runnable FastAPI app per service (+ the app factory)    imports core, routers, services
-  main.py      the all-in-one app (every router), for tests and local dev  imports apps, routers
+  main.py      the all-in-one app (every router), for tests and local dev  imports apps, routers, messaging, workers
   tools/       seed, migrate, create indexes (run by hand)                  imports core, models, services
   evals/       Part B/C evidence scripts (run by hand)                      imports core, models, schemas, services, assistant
   docker/      one Dockerfile per service
@@ -26,6 +28,8 @@ backend/
 The arrows only point **down**: a package may import the ones beneath it, never above. Nothing in the running
 platform imports `tools/` or `evals/`, and the only platform file that imports `assistant/` is
 `services/assistant_service.py`, so the platform can be read, tested and run without knowing how the AI works.
+Likewise only `main.py` (the in-process, no-Kafka mode) imports `workers/`: the API services publish events and never
+import the code that handles them.
 `test_architecture.py` fails the build if any of this is broken.
 
 ```
@@ -38,6 +42,8 @@ platform imports `tools/` or `evals/`, and the only platform file that imports `
 
 | Package | Responsibility | Must not |
 |---|---|---|
+| `messaging/` | `topics.py`, `events.py` (the envelope), `bus.py` (publish to Kafka, or run handlers in-process when there is no broker), `idempotency.py`, `consumer.py` (read, handle, retry, dead-letter, commit last) | Import any package of ours except `core`; know anything about jobs or applications |
+| `workers/` | `registry.py` says which handler reads which topic; `main.py` runs one worker. Handlers only unpack the event and call a `services/` function | Contain business rules |
 | `core/` | `config.py` (the **only** module that reads environment variables), `db.py` (MongoDB client, integer ids, indexes, query helpers), `exceptions.py` (`BadRequestError` 400, `AuthenticationError` 401, `NotFoundError` 404, `PayloadTooLargeError` 413) | Import any other package of ours |
 | `models/` | Document classes: the fields of each collection, and how values convert for MongoDB | Import services, routers, schemas, assistant |
 | `schemas/` | Pydantic request/response models and their validation. `from_job(...)`-style constructors turn documents into responses | Import services or routers |
@@ -71,8 +77,11 @@ endpoint lives in two of them.
 2. `routers/application_routes.py::apply_to_job` (which also runs `get_current_student`).
 3. It calls `application_service.apply_to_job(db, student, 12, content_type, file)`.
 4. The service loads the job (`job_service.get_job` → `NotFoundError`), checks the deadline and duplicates
-   (`BadRequestError`), stores the PDF through `storage.save_resume`, inserts the application.
-5. The router returns `ApplicationOut.from_application(...)`. Any `DomainError` becomes JSON in `apps/factory.py`.
+   (`BadRequestError`), stores the PDF through `storage.save_resume`, and publishes `application.created` to Kafka
+   (`messaging`). If Kafka cannot take it, the file is removed and a `ServiceUnavailableError` (503) is raised.
+5. The router answers `202 Accepted` with `ApplicationOut.from_application(...)`. Any `DomainError` becomes JSON in `apps/factory.py`.
+6. The application worker (`workers/registry.py`) reads the event and calls `application_service.store_application`, which
+   writes the application idempotently; then it commits its Kafka offset. See `docs/lab2/kafka.md`.
 
 A longer, annotated version of this is in `docs/lab2/explained.md`.
 

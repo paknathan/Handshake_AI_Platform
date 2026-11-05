@@ -1,2 +1,3 @@
 -r common.txt
 python-multipart==0.0.12  # file uploads
+-r kafka.txt  # publishes events
