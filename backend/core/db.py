@@ -14,7 +14,7 @@ from pymongo.collation import Collation
 from pymongo.database import Database
 from pymongo.errors import DuplicateKeyError  # noqa: F401  (re-exported for services)
 
-from config import settings
+from core.config import settings
 
 # One client per process (it is thread-safe and pools connections). tz_aware so every
 # datetime read back is timezone-aware UTC.

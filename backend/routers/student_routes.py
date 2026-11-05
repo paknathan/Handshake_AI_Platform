@@ -8,8 +8,8 @@ Declare the /me/... routes BEFORE /{student_id}, or "me" would be read as an id.
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from pymongo.database import Database
 
-from db import get_db
-from dependencies import get_current_student
+from core.db import get_db
+from routers.dependencies import get_current_student
 from models import Student
 from schemas import StudentProfileOut, StudentProfileUpdate, StudentPublicOut, StudentSummaryOut
 from services import student_service

@@ -1,7 +1,7 @@
 """
 Part C tool-call reliability: 26 assistant turns, each run once WITHOUT and once WITH the repair path.
 
-    python run_reliability_eval.py       # prints and writes ../tool_call_reliability_eval.txt
+    cd backend && python -m evals.run_reliability_eval   # prints and writes docs/lab1/evidence/tool_call_reliability_eval.txt
 
 A turn is "well-formed and correct" when every tool call it made was valid AND every tool the case
 expects was called (an expected group is satisfied by any one of its tools). Otherwise it is classified:
@@ -10,14 +10,13 @@ expects was called (an expected group is satisfied by any one of its tools). Oth
   chain_lost                         - a multi-step case stopped before all its expected tools ran
 Save/register cases run with a decline-everything approver so the database is never changed.
 """
-import os
 import sys
 import time
 from collections import Counter
 
-from agent import CHAIN_LOST, MALFORMED, TEXT_INSTEAD_OF_TOOL, UNKNOWN_TOOL, RunStats, run_assistant
-from confirmation import reset_approver, use_approver
-from eval_common import EVAL_STUDENT_ID, Tee, ensure_preferences, header
+from assistant.agent import CHAIN_LOST, MALFORMED, TEXT_INSTEAD_OF_TOOL, UNKNOWN_TOOL, RunStats, run_assistant
+from assistant.confirmation import reset_approver, use_approver
+from evals.common import EVIDENCE_DIR, EVAL_STUDENT_ID, Tee, ensure_preferences, header
 
 PREFS, JOBS, EVENTS, DETAILS, SAVE = (["get_student_preferences"], ["search_jobs"], ["search_events"],
                                       ["get_job_details"], ["save_job_or_event"])
@@ -84,7 +83,7 @@ def run_all(repair: bool) -> list[dict]:
     return rows
 
 
-out = Tee(os.path.join(os.path.dirname(__file__), "..", "tool_call_reliability_eval.txt"))
+out = Tee(EVIDENCE_DIR / "tool_call_reliability_eval.txt")
 sys.stdout = out
 print(header("Part C tool-call reliability"))
 ensure_preferences()

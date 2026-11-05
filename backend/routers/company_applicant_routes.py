@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pymongo.database import Database
 
-from db import get_db
-from dependencies import get_current_company
+from core.db import get_db
+from routers.dependencies import get_current_company
 from models import ApplicationStatus, Company
 from schemas import ApplicantOut, ApplicationStatusUpdate
 from services import company_service

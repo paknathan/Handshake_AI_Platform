@@ -17,9 +17,9 @@ Usage:
     docker compose up -d mongo
     docker compose --profile legacy up -d mysql     # Lab 1 database on host port 3307
     cd backend
-    pip install -r requirements-migrate.txt         # pymysql is only needed for this script
-    python migrate_mysql_to_mongo.py                # refuses if MongoDB already has data
-    python migrate_mysql_to_mongo.py --reset        # drop the target collections first
+    pip install -r requirements/migrate.txt         # pymysql is only needed for this script
+    python -m tools.migrate_mysql_to_mongo          # refuses if MongoDB already has data
+    python -m tools.migrate_mysql_to_mongo --reset  # drop the target collections first
 
 MySQL connection: MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DB
 (defaults: 127.0.0.1, 3307, handshake, changeme, p05_handshake).
@@ -34,7 +34,7 @@ import gridfs
 import pymysql
 import pymysql.cursors
 
-from db import ensure_indexes, get_database
+from core.db import ensure_indexes, get_database
 from models import (
     Application, Company, Event, Job, Registration, SavedJob, Student, StudentPreferences,
 )
@@ -151,7 +151,7 @@ def migrate(reset: bool, uploads: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Copy the Lab 1 MySQL data into MongoDB.")
     parser.add_argument("--reset", action="store_true", help="drop the target collections first")
-    parser.add_argument("--uploads", type=Path, default=Path(__file__).resolve().parent / "uploads",
+    parser.add_argument("--uploads", type=Path, default=Path(__file__).resolve().parents[1] / "uploads",
                         help="the Lab 1 uploads folder (default: backend/uploads)")
     args = parser.parse_args()
     migrate(args.reset, args.uploads)

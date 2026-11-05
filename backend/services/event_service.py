@@ -3,8 +3,8 @@ from datetime import date
 
 from pymongo.database import Database
 
-import db as store
-from exceptions import BadRequestError, NotFoundError
+from core import db as store
+from core.exceptions import BadRequestError, NotFoundError
 from models import Event, Registration, Student
 from services.loaders import attach_companies, attach_events
 

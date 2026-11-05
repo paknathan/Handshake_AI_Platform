@@ -2,8 +2,8 @@
 from fastapi import APIRouter, Depends, Query
 from pymongo.database import Database
 
-from db import get_db
-from dependencies import get_current_student
+from core.db import get_db
+from routers.dependencies import get_current_student
 from models import JobCategory, Student
 from schemas import JobDetailOut, JobOut
 from services import job_service

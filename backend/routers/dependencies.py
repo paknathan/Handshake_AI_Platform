@@ -7,10 +7,10 @@ opaque token in an HttpOnly cookie and MongoDB holds {role, user_id, expires_at}
 from fastapi import Depends, Request, Response
 from pymongo.database import Database
 
-import db as store
-from config import settings
-from db import get_db
-from exceptions import AuthenticationError
+from core import db as store
+from core.config import settings
+from core.db import get_db
+from core.exceptions import AuthenticationError
 from models import Company, Student
 from services import session_service
 

@@ -1,4 +1,0 @@
-# Only for scripts/migrate_mysql_to_mongo.py (reads the Lab 1 MySQL database)
--r requirements.txt
-sqlalchemy==2.0.35
-pymysql==1.1.1

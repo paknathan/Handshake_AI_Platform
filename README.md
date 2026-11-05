@@ -2,8 +2,8 @@
 
 Distributed Systems for Data Engineering. **Lab 1:** Handshake-style recruiting platform (React + FastAPI)
 plus a hand-built AI assistant agent loop. **Lab 2 (in progress):** scale it as a distributed system.
-The Lab 2 plan is in [docs/LAB2_PLAN.md](docs/LAB2_PLAN.md) and [docs/LAB2_WEEKLY_PLAN.md](docs/LAB2_WEEKLY_PLAN.md).
-**To understand the code** (and to prepare for the viva), read [docs/LAB2_EXPLAINED.md](docs/LAB2_EXPLAINED.md): a request traced end to end, why each design choice was made, and where to edit for likely change requests.
+The Lab 2 plan is in [docs/lab2/plan.md](docs/lab2/plan.md) and [docs/lab2/weekly-plan.md](docs/lab2/weekly-plan.md).
+**To understand the code** (and to prepare for the viva), read [docs/lab2/explained.md](docs/lab2/explained.md): a request traced end to end, why each design choice was made, and where to edit for likely change requests.
 
 ## Pair parameters
 
@@ -34,7 +34,7 @@ this repo's own convention, not something the assignment specifies.
 | 3307 | Lab 1 MySQL (only for the migration script, `--profile legacy`) |
 
 Lab 2 uses the pair's whole 9050–9059 range (9053 is reserved for Kafka); the full plan is in
-[docs/LAB2_PLAN.md](docs/LAB2_PLAN.md).
+[docs/lab2/plan.md](docs/lab2/plan.md).
 
 ## Status
 
@@ -48,7 +48,7 @@ Guides: [docs/STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md), [docs/COMPANY_GUIDE.md](
 (no framework, hard ceiling of 6 model calls), the five tools, one printed line per tool call and a
 call count per run, chat panel on the student dashboard.
 
-**Part C (safety):** done in code: confirmation gate (`confirmation.py`, Approve/Decline in the chat UI),
+**Part C (safety):** done in code: confirmation gate (`backend/assistant/confirmation.py`, Approve/Decline in the chat UI),
 prompt-injection defense, reliability classification plus a single bounded repair. The evidence
 (transcripts and tables) comes from the scripts below. See [METRICS.md](METRICS.md).
 
@@ -63,7 +63,7 @@ the frontend and the assistant are unchanged.
 
 | Was (Lab 1) | Now (Lab 2) |
 |---|---|
-| MySQL tables via SQLAlchemy | MongoDB collections via PyMongo (`backend/db.py`, document classes in `backend/models/`) |
+| MySQL tables via SQLAlchemy | MongoDB collections via PyMongo (`backend/core/db.py`, document classes in `backend/models/`) |
 | Signed-cookie session | Server-side sessions in the `sessions` collection: random token in an HttpOnly cookie, only its SHA-256 stored, 8-hour expiry (`SESSION_TTL_SECONDS`), TTL index removes expired ones |
 | Resumes and pictures on local disk | MongoDB GridFS (`pictures` and `resumes` buckets); pictures still served at `/uploads/profile_pictures/<name>`, resumes only through the authenticated company endpoint |
 | `UNIQUE` constraints | Unique indexes: email, (student, job) application, (student, event) registration, saved job, one preferences document per student |
@@ -95,7 +95,7 @@ Browser ─► p05-frontend (nginx) ─ /api/jobs ─────► job-svc ─
                                  ─ /api/assistant ─► assistant-svc ┴──► Ollama (on the host)
 ```
 All services share one database and write only their own collections (a deliberate trade-off, see
-[docs/LAB2_PLAN.md](docs/LAB2_PLAN.md)). Each service accepts both `/jobs` and `/api/jobs`, so the same code runs
+[docs/lab2/plan.md](docs/lab2/plan.md)). Each service accepts both `/jobs` and `/api/jobs`, so the same code runs
 behind the gateway or called directly. `tests/test_services_split.py` proves the six services together expose
 exactly the documented API and no endpoint lives in two of them.
 
@@ -114,15 +114,15 @@ To try the stack without touching your data: `MONGO_DB=p05_stack make up`.
 ### Data: seed or migrate
 ```bash
 docker compose up -d --wait mongo              # MongoDB on host port 9052
-cd backend && python init_db.py                # create indexes (also done on app start)
-python seed_generator.py                       # SEED=5: 200 students, 50 companies, 300 jobs, 1,500 applications,
+cd backend && python -m tools.init_db          # create indexes (also done on app start)
+python -m tools.seed_generator                 # SEED=5: 200 students, 50 companies, 300 jobs, 1,500 applications,
                                                #   100 events, 400 registrations; add --reset to replace
-python seed_generator.py --scale load --reset  # JMeter data set: 1,000 / 100 / 2,000 / 10,000 / 300 / 2,000
+python -m tools.seed_generator --scale load --reset  # JMeter data set: 1,000 / 100 / 2,000 / 10,000 / 300 / 2,000
 ```
 To keep the Lab 1 data instead, copy it from the old MySQL container:
 ```bash
-pip install -r requirements-migrate.txt        # pymysql, only for this script
-make migrate                                   # or: docker compose --profile legacy up -d mysql && python migrate_mysql_to_mongo.py
+pip install -r requirements/migrate.txt        # pymysql, only for this script
+make migrate                                   # or: docker compose --profile legacy up -d mysql && python -m tools.migrate_mysql_to_mongo
 ```
 The migration keeps every id and password hash, copies uploaded files into GridFS, and lists any duplicate
 applications it had to skip (the Lab 1 seed created some; MongoDB allows one per student and job).
@@ -131,10 +131,10 @@ applications it had to skip (the Lab 1 seed created some; MongoDB allows one per
 
 | File | Role |
 |---|---|
-| `backend/model_client.py` | `ModelClient.complete(messages, tools)`; `OllamaModelClient` is the only code that calls Ollama |
-| `backend/agent.py` | `run_assistant(user_message, conversation)` loop, repair path, injection wrapper, gate |
-| `backend/assistant_tools.py` | `get_student_preferences`, `search_jobs`, `get_job_details`, `search_events`, `save_job_or_event` |
-| `backend/confirmation.py` | `confirm_action(tool_name, arguments, auto_approve=False)` |
+| `backend/assistant/model_client.py` | `ModelClient.complete(messages, tools)`; `OllamaModelClient` is the only code that calls Ollama |
+| `backend/assistant/agent.py` | `run_assistant(user_message, conversation)` loop, repair path, injection wrapper, gate |
+| `backend/assistant/tools.py` | `get_student_preferences`, `search_jobs`, `get_job_details`, `search_events`, `save_job_or_event` |
+| `backend/assistant/confirmation.py` | `confirm_action(tool_name, arguments, auto_approve=False)` |
 
 **Confirmation gate.** Only `save_job_or_event` is gated; read-only tools never are. On the command
 line the student is asked y/n; on the web the chat shows Approve / Decline. A decline returns a
@@ -142,7 +142,7 @@ cancellation string to the model, and a second attempt in the same turn is cance
 again. The model cannot bypass the gate: tools take no `auto_approve` argument and unknown arguments
 are rejected before anything runs.
 
-**Prompt-injection defense** (`defense=True`, details in [prompt_injection.txt](prompt_injection.txt)):
+**Prompt-injection defense** (`defense=True`, details in [prompt_injection.txt](docs/lab1/evidence/prompt_injection.txt)):
 every tool result is delimited in `<untrusted_database_record>` tags and labelled as data; the system
 prompt has a SECURITY RULE; instruction-like clauses are scrubbed and flagged to the model.
 
@@ -155,11 +155,11 @@ loop stops with a clean message.
 ```bash
 ollama pull qwen3:8b && ollama serve           # default model; set OLLAMA_MODEL to change
 cd backend
-python run_tests.py                            # Part B: five transcripts -> ../RUN_LOG_partB.txt
-python inject_payload.py                       # plant the poisoned job + event
-python run_injection_eval.py                   # Part C: before / labels / after -> ../injection_eval.txt
-python inject_payload.py --remove              # clean up
-python run_reliability_eval.py                 # Part C: 26 turns x 2 -> ../tool_call_reliability_eval.txt
+python -m evals.run_tests                      # Part B: five transcripts -> docs/lab1/evidence/RUN_LOG_partB.txt
+python -m evals.inject_payload                 # plant the poisoned job + event
+python -m evals.run_injection_eval             # Part C: before / labels / after -> docs/lab1/evidence/injection_eval.txt
+python -m evals.inject_payload --remove        # clean up
+python -m evals.run_reliability_eval           # Part C: 26 turns x 2 -> docs/lab1/evidence/tool_call_reliability_eval.txt
 ```
 Paste the printed tables into `METRICS.md`. The scripts use student 2 (`EVAL_STUDENT_ID`); if that
 student has no saved preferences they create "internship, San Jose" for them.
@@ -217,7 +217,7 @@ development data is never touched:
 ```bash
 docker compose up -d --wait mongo
 cd backend && source venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -r ../requirements.txt         # (repo root; same as backend/requirements/dev.txt)
 python -m pytest              # or, from the repo root: make test-backend
 ```
 
@@ -238,26 +238,36 @@ saved as empty. Each is fixed and covered by a test.
 
 ## Project structure
 
-Each layer only talks to the one below it (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+```
+/
+  README.md  METRICS.md  RUN_LOG.txt  AI_USE.md   the lab deliverables (kept at the top, as the lab asks)
+  requirements.txt  Makefile  docker-compose.yml  .env.example
+  backend/        see below
+  frontend/       the React app, plus its Dockerfile and the nginx gateway config
+  scripts/        smoke.py (33-check smoke test), check_repo_hygiene.sh
+  docs/           guides (STUDENT_GUIDE, COMPANY_GUIDE, ARCHITECTURE), openapi.json,
+                  lab1/ (report, screenshots, evidence), lab2/ (plan, weekly plan, explained, api tests)
+  .github/        CI workflow
+
+backend/          each package only imports the ones beneath it, and tests enforce it (docs/ARCHITECTURE.md)
+  core/           settings (the only module that reads the environment), MongoDB access, domain errors
+  models/         document types (same attribute names the ORM rows had)
+  schemas/        Pydantic request/response models, split by domain
+  services/       business rules + database queries (no FastAPI): auth, student, job, application, event,
+                  preferences, company, saved, assistant (chat state), session, storage (GridFS), loaders, security
+  assistant/      the AI part: agent loop, tools, model client, confirmation gate
+  routers/        HTTP only (plus dependencies.py: who is logged in)
+  apps/           one FastAPI app per service, built by factory.py; main.py is the all-in-one app
+  tools/          init_db, seed_generator, migrate_mysql_to_mongo (run by hand)
+  evals/          Part B/C evidence scripts (run by hand)
+  docker/         one Dockerfile per service
+  requirements/   common.txt + one list per service; all.txt, dev.txt, migrate.txt
+  tests/          pytest suite (see Testing)
+```
+
+The frontend:
 
 ```
-backend/
-  main.py            App factory: middleware, routers, one domain-error handler, /health
-  config.py          Settings from the environment (the only module that reads it)
-  db.py              MongoDB client, get_db, integer ids, indexes, small query helpers
-  dependencies.py    get_current_student / get_current_company
-  exceptions.py      Domain errors raised by services (400 / 401 / 404 / 413)
-  routers/           HTTP only: auth, student, job, event, preferences, company, assistant (chat, confirm)
-  services/          Business rules + database queries (no FastAPI): auth, student, job,
-                     application, event, preferences, company, saved (assistant saves), assistant (chat memory), session,
-                     storage (GridFS), loaders (fills in job.company etc.), security
-  models/            MongoDB document types (same attribute names the ORM rows had)
-  schemas/           Pydantic request/response models, split by domain
-  utils/             Small helpers (text)
-  tests/             pytest suite (see Testing)
-  init_db.py, seed_generator.py, migrate_mysql_to_mongo.py   Create indexes / generate seed data (SEED=5) / copy Lab 1 data
-  model_client.py, agent.py, assistant_tools.py, confirmation.py   Part B/C: the assistant
-  run_tests.py, inject_payload.py, run_injection_eval.py, run_reliability_eval.py   Part B/C evidence
 frontend/
   src/
     api/             The one HTTP client (Axios), ApiError
@@ -268,10 +278,6 @@ frontend/
     utils/           Formatting and error helpers
     styles/          theme.css
   tests/             Architecture checks (npm test)
-docs/                STUDENT_GUIDE, COMPANY_GUIDE, ARCHITECTURE
-docker-compose.yml   MongoDB container (and the legacy MySQL, opt-in)
-.env.example         Environment template
-AI_USE.md, METRICS.md, RUN_LOG.txt   Lab deliverables
 ```
 
 ## Setup
@@ -281,9 +287,9 @@ AI_USE.md, METRICS.md, RUN_LOG.txt   Lab deliverables
 3. Backend:
    ```
    cd backend
-   pip install -r requirements.txt
-   python init_db.py          # create indexes
-   python seed_generator.py   # load seed data (or: make migrate, to copy the Lab 1 data)
+   pip install -r ../requirements.txt
+   python -m tools.init_db           # create indexes
+   python -m tools.seed_generator    # load seed data (or: make migrate, to copy the Lab 1 data)
    uvicorn main:app --reload --port 9050
    ```
    Check it's up: `http://localhost:9050/health`

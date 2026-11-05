@@ -6,7 +6,7 @@ AI assistant's get_student_preferences tool both use it, so they always agree.
 """
 from pymongo.database import Database
 
-import db as store
+from core import db as store
 from models import StudentPreferences
 from schemas import PreferencesIn
 

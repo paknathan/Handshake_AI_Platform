@@ -21,12 +21,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements-dev.txt
-      - run: pip install -r backend/requirements-dev.txt
+          cache-dependency-path: |
+            requirements.txt
+            backend/requirements/*.txt
+      - run: pip install -r requirements.txt
       - run: make lint
       - name: hadolint (Dockerfiles)
         run: |
-          for f in backend/Dockerfile.* frontend/Dockerfile; do
+          for f in backend/docker/Dockerfile.* frontend/Dockerfile; do
             echo "== $f"
             docker run --rm -i hadolint/hadolint < "$f"
           done
@@ -53,8 +55,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements-dev.txt
-      - run: pip install -r backend/requirements-dev.txt
+          cache-dependency-path: |
+            requirements.txt
+            backend/requirements/*.txt
+      - run: pip install -r requirements.txt
       - run: make test-backend
 
   frontend:
@@ -91,12 +95,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: student, context: backend, file: backend/Dockerfile.student}
-          - {name: company, context: backend, file: backend/Dockerfile.company}
-          - {name: job, context: backend, file: backend/Dockerfile.job}
-          - {name: application, context: backend, file: backend/Dockerfile.application}
-          - {name: event, context: backend, file: backend/Dockerfile.event}
-          - {name: assistant, context: backend, file: backend/Dockerfile.assistant}
+          - {name: student, context: backend, file: backend/docker/Dockerfile.student}
+          - {name: company, context: backend, file: backend/docker/Dockerfile.company}
+          - {name: job, context: backend, file: backend/docker/Dockerfile.job}
+          - {name: application, context: backend, file: backend/docker/Dockerfile.application}
+          - {name: event, context: backend, file: backend/docker/Dockerfile.event}
+          - {name: assistant, context: backend, file: backend/docker/Dockerfile.assistant}
           - {name: frontend, context: frontend, file: frontend/Dockerfile}
     steps:
       - uses: actions/checkout@v4

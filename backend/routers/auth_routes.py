@@ -6,8 +6,8 @@ logged in and when the session expires.
 from fastapi import APIRouter, Depends, Request, Response, status
 from pymongo.database import Database
 
-from db import get_db
-from dependencies import clear_session_cookie, session_token, set_session_cookie
+from core.db import get_db
+from routers.dependencies import clear_session_cookie, session_token, set_session_cookie
 from schemas import CompanyLogin, CompanyOut, CompanySignup, StudentLogin, StudentOut, StudentSignup
 from services import auth_service, session_service
 

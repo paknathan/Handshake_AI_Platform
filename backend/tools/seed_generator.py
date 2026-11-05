@@ -22,9 +22,9 @@ actual uploads get stored once the apply/upload endpoint exists.
 Usage:
     docker compose up -d mongo           # start MongoDB
     cd backend
-    python seed_generator.py             # seed the base data (refuses if data exists)
-    python seed_generator.py --reset     # drop the seeded collections first
-    python seed_generator.py --scale load --reset
+    python -m tools.seed_generator             # seed the base data (refuses if data exists)
+    python -m tools.seed_generator --reset     # drop the seeded collections first
+    python -m tools.seed_generator --scale load --reset
 """
 import argparse
 import random
@@ -33,7 +33,7 @@ from datetime import timedelta, time as dtime
 from faker import Faker
 from passlib.hash import bcrypt
 
-from db import ensure_indexes, get_database
+from core.db import ensure_indexes, get_database
 from models import (
     Student,
     Company,

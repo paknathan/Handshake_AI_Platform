@@ -21,7 +21,7 @@ TEST_DB = "p05_handshake_test"
 
 @pytest.fixture(scope="session", autouse=True)
 def database():
-    from db import client, ensure_indexes, get_database
+    from core.db import client, ensure_indexes, get_database
 
     db = get_database()
     # Never reset anything that isn't the dedicated test database.
@@ -67,5 +67,5 @@ def anon(make_client):
 @pytest.fixture
 def db_session():
     """The test database, for tests that need to look at (or plant) stored documents."""
-    from db import get_database
+    from core.db import get_database
     return get_database()

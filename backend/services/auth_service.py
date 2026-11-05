@@ -1,8 +1,8 @@
 """Signup, login and 'who is in this session' for both personas."""
 from pymongo.database import Database
 
-import db as store
-from exceptions import AuthenticationError, BadRequestError
+from core import db as store
+from core.exceptions import AuthenticationError, BadRequestError
 from models import Company, Student
 from schemas import CompanySignup, StudentSignup
 from services.security import hash_password, verify_password

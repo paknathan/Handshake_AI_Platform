@@ -1,0 +1,5 @@
+# Everything needed to run the project and its tests from one Python environment:
+#     python3 -m venv backend/venv && backend/venv/bin/pip install -r requirements.txt
+# (Each service's Docker image installs only its own packages: backend/requirements/<service>.txt.
+#  The one-off MySQL migration also needs backend/requirements/migrate.txt.)
+-r backend/requirements/dev.txt

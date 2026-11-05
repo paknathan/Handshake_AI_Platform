@@ -4,11 +4,11 @@ import os
 
 import pytest
 
-from config import settings
-from exceptions import AuthenticationError, BadRequestError, DomainError, NotFoundError, PayloadTooLargeError
+from core.config import settings
+from core.exceptions import AuthenticationError, BadRequestError, DomainError, NotFoundError, PayloadTooLargeError
 from helpers import PDF, PNG, uid
 from services import preferences_service, security, storage
-from db import contains
+from core.db import contains
 
 
 # ---------- utils ----------

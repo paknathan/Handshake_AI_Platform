@@ -5,8 +5,8 @@ their applications. All the rules live in services/application_service.py.
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from pymongo.database import Database
 
-from db import get_db
-from dependencies import get_current_student
+from core.db import get_db
+from routers.dependencies import get_current_student
 from models import ApplicationStatus, Student
 from schemas import ApplicationOut
 from services import application_service

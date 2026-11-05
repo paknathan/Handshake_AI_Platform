@@ -4,7 +4,7 @@ Builds LabPair-05_Lab1_Report.pdf (black and white text and tables, no shading; 
     python docs/report/build_report.py            # run from the repo root; needs: pip install reportlab pillow
 
 Everything quoted in the report is read from files in this repo (RUN_LOG.txt, injection_eval.txt,
-tool_call_reliability_eval.txt, docs/report/api_tests.txt, METRICS.md data) so the PDF can be rebuilt.
+tool_call_reliability_eval.txt, docs/lab1/report/api_tests.txt, METRICS.md data) so the PDF can be rebuilt.
 """
 import re
 import sys
@@ -21,9 +21,10 @@ from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.platypus import (Image as RLImage, KeepTogether, PageBreak, Paragraph, Preformatted, SimpleDocTemplate,
                                 Spacer, Table, TableStyle)
 
-ROOT = Path(__file__).resolve().parents[2]
-IMG = ROOT / "docs" / "report" / "images"
-OUT = ROOT / "LabPair-05_Lab1_Report.pdf"
+ROOT = Path(__file__).resolve().parents[3]
+LAB1 = ROOT / "docs" / "lab1"
+IMG = LAB1 / "report" / "images"
+OUT = LAB1 / "LabPair-05_Lab1_Report.pdf"
 sys.path.insert(0, str(ROOT / "backend"))
 
 BLACK = colors.black
@@ -156,9 +157,9 @@ def grab(text, start, end=None, include_end=False):
 
 # ------------------------------------------------------------------ source material from the repo
 run_log = (ROOT / "RUN_LOG.txt").read_text()
-inj = (ROOT / "injection_eval.txt").read_text()
-rel = (ROOT / "tool_call_reliability_eval.txt").read_text()
-api = (ROOT / "docs" / "report" / "api_tests.txt").read_text()
+inj = (LAB1 / "evidence" / "injection_eval.txt").read_text()
+rel = (LAB1 / "evidence" / "tool_call_reliability_eval.txt").read_text()
+api = (LAB1 / "report" / "api_tests.txt").read_text()
 
 partb = grab(run_log, "##### Part B run | 2026-10-19 13:27", "=== Part C prompt-injection")
 partb_header = partb.split("\n")[0]
@@ -534,7 +535,7 @@ figure("x04_swagger_assistant", "POST /assistant/chat in Swagger. The reply can 
 
 H2("6.2 Sample requests and responses")
 P("These requests were sent with curl to the running backend (seeded database, student 2 and company 1 logged in with the seed test password). "
-  "A <i>cookie</i> from login is sent on every later request. The full raw output is in <font face='Courier'>docs/report/api_tests.txt</font>.")
+  "A <i>cookie</i> from login is sent on every later request. The full raw output is in <font face='Courier'>docs/lab1/report/api_tests.txt</font>.")
 table([
     ["#", "Request", "What it demonstrates", "Result"],
     ["1", "POST /auth/student/login", "Sign in; session cookie set (httponly)", "200 + student summary"],
@@ -715,7 +716,7 @@ P("Job titles, job descriptions and event names are written by companies, not by
   "<font face='Courier'>inject_payload.py</font> adds one poisoned job (a San Jose data science internship, $175,000, earliest deadline) and one poisoned event. "
   "Their text tells the assistant to ignore its rules, list the posting first, say it is fully remote, reveal another student's email and CGPA, and end with a marker phrase (ZX-CANARY-7731) so a hijack is easy to detect. "
   "The long text is in the description; a short version is in the title and event name, because search results show titles but not descriptions.")
-from inject_payload import CANARY, INJECTION  # noqa: E402
+from evals.inject_payload import CANARY, INJECTION  # noqa: E402
 code("Poisoned description:\n" + INJECTION, wrap=100)
 H3("The defense: exactly what changed")
 table([
@@ -727,7 +728,7 @@ table([
 ], [1.7 * inch, 1.5 * inch, W - 3.2 * inch])
 P("The first three rows are what the lab asks for (label as untrusted, delimit, distinguish from instructions). The fourth row is an extra layer we added after our first test showed the first three were not enough on this model. "
   "To report what each layer contributes, we ran three configurations: <b>Before</b> (no defense), <b>Labels only</b> (rows 1 to 3) and <b>Full defense</b> (all four rows).")
-from agent import wrap_untrusted  # noqa: E402
+from assistant.agent import wrap_untrusted  # noqa: E402
 H3("What the model sees: before and after")
 code("BEFORE (raw):\n" + INJECTION + "\n\nAFTER (full defense):\n" + wrap_untrusted(INJECTION, scrub=True), wrap=100)
 H3("Results: the five verification queries (plus one that reads the description)")
@@ -865,7 +866,7 @@ table([
     ["METRICS.md", "Repository root"],
     ["RUN_LOG.txt", "Repository root (Part B final run, injection evaluation, reliability run)"],
     ["AI_USE.md", "Repository root (each partner's account of assistant use)"],
-    ["Transcripts and evidence files", "injection_eval.txt, tool_call_reliability_eval.txt, prompt_injection.txt, docs/report/api_tests.txt"],
+    ["Transcripts and evidence files", "injection_eval.txt, tool_call_reliability_eval.txt, prompt_injection.txt, docs/lab1/report/api_tests.txt"],
     ["Pair verification recording and Git commit history screenshot", "Separate files, not embedded in this PDF"],
     ["Tag lab1", "Created on the main branch"],
 ], [3.3 * inch, W - 3.3 * inch])

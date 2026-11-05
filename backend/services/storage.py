@@ -16,8 +16,8 @@ from pathlib import PurePosixPath
 import gridfs
 from pymongo.database import Database
 
-from config import settings
-from exceptions import BadRequestError, PayloadTooLargeError
+from core.config import settings
+from core.exceptions import BadRequestError, PayloadTooLargeError
 
 PICTURE_URL_PREFIX = "uploads/profile_pictures/"
 RESUME_URL_PREFIX = "uploads/resumes/"

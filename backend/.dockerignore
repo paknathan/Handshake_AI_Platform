@@ -1,11 +1,18 @@
+# Keep images small and free of anything that is not the running service.
 venv/
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
-tests/
-uploads/
 .env
-Dockerfile*
-requirements-*.txt
+uploads/
+tests/
+tools/
+evals/
+docker/
+requirements/all.txt
+requirements/dev.txt
+requirements/migrate.txt
+pytest.ini
+ruff.toml

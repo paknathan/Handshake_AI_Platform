@@ -4,10 +4,11 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from pathlib import Path
 
-from agent import RunStats, run_assistant
-from db import get_database
-from model_client import OLLAMA_MODEL
+from assistant.agent import RunStats, run_assistant
+from assistant.model_client import OLLAMA_MODEL
+from core.db import get_database
 from schemas import PreferencesIn
 from services import preferences_service
 
@@ -24,10 +25,16 @@ FIVE_QUERIES = [
 ]
 
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+# Where the evaluation scripts write their transcripts (the Lab 1 evidence).
+EVIDENCE_DIR = REPO_ROOT / "docs" / "lab1" / "evidence"
+
+
 class Tee:
     """Print to the terminal and to a file at the same time."""
 
     def __init__(self, path):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.file = open(path, "w", encoding="utf-8")
         self.stdout = sys.stdout
 

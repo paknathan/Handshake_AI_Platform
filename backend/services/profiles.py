@@ -1,8 +1,8 @@
 """Shared logic for 'update my profile' on both students and companies."""
 from pymongo.database import Database
 
-import db as store
-from exceptions import BadRequestError
+from core import db as store
+from core.exceptions import BadRequestError
 
 
 def apply_profile_updates(db: Database, entity, updates: dict, required_fields: set[str]):

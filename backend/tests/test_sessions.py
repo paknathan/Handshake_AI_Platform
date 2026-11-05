@@ -3,8 +3,8 @@ from datetime import timedelta
 
 from helpers import PASSWORD, signup_student, student_client
 
-from config import settings
-from db import utcnow
+from core.config import settings
+from core.db import utcnow
 
 
 def _only_session(db_session, user_id):

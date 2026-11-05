@@ -18,7 +18,7 @@ def world(make_client):
 
 
 def test_events_are_upcoming_only_and_soonest_first(world, db_session):
-    import db as store
+    from core import db as store
     from models import Event
     m, st = world["m"], world["st"]
     company_id = store.get(db_session, Event, world["events"]["open"]["id"]).company_id

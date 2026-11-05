@@ -1,6 +1,10 @@
 # Lab 2 Weekly Plan (Pair 05)
 
-Due **Mon 16 Nov 2026**. Today is Wed 4 Nov. This turns the phases in [LAB2_PLAN.md](LAB2_PLAN.md) into tasks with dates, owners and exit gates. Roles: **A = Platform** (CI/CD, Docker, Kubernetes, AWS, Kafka), **B = Data, Agent, UI** (Mongo, memory, tracing, guardrails, harness, Redux). Decide together who is A and who is B.
+Due **Mon 16 Nov 2026**. Today is Wed 4 Nov. This turns the phases in [plan.md](plan.md) into tasks with dates, owners and exit gates.
+
+> Folder names in this plan predate the final layout: `shared/` became `backend/core/`, and `services/<name>` became `backend/apps/` (see `docs/ARCHITECTURE.md`).
+
+Roles: **A = Platform** (CI/CD, Docker, Kubernetes, AWS, Kafka), **B = Data, Agent, UI** (Mongo, memory, tracing, guardrails, harness, Redux). Decide together who is A and who is B.
 
 **Rhythm:** a 15-minute sync every day (what finished, what is blocked, what is next). Every task is a branch and a PR; the other partner reviews. Tick the boxes as you go.
 
@@ -67,7 +71,7 @@ Due **Mon 16 Nov 2026**. Today is Wed 4 Nov. This turns the phases in [LAB2_PLAN
 - **B:** Assistant state (conversations, pending confirmations) moved to Mongo; assistant tools switched to HTTP calls with timeouts; Redux Toolkit store and `auth` slice replacing the Context providers
 
 ### Tue 10 Nov: **M1**
-- **A:** Dockerfiles for all six services and the frontend; full Compose stack; `scripts/smoke.py`; `docs/api_tests.md`
+- **A:** Dockerfiles for all six services and the frontend; full Compose stack; `scripts/smoke.py`; `docs/lab2/api-tests.md`
 - **B:** Remaining Redux slices (jobs, applications, events, saved, assistant); `GET /assistant/conversation`; seed `assistant_rules`
 - **M1 check:** `make up && make smoke` passes from a clean clone; screenshots of `docker compose ps` and health checks
 
@@ -87,7 +91,7 @@ Due **Mon 16 Nov 2026**. Today is Wed 4 Nov. This turns the phases in [LAB2_PLAN
 - After 18:00 only bug fixes, no new features
 
 ### Sat 14 Nov: Evidence day
-- [ ] Capture every item on the screenshot checklist (A.2 in LAB2_PLAN.md)
+- [ ] Capture every item on the screenshot checklist (A.2 in plan.md)
 - [ ] JMeter graphs and the per-level bottleneck table
 - [ ] Update `METRICS.md`, `RUN_LOG.txt`
 - [ ] README: derived values, seed counts, run locally, run harness, access AWS

@@ -8,8 +8,8 @@ All the rules live in services/company_service.py.
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from pymongo.database import Database
 
-from db import get_db
-from dependencies import get_current_company
+from core.db import get_db
+from routers.dependencies import get_current_company
 from models import Company
 from schemas import CompanyProfileOut, CompanyProfileUpdate, CompanyStudentView, StudentWithSkillsOut
 from services import company_service

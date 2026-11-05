@@ -21,9 +21,9 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
-from assistant_tools import TOOL_REGISTRY, TOOL_SCHEMAS
-from confirmation import ConfirmationRequired, confirm_action
-from model_client import ModelClient, OllamaModelClient
+from assistant.tools import TOOL_REGISTRY, TOOL_SCHEMAS
+from assistant.confirmation import ConfirmationRequired, confirm_action
+from assistant.model_client import ModelClient, OllamaModelClient
 
 MAX_ITERATIONS = 6  # hard ceiling on model calls per student message
 MAX_REPAIRS = 1  # re-prompts with a specific error per student message

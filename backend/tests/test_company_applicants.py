@@ -18,7 +18,7 @@ def world(make_client):
 def _insert_application(db_session, world, resume_path):
     """Plant an application the way the seed data does (a placeholder or hostile resume_path), from a
     fresh student: the unique (student, job) index would reject a second one from the world's student."""
-    import db as store
+    from core import db as store
     from models import Application
     _, other = student_client(world["make_client"])
     return store.insert(db_session, Application, student_id=other["id"], job_id=world["job"]["id"], resume_path=resume_path).id

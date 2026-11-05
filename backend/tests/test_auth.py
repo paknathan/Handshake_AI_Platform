@@ -14,7 +14,7 @@ def test_student_signup_logs_in_and_never_returns_the_password(make_client):
 
 
 def test_student_password_is_stored_as_a_bcrypt_hash(make_client, db_session):
-    import db as store
+    from core import db as store
     from models import Student
     c = make_client()
     s = signup_student(c)
@@ -110,7 +110,7 @@ def test_boundary_values_are_accepted(make_client):
 
 
 def test_signup_trims_names_and_stores_blank_optionals_as_null(make_client, db_session):
-    import db as store
+    from core import db as store
     from models import Student
     c = make_client()
     s = signup_student(c, name="  Trim Me  ", college_name="   ", major="")

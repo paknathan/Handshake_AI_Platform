@@ -1,8 +1,8 @@
 """Searching and reading jobs (the student's view)."""
 from pymongo.database import Database
 
-import db as store
-from exceptions import NotFoundError
+from core import db as store
+from core.exceptions import NotFoundError
 from models import Job, JobCategory
 from services.loaders import attach_companies
 

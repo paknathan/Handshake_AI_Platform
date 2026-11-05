@@ -1,8 +1,8 @@
 """Saving a job for a student (used by the AI assistant's save_job_or_event tool)."""
 from pymongo.database import Database
 
-import db as store
-from exceptions import BadRequestError, NotFoundError
+from core import db as store
+from core.exceptions import BadRequestError, NotFoundError
 from models import Job, SavedJob
 from services.loaders import attach_companies
 

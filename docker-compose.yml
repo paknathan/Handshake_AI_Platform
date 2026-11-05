@@ -44,7 +44,7 @@ services:
   p05-student-svc:
     build:
       context: ./backend
-      dockerfile: Dockerfile.student
+      dockerfile: docker/Dockerfile.student
     image: p05-student:dev
     container_name: p05-student-svc
     restart: unless-stopped
@@ -60,7 +60,7 @@ services:
   p05-company-svc:
     build:
       context: ./backend
-      dockerfile: Dockerfile.company
+      dockerfile: docker/Dockerfile.company
     image: p05-company:dev
     container_name: p05-company-svc
     restart: unless-stopped
@@ -76,7 +76,7 @@ services:
   p05-job-svc:
     build:
       context: ./backend
-      dockerfile: Dockerfile.job
+      dockerfile: docker/Dockerfile.job
     image: p05-job:dev
     container_name: p05-job-svc
     restart: unless-stopped
@@ -92,7 +92,7 @@ services:
   p05-application-svc:
     build:
       context: ./backend
-      dockerfile: Dockerfile.application
+      dockerfile: docker/Dockerfile.application
     image: p05-application:dev
     container_name: p05-application-svc
     restart: unless-stopped
@@ -108,7 +108,7 @@ services:
   p05-event-svc:
     build:
       context: ./backend
-      dockerfile: Dockerfile.event
+      dockerfile: docker/Dockerfile.event
     image: p05-event:dev
     container_name: p05-event-svc
     restart: unless-stopped
@@ -124,7 +124,7 @@ services:
   p05-assistant-svc:
     build:
       context: ./backend
-      dockerfile: Dockerfile.assistant
+      dockerfile: docker/Dockerfile.assistant
     image: p05-assistant:dev
     container_name: p05-assistant-svc
     restart: unless-stopped
@@ -161,7 +161,7 @@ services:
       - "9051:80"   # the website
     networks: [p05_net]
 
-  # Lab 1 database, kept (read-only use) so backend/migrate_mysql_to_mongo.py can copy it.
+  # Lab 1 database, kept (read-only use) so backend/tools/migrate_mysql_to_mongo.py can copy it.
   mysql:
     profiles: ["legacy"]
     image: mysql:8.0

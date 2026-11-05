@@ -2,8 +2,8 @@
 from fastapi import APIRouter, Depends, status
 from pymongo.database import Database
 
-from db import get_db
-from dependencies import get_current_company
+from core.db import get_db
+from routers.dependencies import get_current_company
 from models import Company
 from schemas import CompanyJobOut, JobCreate
 from services import company_service

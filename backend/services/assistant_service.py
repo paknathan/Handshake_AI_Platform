@@ -16,10 +16,10 @@ from datetime import timedelta
 from pymongo import ReturnDocument
 from pymongo.database import Database
 
-import db as store
-from agent import export_pending, restore_pending, resume_assistant, run_assistant
-from confirmation import reset_approver, use_approver, web_approver
-from exceptions import BadRequestError
+from core import db as store
+from assistant.agent import export_pending, restore_pending, resume_assistant, run_assistant
+from assistant.confirmation import reset_approver, use_approver, web_approver
+from core.exceptions import BadRequestError
 
 LEASE = timedelta(seconds=180)  # longer than the slowest model answer; frees itself if a worker dies
 

@@ -12,8 +12,8 @@ from datetime import timedelta
 
 from pymongo.database import Database
 
-import db as store
-from config import settings
+from core import db as store
+from core.config import settings
 
 
 def _key(token: str) -> str:

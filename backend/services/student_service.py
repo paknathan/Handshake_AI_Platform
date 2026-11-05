@@ -1,8 +1,8 @@
 """Student profile and the student directory."""
 from pymongo.database import Database
 
-import db as store
-from exceptions import NotFoundError
+from core import db as store
+from core.exceptions import NotFoundError
 from models import Student
 from schemas import StudentProfileUpdate
 from services import storage

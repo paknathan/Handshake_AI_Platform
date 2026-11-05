@@ -71,20 +71,20 @@ Deployables (8 images): `p05-student`, `p05-company`, `p05-job`, `p05-applicatio
 
 Route split (from `docs/openapi.json`): student-svc gets `/auth/*`, `/students/*`, `/students/me/preferences`, saved items. company-svc gets `/companies/me/{profile,students,applications status,events}`. job-svc gets `/jobs`, `/companies/me/jobs`. application-svc gets `/jobs/{id}/apply`, `/students/me/applications`, and company applicant views. event-svc gets `/events*`, registrations. assistant-svc gets `/assistant/*`. The gateway routes by path, so the frontend sees no change beyond the base URL. Resolve the few overlapping prefixes (e.g. `/companies/me/...`) with explicit nginx `location` blocks.
 
-Repo layout to add:
+Repo layout. The first draft of this plan used `services/` and `shared/`; the built structure is below
+(see `docs/ARCHITECTURE.md`). Items marked *planned* do not exist yet.
 
 ```
-services/{student,company,job,application,event,assistant}/{main.py,Dockerfile,requirements.txt}
-workers/{main.py,Dockerfile,requirements.txt,consumers/}
-shared/            # config, db (pymongo), repositories, auth, kafka_lib, tracing, redaction, exceptions
-frontend/Dockerfile, frontend/nginx.conf, frontend/src/store/   # Redux
-k8s/base/ + k8s/overlays/{local,aws}/                            # kustomize
-infra/{eksctl-cluster.yaml, ecr.sh, restore.md}
-jmeter/{login,job_search,apply,event,assistant}.jmx + data/ + results/
-agent_harness/{cases.py, run.py, mock_model.py}
-scripts/{migrate_mysql_to_mongo.py, seed_memory.py, trace_50.py, smoke.py, check_repo_hygiene.sh}
-.github/workflows/{ci.yml,deploy.yml}
-Makefile
+backend/{core,models,schemas,services,assistant,routers,apps,tools,evals,docker,requirements,tests}/
+backend/workers/         # planned: Kafka consumers (one image, WORKER= selects which)
+frontend/{Dockerfile,nginx.conf.template}, frontend/src/store/   # store/ planned (Redux)
+k8s/base/ + k8s/overlays/{local,aws}/                            # planned (kustomize)
+infra/{eksctl-cluster.yaml, ecr.sh, restore.md}                  # planned
+jmeter/{login,job_search,apply,event,assistant}.jmx + data/ + results/   # planned
+backend/evals/ (agent harness: cases, run, mock model)           # harness planned; Part B/C scripts exist
+scripts/{smoke.py, check_repo_hygiene.sh}                        # exist; seed_memory.py and trace_50.py planned
+.github/workflows/ci.yml                                         # exists; deploy.yml planned
+Makefile, requirements.txt
 ```
 
 ## 4. CI/CD (required deliverable, built early, not at the end)
@@ -268,7 +268,7 @@ Every requirement in the PDF was checked against this plan. Items 1–14 were **
 | 7 | Root `requirements.txt` is required in the submission | Keep per-service files for images **and** add a root `requirements.txt` for local runs, scripts, harness and JMeter helpers. (Phase 8) |
 | 8 | `SEED = 5` must apply to **every** generator | Also applies to the Mongo seed, the load-test data and CSV, `seed_memory.py` and any `random_state`. README and report state the seed counts (Lab 1 counts plus the load profile). (Phases 1, 5, 7b) |
 | 9 | Git evidence and repo setup | Confirm the repo is **private**, graders are invited, `lab2` tag is pushed, and add a Lab 2 git-history screenshot showing both partners. (Phase 8) |
-| 10 | Report checklist asks for "API tests" | Keep per-service OpenAPI exports plus a saved set of curl or pytest API calls through the gateway (`docs/api_tests.md`). (Phase 2) |
+| 10 | Report checklist asks for "API tests" | Keep per-service OpenAPI exports plus a saved set of curl or pytest API calls through the gateway (`docs/lab2/api-tests.md`). (Phase 2) |
 | 11 | `p05` naming must be visible on **all** resources | Name the ECR repos `p05-*`, the EKS cluster `p05-handshake`, the node group `p05-ng`, plus Deployments, Services, ConfigMaps, Secrets, PVCs and containers. Screenshots must show these names. |
 | 12 | JMeter report must explain bottlenecks **at each level** | Analysis table with one row per concurrency level (100–500, and 5/10/20/50) naming what saturated and the evidence. Compare CRUD endpoints with the assistant endpoint on queueing, model inference, DB work and worker capacity. (Phase 7b) |
 | 13 | Viva: both partners must explain **and modify** code | Phase 8 rehearsal: each partner picks 3 random files from the other's work and explains them; each makes one small live change, runs CI and redeploys. |

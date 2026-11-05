@@ -8,8 +8,8 @@ import pytest
 from helpers import student_client
 from test_agent import FakeModel, _job_for_saving, call, say, use
 
-import agent
-from db import utcnow
+from assistant import agent
+from core.db import utcnow
 
 
 @pytest.fixture

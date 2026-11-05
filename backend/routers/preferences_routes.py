@@ -8,8 +8,8 @@ Student preferences.
 from fastapi import APIRouter, Depends, Response, status
 from pymongo.database import Database
 
-from db import get_db
-from dependencies import get_current_student
+from core.db import get_db
+from routers.dependencies import get_current_student
 from models import Student
 from schemas import PreferencesIn, PreferencesOut
 from services import preferences_service

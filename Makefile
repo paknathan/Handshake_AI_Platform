@@ -30,14 +30,14 @@ smoke:          ## one request per service through the gateway (needs make up)
 	python3 scripts/smoke.py $(ARGS)
 
 seed:           ## seed the base data set (SEED=5); add RESET=1 to replace existing data
-	cd backend && $(abspath $(PYTHON)) seed_generator.py $(if $(RESET),--reset,)
+	cd backend && $(abspath $(PYTHON)) -m tools.seed_generator $(if $(RESET),--reset,)
 
 seed-load:      ## seed the large JMeter data set (replaces existing data)
-	cd backend && $(abspath $(PYTHON)) seed_generator.py --scale load --reset
+	cd backend && $(abspath $(PYTHON)) -m tools.seed_generator --scale load --reset
 
 migrate:        ## copy the Lab 1 MySQL data into MongoDB (needs the legacy mysql container)
 	docker compose --profile legacy up -d --wait mysql
-	cd backend && $(abspath $(PYTHON)) migrate_mysql_to_mongo.py $(if $(RESET),--reset,)
+	cd backend && $(abspath $(PYTHON)) -m tools.migrate_mysql_to_mongo $(if $(RESET),--reset,)
 
 test-backend:   ## backend pytest suite (needs MongoDB: make mongo-up)
 	cd backend && $(abspath $(PYTHON)) -m pytest -q

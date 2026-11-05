@@ -19,7 +19,7 @@ What exists so far (Phases 0 to 2):
 6. **Docker Compose** runs it all with one command (`make up`), and a **smoke test** proves each service works.
 7. **CI** (GitHub Actions) checks every change: lint, tests, image builds, and the Compose smoke test.
 
-Still to come: Kafka, Kubernetes, AWS, Redux, memory layers, JMeter, guardrail harness (see `docs/LAB2_WEEKLY_PLAN.md`).
+Still to come: Kafka, Kubernetes, AWS, Redux, memory layers, JMeter, guardrail harness (see `docs/lab2/weekly-plan.md`).
 
 ## 2. The picture
 
@@ -34,6 +34,10 @@ Still to come: Kafka, Kubernetes, AWS, Redux, memory layers, JMeter, guardrail h
                        └─────────────────────────────────────────────┘
 ```
 
+The code is layered and a test enforces it: `core` ← `models` ← `schemas`/`services` ← `routers` ← `apps` (each may only
+import what is beneath it), and the platform never imports the `assistant`, `tools` or `evals` packages
+(`backend/tests/test_architecture.py`; see `docs/ARCHITECTURE.md`).
+
 Key idea: **all six services run the same code base** (`backend/`). Each one just switches on a different set of
 routes. That is why the split was mostly regrouping files, not rewriting logic.
 
@@ -47,11 +51,13 @@ routes. That is why the split was mostly regrouping files, not rewriting logic.
 | `backend/routers/` | HTTP only: read the request, call a service, shape the response | "where is the endpoint?" |
 | `backend/services/` | The business rules and database queries (no HTTP) | "where is the logic?" |
 | `backend/models/` | Document classes (`Student`, `Job`, …) and the base class that converts values for MongoDB | "how is data stored?" |
-| `backend/db.py` | The MongoDB client, integer ids, indexes, small query helpers | "how do you talk to MongoDB?" |
+| `backend/core/` | The kernel everything else builds on: `config.py` (settings; the only file that reads the environment), `db.py` (MongoDB client, integer ids, indexes, query helpers), `exceptions.py` (domain errors) | "how do you talk to MongoDB?" |
+| `backend/assistant/` | The AI part: agent loop and safety layers, the tools the model may call, the Ollama client, the confirmation gate | "how does the assistant work?" |
+| `backend/tools/` and `backend/evals/` | Scripts run by hand: seeding, migration, indexes; and the Part B/C evidence scripts. Nothing in the running platform imports them | "how did you load the data?" |
 | `backend/services/session_service.py` | Create, look up, and delete server-side sessions | "how does login work?" |
 | `backend/services/storage.py` | Resumes and pictures in GridFS | "where do uploads go?" |
 | `backend/services/assistant_service.py` | Chat state stored in MongoDB, one message at a time per student | "how does the assistant scale?" |
-| `backend/Dockerfile.<service>` + `backend/requirements/` | One image per service with only its own packages | "how is a service built?" |
+| `backend/docker/Dockerfile.<service>` + `backend/requirements/` | One image per service with only its own packages | "how is a service built?" |
 | `frontend/nginx.conf.template` | The gateway's routing table | "how does the gateway route?" |
 | `docker-compose.yml` | The whole stack: containers, network, ports, start order | "how do you run it?" |
 | `scripts/smoke.py` | 33 checks, one real request per service | "how do you know it works?" |
@@ -68,7 +74,7 @@ routes. That is why the split was mostly regrouping files, not rewriting logic.
    *above* the general `/api/jobs` rule (which goes to job-svc); the first match wins. nginx forwards the path unchanged.
 3. **The service accepts the `/api` prefix.** `apps/factory.py` sets `root_path="/api"`, so `/api/jobs/7/apply`
    and `/jobs/7/apply` reach the same route.
-4. **Who is this?** The route depends on `get_current_student` (`backend/dependencies.py`). It reads the
+4. **Who is this?** The route depends on `get_current_student` (`backend/routers/dependencies.py`). It reads the
    `p05_session` cookie, asks `session_service.lookup` for the session in MongoDB (rejecting an expired one), checks the
    role is `student`, and loads the student. Failure gives `401`.
 5. **The route** (`routers/application_routes.py`, `apply_to_job`) only passes the upload to the service.
@@ -110,12 +116,12 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
 |---|---|
 | Add a field to a job (e.g. `remote`) | `models/job.py` (`fields`), `schemas/job.py` (the request and response shapes), where it is set: `services/company_service.py` `create_job` |
 | Add a new endpoint | the logic in the owning service file (`services/…`), the route in the router that service owns (`routers/…`), a rule in `frontend/nginx.conf.template` **only if the path prefix is new**, and the path in `tests/test_api_contract.py` `EXPECTED`. `test_services_split.py` then checks it lives in exactly one service |
-| Change the session length | `SESSION_TTL_SECONDS` in the environment (default in `config.py`) |
-| Change the resume size limit | `max_resume_bytes` in `config.py`, and `client_max_body_size` in the nginx template |
+| Change the session length | `SESSION_TTL_SECONDS` in the environment (default in `core/config.py`) |
+| Change the resume size limit | `max_resume_bytes` in `core/config.py`, and `client_max_body_size` in the nginx template |
 | Change a port | the `EXPOSE`, health check and `CMD` in that service's Dockerfile, its `ports:` in `docker-compose.yml`, and its entry in `nginx.conf.template` |
 | Add a seventh service | a file in `apps/`, a `Dockerfile.<name>` and `requirements/<name>.txt`, a block in `docker-compose.yml`, a rule in nginx, a line in `tests/test_services_split.py` |
-| Make a collection field unique | `db.ensure_indexes` |
-| Change the assistant's rules or tools | `agent.py` (loop and safety) and `assistant_tools.py` (the tools) |
+| Make a collection field unique | `core/db.py` `ensure_indexes` |
+| Change the assistant's rules or tools | `assistant/agent.py` (loop and safety) and `assistant/tools.py` (the tools) |
 
 ## 8. Things to demo, and what to say
 

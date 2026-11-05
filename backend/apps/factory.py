@@ -5,9 +5,9 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-from config import settings
-from db import ensure_indexes, get_database, get_db
-from exceptions import DomainError
+from core.config import settings
+from core.db import ensure_indexes, get_database, get_db
+from core.exceptions import DomainError
 from services import storage
 
 # The gateway forwards /api/<path> unchanged; root_path makes every service accept both
