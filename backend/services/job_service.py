@@ -8,6 +8,9 @@ from services.loaders import attach_companies
 
 
 def search_jobs(db: Database, q: str | None = None, category: JobCategory | None = None, city: str | None = None) -> list[Job]:
+    """Jobs matching an optional text, category and city, newest first. MongoDB has no joins, so a text search
+    first finds the companies whose name matches, then matches jobs by title OR by those company ids.
+    """
     query: dict = {}
     if q:
         company_ids = [raw["_id"] for raw in db.companies.find({"name": store.contains(q)}, {"_id": 1})]

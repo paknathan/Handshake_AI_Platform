@@ -26,6 +26,13 @@ def today() -> date:
 
 
 class Document:
+    """A MongoDB document that behaves like a plain object (`student.name`).
+
+    Subclasses say which collection they live in and list their `fields`. MongoDB cannot store a date without a
+    time, a time without a date, or an exact decimal, so the *_fields lists name the ones that are converted on
+    the way in (`encode`, `to_mongo`) and converted back on the way out (`from_mongo`). `transient` fields (like
+    `job.company`) exist only in memory.
+    """
     collection: str = ""
     fields: tuple[str, ...] = ()
     date_fields: tuple[str, ...] = ()      # stored as midnight-UTC datetime
@@ -59,6 +66,9 @@ class Document:
 
     @classmethod
     def encode(cls, values: dict) -> dict:
+        """Convert Python values to what MongoDB stores: dates to midnight-UTC datetimes, times to 'HH:MM:SS' text,
+        salaries to exact 2-decimal numbers, enums to their value. Works on a partial dict, so it is also used for updates.
+        """
         out = {}
         for name, value in values.items():
             if value is None:
@@ -83,6 +93,9 @@ class Document:
 
     @classmethod
     def from_mongo(cls, raw: dict):
+        """Build a document object from a raw MongoDB record: `_id` becomes `id` and stored values are converted back
+        (datetimes to dates, text to times, Decimal128 to Decimal, strings to enums).
+        """
         values = {}
         for name in cls.fields:
             value = raw.get("_id") if name == "id" else raw.get(name)

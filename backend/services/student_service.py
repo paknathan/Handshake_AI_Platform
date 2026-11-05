@@ -16,6 +16,9 @@ def update_profile(db: Database, student: Student, data: StudentProfileUpdate) -
 
 
 def set_profile_picture(db: Database, student: Student, file_obj) -> Student:
+    """Replace a student's picture. Store the new file first, then switch the profile to it, and only then delete
+    the old one, so a failure at any step never leaves the student without a picture or with a dangling reference.
+    """
     prefix = f"{student.id}_"
     new_url = storage.save_picture(db, file_obj, prefix)
     old_url = student.profile_picture

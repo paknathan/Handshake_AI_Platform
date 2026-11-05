@@ -78,11 +78,15 @@ def get(db: Database, cls, doc_id):
 
 
 def find_one(db: Database, cls, query: dict):
-    raw = db[cls.collection].find_one(query, collation=CI if _has_text(query) else None)
+    """The first document of type `cls` matching `query`, or None."""
+    raw = db[cls.collection].find_one(query, collation=CI if _matches_email(query) else None)
     return cls.from_mongo(raw) if raw else None
 
 
 def find(db: Database, cls, query: dict | None = None, sort: list | None = None, limit: int = 0) -> list:
+    """Documents of type `cls` matching `query`, optionally sorted (`[(field, 1 or -1)]`) and limited. Text sorts
+    are case-insensitive (the CI collation) so names order like they did on MySQL.
+    """
     cursor = db[cls.collection].find(query or {}, collation=CI)
     if sort:
         cursor = cursor.sort(sort)
@@ -104,8 +108,9 @@ def update(db: Database, obj, **changes):
     return obj
 
 
-def _has_text(query: dict) -> bool:
-    # Equality lookups on email must match regardless of case, as they did on MySQL.
+def _matches_email(query: dict) -> bool:
+    """True when the query looks a user up by email. Those lookups must ignore case ("Ada@x.com" is "ada@x.com"),
+    as they did on MySQL, so they use the case-insensitive collation that the unique email index is built with."""
     return "email" in query
 
 

@@ -16,6 +16,9 @@ def _create_user(db: Database, cls, **values):
 
 
 def register_student(db: Database, data: StudentSignup) -> Student:
+    """Create a student account. The password is hashed with bcrypt; a duplicate email is rejected by the unique
+    email index (case-insensitive), which also covers two signups racing each other.
+    """
     return _create_user(
         db, Student,
         name=data.name,
@@ -33,6 +36,7 @@ def register_student(db: Database, data: StudentSignup) -> Student:
 
 
 def register_company(db: Database, data: CompanySignup) -> Company:
+    """Create a company account (same rules as register_student)."""
     return _create_user(
         db, Company,
         name=data.name,

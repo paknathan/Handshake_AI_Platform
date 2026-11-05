@@ -21,6 +21,7 @@ def update_profile(db: Database, company: Company, data: CompanyProfileUpdate) -
 
 
 def set_logo(db: Database, company: Company, file_obj) -> Company:
+    """Replace a company's logo (same order as student_service.set_profile_picture: new file, switch, delete old)."""
     prefix = f"company_{company.id}_"
     new_url = storage.save_picture(db, file_obj, prefix)
     old_url = company.profile_picture
@@ -36,6 +37,7 @@ def set_logo(db: Database, company: Company, file_obj) -> Company:
 # ---------- jobs ----------
 
 def create_job(db: Database, company: Company, data: JobCreate) -> Job:
+    """Post a job as this company. The posting date defaults to today."""
     return store.insert(
         db, Job,
         company_id=company.id,
@@ -104,6 +106,7 @@ def get_resume_pdf(db: Database, company_id: int, application_id: int) -> bytes:
 # ---------- students ----------
 
 def search_students(db: Database, q: str | None = None, major: str | None = None, skill: str | None = None) -> list[Student]:
+    """The student directory as a company sees it: filter by name or college, major, or a skill (partial matches)."""
     query: dict = {}
     if q:
         query["$or"] = [{"name": store.contains(q)}, {"college_name": store.contains(q)}]
@@ -132,6 +135,9 @@ def get_student_for_company(db: Database, company_id: int, student_id: int) -> t
 # ---------- events ----------
 
 def create_event(db: Database, company: Company, data: EventCreate) -> Event:
+    """Create an event as this company. A blank eligibility is stored as "All majors", so the registration check
+    only has to look for an explicit major.
+    """
     return store.insert(
         db, Event,
         company_id=company.id,

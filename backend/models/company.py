@@ -1,3 +1,5 @@
+"""A company account and profile (collection `companies`).
+"""
 from .base import Document, now
 
 

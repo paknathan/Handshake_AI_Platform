@@ -8,6 +8,7 @@ from services.loaders import attach_companies
 
 
 def save_job(db: Database, student_id: int, job_id: int) -> Job:
+    """Save a job for a student. Used only by the assistant's save tool, after the student has confirmed."""
     job = store.get(db, Job, job_id)
     if job is None:
         raise NotFoundError(f"No job found with ID {job_id}.")

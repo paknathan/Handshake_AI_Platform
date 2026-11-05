@@ -1,3 +1,5 @@
+"""An event a company hosts (collection `events`). `eligibility` is a major, or "All majors".
+"""
 from .base import Document, now
 
 

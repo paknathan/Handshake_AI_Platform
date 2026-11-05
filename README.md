@@ -3,6 +3,7 @@
 Distributed Systems for Data Engineering. **Lab 1:** Handshake-style recruiting platform (React + FastAPI)
 plus a hand-built AI assistant agent loop. **Lab 2 (in progress):** scale it as a distributed system.
 The Lab 2 plan is in [docs/LAB2_PLAN.md](docs/LAB2_PLAN.md) and [docs/LAB2_WEEKLY_PLAN.md](docs/LAB2_WEEKLY_PLAN.md).
+**To understand the code** (and to prepare for the viva), read [docs/LAB2_EXPLAINED.md](docs/LAB2_EXPLAINED.md): a request traced end to end, why each design choice was made, and where to edit for likely change requests.
 
 ## Pair parameters
 

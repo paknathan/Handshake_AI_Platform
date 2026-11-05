@@ -11,6 +11,11 @@ from services.loaders import attach_jobs
 
 
 def apply_to_job(db: Database, student: Student, job_id: int, content_type: str | None, file_obj) -> Application:
+    """Apply to a job. The order is deliberate: look the job up, then run the cheap checks (deadline, already
+    applied, PDF type) BEFORE storing the resume, so a refused application never leaves a file behind. The unique
+    (student, job) index is the last line of defence if the same student double-clicks: the loser gets the same
+    "already applied" error and its stored file is removed.
+    """
     job = job_service.get_job(db, job_id)
 
     if job.deadline and job.deadline < date.today():

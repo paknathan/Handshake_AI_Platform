@@ -1,3 +1,7 @@
+"""The tools the language model may call. The agent loop (agent.py) validates every call against the schema
+below, injects `student_id` itself (the model can never choose whose data to read) and gates `save_job_or_event`
+behind the student's confirmation. Every tool returns a plain string and never raises.
+"""
 # assistant_tools.py
 from datetime import date
 from decimal import Decimal
@@ -165,6 +169,11 @@ def get_student_preferences(student_id):
 
 def search_jobs(student_id, title=None, company=None, category=None, city=None,
                 min_salary=None, skills=None, deadline_before=None, remote=None):
+    """Find open jobs. Builds a list of MongoDB conditions from whichever filters the model supplied (all optional)
+    and ANDs them: jobs whose deadline has passed are always left out (jobs with no deadline stay in); then
+    title, company, category, city, minimum salary, skills (matched in title or description) and a latest
+    deadline. Returns at most 10, soonest deadline first.
+    """
     try:
         db = get_database()
         today = date.today()

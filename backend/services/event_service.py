@@ -26,6 +26,10 @@ def get_event(db: Database, event_id: int) -> Event:
 
 
 def register_for_event(db: Database, student: Student, event_id: int) -> Registration:
+    """Register a student for an event. Checks eligibility (an event is open to everyone or to one major), then
+    whether they are already registered; the unique (student, event) index backs that check up when two requests
+    arrive together.
+    """
     event = get_event(db, event_id)
 
     # An event is open to everyone ("All majors" or blank) or to one specific major.

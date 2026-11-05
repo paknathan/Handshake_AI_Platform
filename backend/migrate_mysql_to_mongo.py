@@ -97,6 +97,10 @@ def import_uploads(mongo, uploads: Path) -> dict:
 
 
 def migrate(reset: bool, uploads: Path) -> None:
+    """Copy every table from the Lab 1 MySQL into MongoDB, then the uploaded files into GridFS. Duplicates that
+    MongoDB's unique indexes would refuse are skipped and listed. At the end it checks that rows copied plus rows
+    skipped equals the MySQL row count for every table, so nothing can silently go missing.
+    """
     mongo = get_database()
     # Everything the app stores: the id counters restart, so leftovers (sessions, chat history, files) would
     # collide with, or point at, the copied records.

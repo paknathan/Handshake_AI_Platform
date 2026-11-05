@@ -207,6 +207,9 @@ COLLECTIONS = [
 
 
 def run(scale: str = "base", reset: bool = False):
+    """Create the seed data in MongoDB: (optionally drop everything first), generate every collection in memory,
+    then insert it and move each id counter past the ids used. Nothing is inserted until all of it has been generated.
+    """
     counts = SCALES[scale]
     db = get_database()
     if reset:

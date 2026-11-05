@@ -22,6 +22,10 @@ async def lifespan(app: FastAPI):
 
 
 def create_app(name: str, routers: list[APIRouter], *, title: str | None = None, pictures: bool = False) -> FastAPI:
+    """Build one FastAPI app: the same CORS settings, error handler, /health and database start-up for every
+    service; only `routers` (and whether it serves pictures) differ. `name` is what /health reports, so you can
+    see which service answered.
+    """
     app = FastAPI(title=title or f"Handshake — Pair 05 — {name}", lifespan=lifespan, root_path=API_PREFIX)
 
     app.add_middleware(

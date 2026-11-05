@@ -1,3 +1,5 @@
+"""A student account and profile (collection `students`). The password is stored only as a bcrypt hash.
+"""
 from .base import Document, now
 
 

@@ -27,6 +27,7 @@ def _default_mongo_uri() -> str:
 
 @dataclass(frozen=True)
 class Settings:
+    """Every setting the app needs, read once at start-up. Frozen, so nothing changes it while running."""
     mongo_uri: str
     mongo_db_name: str
     session_ttl_seconds: int
@@ -38,6 +39,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        """Read the settings from the environment (a .env file fills in anything not already set)."""
         origins = os.getenv("CORS_ORIGINS", "http://localhost:9051")
         return cls(
             # 127.0.0.1, not "localhost": on macOS "localhost" can resolve to IPv6 first and hang.

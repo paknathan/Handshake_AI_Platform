@@ -1,3 +1,6 @@
+"""A student's registration for an event (collection `registrations`). One per (student, event), enforced by a
+unique index.
+"""
 from .base import Document, now
 
 

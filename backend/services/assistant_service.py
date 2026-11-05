@@ -60,6 +60,10 @@ def _pending_action(pending: dict | None) -> dict | None:
 
 
 def chat(db: Database, student_id: int, message: str) -> dict:
+    """Answer one chat message. Take the student's stored conversation (and refuse if a confirmation is still
+    waiting), run the assistant loop, then store the new messages and any pending confirmation. The lease is
+    released whatever happens, so a failed request can never leave the conversation locked.
+    """
     row = _acquire(db, student_id)
     saved = False
     try:
@@ -81,6 +85,9 @@ def chat(db: Database, student_id: int, message: str) -> dict:
 
 
 def confirm(db: Database, student_id: int, approved: bool) -> dict:
+    """The student's Approve / Decline answer to a paused action: rebuild the paused turn from what was stored,
+    let the assistant continue, and store the result (which may pause again if there is another gated action).
+    """
     row = _acquire(db, student_id)
     saved = False
     try:

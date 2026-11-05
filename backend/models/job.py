@@ -1,3 +1,6 @@
+"""A job posting (collection `jobs`) and the four job categories. `company` is filled in by the service when
+needed; it is never stored.
+"""
 import enum
 
 from .base import Document, now, today

@@ -1,3 +1,5 @@
+"""A student's saved job and event preferences (collection `student_preferences`).
+"""
 from .base import Document, now
 
 
