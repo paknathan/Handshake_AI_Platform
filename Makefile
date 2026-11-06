@@ -1,7 +1,7 @@
 # Handshake Lab 2 (Pair 05). CI runs the same targets, so local and CI behave alike.
-# Uses backend/venv if it exists, otherwise whatever `python3` is on the PATH.
+# Uses backend/venv if it exists (as an absolute path, because some targets cd first), otherwise `python3` from the PATH.
 
-PYTHON ?= $(shell [ -x backend/venv/bin/python ] && echo backend/venv/bin/python || echo python3)
+PYTHON ?= $(shell [ -x backend/venv/bin/python ] && echo $(CURDIR)/backend/venv/bin/python || echo python3)
 
 .PHONY: help up down build logs ps smoke failures dlq k8s-render k8s-secret aws-cluster-up aws-ecr aws-deploy aws-seed aws-evidence aws-failures aws-pause aws-resume aws-cluster-down mongo-up seed seed-load migrate test test-backend test-frontend lint hygiene check
 
@@ -36,17 +36,17 @@ dlq:            ## show what is on the dead-letter topic (messages that failed f
 	docker exec p05-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic p05.dlq --from-beginning --timeout-ms 8000 --property print.headers=true
 
 seed:           ## seed the base data set (SEED=5); add RESET=1 to replace existing data
-	cd backend && $(abspath $(PYTHON)) -m tools.seed_generator $(if $(RESET),--reset,)
+	cd backend && $(PYTHON) -m tools.seed_generator $(if $(RESET),--reset,)
 
 seed-load:      ## seed the large JMeter data set (replaces existing data)
-	cd backend && $(abspath $(PYTHON)) -m tools.seed_generator --scale load --reset
+	cd backend && $(PYTHON) -m tools.seed_generator --scale load --reset
 
 migrate:        ## copy the Lab 1 MySQL data into MongoDB (needs the legacy mysql container)
 	docker compose --profile legacy up -d --wait mysql
-	cd backend && $(abspath $(PYTHON)) -m tools.migrate_mysql_to_mongo $(if $(RESET),--reset,)
+	cd backend && $(PYTHON) -m tools.migrate_mysql_to_mongo $(if $(RESET),--reset,)
 
 test-backend:   ## backend pytest suite (needs MongoDB: make mongo-up)
-	cd backend && $(abspath $(PYTHON)) -m pytest -q
+	cd backend && $(PYTHON) -m pytest -q
 
 test-frontend:  ## frontend architecture checks
 	cd frontend && npm test

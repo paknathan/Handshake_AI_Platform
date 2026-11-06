@@ -90,6 +90,9 @@ jobs:
         working-directory: frontend
 
   hygiene:
+    permissions:
+      contents: read
+      pull-requests: read   # gitleaks lists the PR's commits
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
