@@ -1,0 +1,77 @@
+# assistant-svc: a Deployment (2 copies that share the load) and the Service that gives them one stable name.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p05-assistant-svc
+  labels:
+    app: p05-assistant-svc
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: p05-assistant-svc
+  template:
+    metadata:
+      labels:
+        app: p05-assistant-svc
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: assistant
+        image: p05-assistant                 # the overlay sets the registry and tag
+        ports:
+        - containerPort: 9059
+        envFrom:
+        - configMapRef:
+            name: p05-config
+        env:
+        - name: MONGO_PASSWORD            # the one secret: created with kubectl, never written in a file (see k8s/README.md)
+          valueFrom:
+            secretKeyRef:
+              name: p05-secrets
+              key: MONGO_PASSWORD
+        readinessProbe:                   # a copy only gets traffic once /health answers
+          httpGet:
+            path: /health
+            port: 9059
+          periodSeconds: 5
+          timeoutSeconds: 3
+        livenessProbe:                    # and is restarted if /health stops answering
+          httpGet:
+            path: /health
+            port: 9059
+          initialDelaySeconds: 20
+          periodSeconds: 10
+          timeoutSeconds: 3
+        lifecycle:
+          preStop:                        # keep serving for a few seconds after Kubernetes starts removing this pod from the
+            exec:                         # Service, so a request that was already on its way is not dropped
+              command: ["sleep", "5"]
+        resources:
+          requests:
+            cpu: 100m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p05-assistant-svc
+  labels:
+    app: p05-assistant-svc
+spec:
+  selector:
+    app: p05-assistant-svc
+  ports:
+  - port: 9059
+    targetPort: 9059

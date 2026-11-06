@@ -1,0 +1,5 @@
+# Everything for this lab lives in one namespace whose name starts with the pair prefix.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: p05-handshake

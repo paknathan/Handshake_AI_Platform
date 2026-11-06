@@ -1,0 +1,3 @@
+# Only for tools/migrate_mysql_to_mongo.py (reads the Lab 1 MySQL database).
+-r all.txt
+pymysql==1.1.1

@@ -1,0 +1,62 @@
+# The website and the API gateway (nginx): the one thing users talk to. It forwards /api/<path> to the service that owns it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p05-frontend
+  labels:
+    app: p05-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: p05-frontend
+  template:
+    metadata:
+      labels:
+        app: p05-frontend
+    spec:
+      containers:
+      - name: frontend
+        image: p05-frontend
+        ports:
+        - containerPort: 80
+        env:
+        - name: NGINX_RESOLVER             # the cluster's DNS service: nginx looks service names up again on every request
+          value: kube-dns.kube-system.svc.cluster.local
+        - name: P05_DNS_SUFFIX             # nginx's own resolver needs full names
+          value: .p05-handshake.svc.cluster.local
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        lifecycle:
+          preStop:                        # keep serving for a few seconds after Kubernetes starts removing this pod from the
+            exec:                         # Service, so a request that was already on its way is not dropped
+              command: ["sleep", "5"]
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 300m
+            memory: 192Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p05-frontend
+  labels:
+    app: p05-frontend
+spec:
+  selector:
+    app: p05-frontend
+  ports:
+  - port: 80
+    targetPort: 80

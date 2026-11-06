@@ -1,31 +1,21 @@
-from sqlalchemy import Column, Integer, Boolean, Numeric, JSON, DateTime, ForeignKey
-from sqlalchemy.sql import func
-from db import Base
+"""A student's saved job and event preferences (collection `student_preferences`).
+"""
+from .base import Document, now
 
 
-class StudentPreferences(Base):
-    """A student's saved job and event preferences (at most one row each).
+class StudentPreferences(Document):
+    """A student's saved job and event preferences (at most one document each).
 
-    Lists are stored as JSON arrays so values may safely contain commas
-    (e.g. a city like "Washington, D.C."). The row is deleted automatically if
-    the student is deleted (ON DELETE CASCADE).
+    Lists are stored as arrays so values may safely contain commas (e.g. a city like
+    "Washington, D.C."). Uniqueness per student is enforced by a unique index on student_id.
     """
-    __tablename__ = "student_preferences"
-
-    id = Column(Integer, primary_key=True)
-    student_id = Column(
-        Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False, unique=True
+    collection = "student_preferences"
+    fields = (
+        "id", "student_id", "job_categories", "job_cities", "job_keywords", "min_salary", "remote_ok",
+        "event_cities", "event_keywords", "updated_at",
     )
-
-    # Job preferences
-    job_categories = Column(JSON, nullable=False, default=list)   # JobCategory values
-    job_cities = Column(JSON, nullable=False, default=list)
-    job_keywords = Column(JSON, nullable=False, default=list)     # target roles / titles
-    min_salary = Column(Numeric(10, 2))
-    remote_ok = Column(Boolean)                                   # NULL = no preference
-
-    # Event preferences
-    event_cities = Column(JSON, nullable=False, default=list)
-    event_keywords = Column(JSON, nullable=False, default=list)
-
-    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    decimal_fields = ("min_salary",)
+    defaults = {
+        "job_categories": list, "job_cities": list, "job_keywords": list,
+        "event_cities": list, "event_keywords": list, "updated_at": now,
+    }

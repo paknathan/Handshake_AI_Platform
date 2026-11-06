@@ -1,5 +1,5 @@
 import pytest
-from helpers import PDF, apply_to, company_client, future, past, post_job, student_client, uid
+from helpers import apply_to, company_client, future, past, post_job, student_client, uid
 
 
 @pytest.fixture
@@ -56,14 +56,14 @@ def test_job_details_include_company_info(world):
 def test_apply_creates_a_pending_application_with_a_stored_resume(world):
     job = world["jobs"]["new_ft"]
     r = apply_to(world["st"], job["id"])
-    assert r.status_code == 201
+    assert r.status_code == 202      # accepted: the application worker stores it
     a = r.json()
     assert a["status"] == "Pending" and a["job_title"] == job["title"] and a["resume_path"].startswith("uploads/resumes/")
 
 
 def test_cannot_apply_twice(world):
     job = world["jobs"]["new_ft"]
-    assert apply_to(world["st"], job["id"]).status_code == 201
+    assert apply_to(world["st"], job["id"]).status_code == 202
     r = apply_to(world["st"], job["id"])
     assert r.status_code == 400 and r.json()["detail"] == "You already applied to this job"
 
@@ -112,9 +112,9 @@ def test_job_search_text_is_literal_not_a_wildcard(world, make_client):
     m = world["m"]
     post_job(world["co"], title=f"Bonus{m} 100% Remote", location="Santa Clara")
     st = world["st"]
-    assert [j["title"] for j in st.get("/jobs", params={"q": f"100% Remote"}).json()] == [f"Bonus{m} 100% Remote"]
+    assert [j["title"] for j in st.get("/jobs", params={"q": "100% Remote"}).json()] == [f"Bonus{m} 100% Remote"]
     assert st.get("/jobs", params={"q": f"Bonus{m} 1_0"}).json() == []      # '_' is not "any one character"
-    assert st.get("/jobs", params={"q": "%", "city": f"Santa Clara"}).json() != st.get("/jobs", params={"city": "Santa Clara"}).json()
+    assert st.get("/jobs", params={"q": "%", "city": "Santa Clara"}).json() != st.get("/jobs", params={"city": "Santa Clara"}).json()
 
 
 def test_resume_bytes_must_really_be_a_pdf(world):

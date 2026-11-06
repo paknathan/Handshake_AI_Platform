@@ -1,0 +1,21 @@
+# The whole system, described once. Overlays (../overlays/local, ../overlays/aws) change only what differs.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: p05-handshake
+resources:
+  - namespace.yaml
+  - config.yaml
+  - mongo.yaml
+  - kafka.yaml
+  - ollama.yaml
+  - frontend.yaml
+  - services/student.yaml
+  - services/company.yaml
+  - services/job.yaml
+  - services/application.yaml
+  - services/event.yaml
+  - services/assistant.yaml
+  - workers.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: p05-handshake

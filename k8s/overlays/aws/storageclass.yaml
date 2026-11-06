@@ -1,0 +1,11 @@
+# EBS disks for the cluster. EKS needs the aws-ebs-csi-driver add-on for these (infra/eksctl-cluster.yaml installs it).
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: p05-gp3
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+volumeBindingMode: WaitForFirstConsumer      # create the disk in the zone where the pod is placed
+reclaimPolicy: Delete
+allowVolumeExpansion: true

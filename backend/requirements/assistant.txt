@@ -1,0 +1,4 @@
+-r common.txt
+requests==2.32.3  # talks to Ollama
+httpx==0.28.1  # calls the job, event and student services
+-r kafka.txt  # a registration made through the assistant publishes an event

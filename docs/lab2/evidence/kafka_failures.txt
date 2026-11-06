@@ -1,0 +1,94 @@
+
+==============================================================================
+Kafka failure cases  |  2026-11-05 00:49:38  |  database p05_stack  |  topic p05.application.created
+==============================================================================
+Stack: docker-compose-airflow-apiserver-1, docker-compose-airflow-dag-processor-1, docker-compose-airflow-scheduler-1, docker-compose-airflow-triggerer-1, docker-compose-airflow-worker-1, docker-compose-postgres-1, docker-compose-redis-1, p05-application-svc, p05-application-worker, p05-assistant-svc, p05-company-svc, p05-event-svc, p05-event-worker, p05-frontend, p05-job-index-worker, p05-job-svc, p05-kafka, p05-notification-worker, p05-student-svc, p05_mongo
+Created a company, a job (id 3) and a student (id 4) through the API.
+
+==============================================================================
+FAILURE CASE 1: the same event published twice with the same key (an idempotent consumer)
+==============================================================================
+A producer retry (or a network hiccup) can deliver one event twice. We publish the SAME event, with the same
+event_id and the same key, two times. The application worker must store ONE application, not two.
+
+  event_id = demo-duplicate-73859b   application_id = 910570843   key = 910570843
+  published copy 1
+  published copy 2
+
+  applications with id 910570843 in MongoDB : 1
+  processed_events recorded for the event  : 1
+  consumer group lag                       : 0  (0 = both copies were read and committed)
+    worker log | INFO    application 910570843 stored (student 4, job 3)
+    worker log | INFO    [p05-application-worker] p05.application.created[1]@1 event=demo-duplicate-73859b handled, offset committed
+    worker log | INFO    [p05-application-worker] duplicate event demo-duplicate-73859b skipped (already processed)
+    worker log | INFO    [p05-application-worker] p05.application.created[1]@2 event=demo-duplicate-73859b handled, offset committed
+
+>>> Case 1 (duplicate event): PASSED  two copies were delivered, the database holds 1 application and 1 processed-event record
+
+==============================================================================
+FAILURE CASE 2: the worker is killed after it wrote but before it committed the offset
+==============================================================================
+The offset is the worker's bookmark in Kafka. We commit it only AFTER the database write. To show what that buys,
+we start the worker with a 25 s pause between the write and the commit (WORKER_DEMO_PAUSE_SECONDS), send a real
+application through the API, and kill the worker inside that window.
+
+  $ WORKER_DEMO_PAUSE_SECONDS=25 docker compose up -d --force-recreate p05-application-worker
+
+  POST /api/jobs/3/apply -> HTTP 202, application id 3  (accepted and queued on Kafka)
+  the worker wrote application 3 to MongoDB, and is now pausing before it commits (event 4552bb52-2201-4eb1-b447-e53cd2b34602)
+  unread messages for the group right now: 1  (>= 1: Kafka has not been told this message is done)
+    worker log | INFO    application 3 stored (student 5, job 3)
+    worker log | WARNING [p05-application-worker] DEMO: event 4552bb52-2201-4eb1-b447-e53cd2b34602 is written; pausing 25 s BEFORE committing offset p05.application.created[1]@3
+
+  $ docker kill p05-application-worker        <- killed between the write and the commit
+  unread messages after the kill: 1   application 3 in MongoDB: 1  (the write survived the kill; the bookmark did not move)
+
+  $ WORKER_DEMO_PAUSE_SECONDS=0 docker compose up -d --force-recreate p05-application-worker     (restart, no pause)
+  (Kafka notices the dead worker after its 10 s session timeout, then hands the partition to the new one.)
+
+  the event came BACK after 2 s and was handled again; unread messages now: 0; application 3 in MongoDB: 1
+    worker log | INFO    p05-application-worker started: consuming p05.application.created, p05.application.updated
+    worker log | INFO    [p05-application-worker] duplicate event 4552bb52-2201-4eb1-b447-e53cd2b34602 skipped (already processed)
+    worker log | INFO    [p05-application-worker] p05.application.created[1]@3 event=4552bb52-2201-4eb1-b447-e53cd2b34602 handled, offset committed
+
+>>> Case 2 (worker killed before commit): PASSED  the event was NOT lost (redelivered after the restart) and NOT duplicated (1 application). Redelivery is normal: Kafka is 'at least once', and the idempotent handler makes the repeat harmless.
+
+==============================================================================
+FAILURE CASE 3: a poison message (bounded retries, then the dead-letter topic)
+==============================================================================
+A poison message is one no amount of retrying can fix. It must not block the messages behind it. We publish, with
+one key so they share a partition and stay in order: (a) an event with no application_id, (b) bytes that are not
+JSON at all, then (c) a perfectly good application. The worker retries (a) 3 times, dead-letters (a) and (b), and
+must still store (c).
+
+  (a different job, id 4, so the good application below is not a repeat of case 1's student+job pair)
+
+  (a) published a valid-looking event that always fails            event_id demo-poison-73859b
+  (b) published bytes that are not an event                         'this is not json 73859b'
+  (c) published a good application behind them                      application_id 920570844
+
+  the good application 920570844 behind the poison messages was stored: True
+  worker log (retries, then dead-lettering):
+    worker log | WARNING [p05-application-worker] p05.application.created[0]@3 event=demo-poison-73859b attempt 1/3 failed: 'application_id'
+    worker log | WARNING [p05-application-worker] p05.application.created[0]@3 event=demo-poison-73859b attempt 2/3 failed: 'application_id'
+    worker log | WARNING [p05-application-worker] p05.application.created[0]@3 event=demo-poison-73859b attempt 3/3 failed: 'application_id'
+    worker log | ERROR   [p05-application-worker] p05.application.created@3 moved to p05.dlq after 3 attempt(s): 'application_id'
+    worker log | ERROR   [p05-application-worker] p05.application.created[0]@4 is not a valid event, no retry: not a valid event: Expecting value: line 1 column 1 (char 0)
+    worker log | ERROR   [p05-application-worker] p05.application.created@4 moved to p05.dlq after 0 attempt(s): not a valid event: Expecting value: line 1 column 1 (char 0)
+
+  $ kafka-console-consumer --topic p05.dlq --from-beginning --property print.headers=true
+    DLQ | x-original-topic:p05.application.created,x-consumer-group:p05-application-worker,x-error:KeyError: 'application_id',x-attempts:3
+          message: {"event_id":"demo-poison-73859b","type":"p05.application.created","occurred_at":"2026-11-05T08:50:03.571Z","tr
+    DLQ | x-original-topic:p05.application.created,x-consumer-group:p05-application-worker,x-error:MalformedEvent: not a valid event: Expecting value: line 1 column 1 (char 0),x-attempts:0
+          message: this is not json 73859b
+
+>>> Case 3 (poison message): PASSED  the failing event was retried 3 times and parked on p05.dlq, the non-JSON bytes were parked at once (retrying cannot help), and the good application behind them was still stored: the pipeline kept going.
+
+==============================================================================
+SUMMARY
+==============================================================================
+  PASSED  Case 1 (duplicate event)
+  PASSED  Case 2 (worker killed before commit)
+  PASSED  Case 3 (poison message)
+
+Transcript saved to docs/lab2/evidence/kafka_failures.txt

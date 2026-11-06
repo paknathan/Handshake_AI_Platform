@@ -97,7 +97,7 @@ def test_events_are_listed_by_date_with_registration_counts(make_client):
     s1, _ = student_client(make_client)
     s2, _ = student_client(make_client)
     for s in (s1, s2):
-        assert s.post(f"/events/{sooner['id']}/register").status_code == 201
+        assert s.post(f"/events/{sooner['id']}/register").status_code == 202
     rows = co.get("/companies/me/events").json()
     assert [r["id"] for r in rows] == [sooner["id"], later["id"]]
     assert [r["registration_count"] for r in rows] == [2, 0]

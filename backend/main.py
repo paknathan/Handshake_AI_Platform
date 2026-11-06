@@ -1,65 +1,39 @@
 """
-FastAPI entry point for the Handshake Lab 1 backend (Pair 05).
+FastAPI entry point that serves EVERY service in one process (Handshake Lab 2, Pair 05).
+
+Tests and quick local development use this (the workers' handlers run in-process, see messaging/bus.py). In Docker and Kubernetes each service runs on its
+own from apps/ (apps.student, apps.company, apps.job, apps.application, apps.event,
+apps.assistant); the app factory and the rules are shared (see apps/__init__.py).
 
 Layout (each layer only talks to the one below it):
 
     routers/    HTTP only: parse the request, call a service, shape the response
     services/   business rules and database queries (no FastAPI imports)
-    models/     SQLAlchemy tables           schemas/   Pydantic request/response models
-    config.py   settings from the environment   db.py   engine / session / Base
-    exceptions.py   domain errors the services raise; turned into HTTP responses below
+    models/     MongoDB document types     schemas/   Pydantic request/response models
+    config.py   settings from the environment   db.py   MongoDB client, ids, indexes
+    exceptions.py   domain errors the services raise; turned into HTTP responses by apps/factory.py
 """
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
-from starlette.middleware.sessions import SessionMiddleware
-
-from config import settings
-from exceptions import DomainError
+from apps.factory import create_app
+from messaging.bus import get_bus
 from routers import (
-    assistant_routes, auth_routes, company_routes, event_routes, job_routes, preferences_routes, student_routes,
+    application_routes, assistant_routes, auth_routes, company_applicant_routes, company_event_routes,
+    company_job_routes, company_routes, event_routes, job_routes, notification_routes, preferences_routes,
+    student_registration_routes, student_routes,
+)
+from workers.registry import register_inline
+
+app = create_app(
+    "monolith",
+    [
+        auth_routes.router, student_routes.router, preferences_routes.router, student_registration_routes.router,
+        notification_routes.router, job_routes.router, application_routes.router, event_routes.router,
+        company_routes.router, company_job_routes.router, company_applicant_routes.router, company_event_routes.router,
+        assistant_routes.router,
+    ],
+    title="Handshake Lab 2 — Pair 05 (all services)",
+    pictures=True,
 )
 
-
-def create_app() -> FastAPI:
-    app = FastAPI(title="Handshake Lab 1 — Pair 05")
-
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=list(settings.cors_origins),  # the frontend dev server
-        allow_credentials=True,  # required so the session cookie is sent/received
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-    app.add_middleware(
-        SessionMiddleware,
-        secret_key=settings.session_secret_key,
-        same_site="lax",
-        https_only=False,  # set True once served over HTTPS
-    )
-
-    @app.exception_handler(DomainError)
-    async def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
-        # One place that turns a service-layer error into an HTTP response,
-        # in the same {"detail": ...} shape FastAPI uses for its own errors.
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
-
-    for module in (
-        auth_routes, student_routes, preferences_routes, job_routes, event_routes, company_routes, assistant_routes,
-    ):
-        app.include_router(module.router)
-
-    # Serve ONLY the profile_pictures folder. Never mount the parent uploads/
-    # folder: that would make every uploaded resume downloadable by URL.
-    settings.picture_dir.mkdir(parents=True, exist_ok=True)
-    app.mount("/uploads/profile_pictures", StaticFiles(directory=settings.picture_dir), name="profile_pictures")
-
-    @app.get("/health", tags=["health"])
-    def health_check():
-        return {"status": "ok", "pair": "05"}
-
-    return app
-
-
-app = create_app()
+# No Kafka configured (tests, `uvicorn main:app`): run the workers' handlers in this process, right when an event is
+# published. With KAFKA_BOOTSTRAP_SERVERS set this does nothing, because the worker containers do the job instead.
+register_inline(get_bus())

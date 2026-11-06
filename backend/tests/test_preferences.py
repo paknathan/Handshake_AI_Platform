@@ -28,12 +28,11 @@ def test_save_cleans_input_and_get_returns_the_same(make_client):
 
 
 def test_put_replaces_everything_and_keeps_one_row(make_client, db_session):
-    from models import StudentPreferences
     c, s = student_client(make_client)
     c.put(URL, json={"job_categories": ["internship"], "min_salary": 1, "remote_ok": True, "event_cities": ["X"]})
     d = c.put(URL, json={"job_cities": ["Palo Alto"]}).json()
     assert d["job_categories"] == [] and d["min_salary"] is None and d["remote_ok"] is None and d["event_cities"] == []
-    assert db_session.query(StudentPreferences).filter_by(student_id=s["id"]).count() == 1
+    assert db_session.student_preferences.count_documents({"student_id": s["id"]}) == 1
 
 
 def test_empty_save_counts_as_nothing_saved_but_zero_and_false_do_count(make_client):
@@ -82,13 +81,14 @@ def test_delete_clears_and_is_idempotent(make_client):
     assert c.get(URL).json() == EMPTY and c.delete(URL).status_code == 204
 
 
-def test_deleting_a_student_removes_their_preferences(make_client, db_session):
-    from models import Student, StudentPreferences
+def test_preferences_are_unique_per_student_even_when_saves_race(make_client, db_session):
+    """The unique index on student_id (Lab 2's replacement for the MySQL UNIQUE constraint) backs the
+    one-document-per-student rule even if two first saves arrive together."""
+    import pymongo
     c, s = student_client(make_client)
     c.put(URL, json={"job_cities": ["X"]})
-    db_session.query(Student).filter_by(id=s["id"]).delete()
-    db_session.commit()
-    assert db_session.query(StudentPreferences).filter_by(student_id=s["id"]).count() == 0
+    with pytest.raises(pymongo.errors.DuplicateKeyError):
+        db_session.student_preferences.insert_one({"_id": 10**9, "student_id": s["id"]})
 
 
 def test_companies_cannot_use_student_preferences(make_client):

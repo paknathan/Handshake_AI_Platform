@@ -1,0 +1,66 @@
+# For EKS. Images come from ECR: ECR_REGISTRY and IMAGE_TAG below are placeholders that infra/deploy.sh fills in
+# at deploy time (your account id, your region, the version you pushed), so no account details are committed.
+#   - the website's Service becomes an internet-facing AWS load balancer: the only public address
+#   - disks (MongoDB, Kafka, Ollama) use AWS EBS volumes through the p05-gp3 StorageClass
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - storageclass.yaml
+images:
+  - name: p05-student
+    newName: ECR_REGISTRY/p05-student
+    newTag: IMAGE_TAG
+  - name: p05-company
+    newName: ECR_REGISTRY/p05-company
+    newTag: IMAGE_TAG
+  - name: p05-job
+    newName: ECR_REGISTRY/p05-job
+    newTag: IMAGE_TAG
+  - name: p05-application
+    newName: ECR_REGISTRY/p05-application
+    newTag: IMAGE_TAG
+  - name: p05-event
+    newName: ECR_REGISTRY/p05-event
+    newTag: IMAGE_TAG
+  - name: p05-assistant
+    newName: ECR_REGISTRY/p05-assistant
+    newTag: IMAGE_TAG
+  - name: p05-worker
+    newName: ECR_REGISTRY/p05-worker
+    newTag: IMAGE_TAG
+  - name: p05-frontend
+    newName: ECR_REGISTRY/p05-frontend
+    newTag: IMAGE_TAG
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: p05-frontend
+        annotations:
+          service.beta.kubernetes.io/aws-load-balancer-type: nlb      # no 60 s idle cut-off: the assistant can be slow
+          service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+      spec:
+        type: LoadBalancer
+  - target:
+      kind: StatefulSet
+      name: p05-mongo
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: p05-gp3
+  - target:
+      kind: StatefulSet
+      name: p05-kafka
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: p05-gp3
+  - target:
+      kind: PersistentVolumeClaim
+      name: p05-ollama-models
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: p05-gp3

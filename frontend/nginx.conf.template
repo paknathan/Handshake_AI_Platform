@@ -1,0 +1,61 @@
+# p05-frontend: serves the built React app and is the API gateway.
+#
+# The browser only talks to this server. Paths under /api are forwarded UNCHANGED to the one
+# service that owns them (every service accepts the /api prefix), by service name, so the same
+# file works in Docker Compose and in Kubernetes (the Services have the same names). The official
+# nginx image fills in ${NGINX_RESOLVER} and ${P05_DNS_SUFFIX} from the environment when the container starts.
+
+# Service names are looked up again at request time (resolver below), not once at startup: a recreated
+# container gets a new IP and nginx must follow it. NGINX_RESOLVER is the DNS server to ask:
+# Docker's built-in one (127.0.0.11) in Compose, the cluster DNS service in Kubernetes.
+# P05_DNS_SUFFIX is added to every service name: empty in Docker Compose (Docker's DNS resolves short names), and
+# ".p05-handshake.svc.cluster.local" in Kubernetes (nginx's own resolver does not use the cluster's short-name search list).
+resolver ${NGINX_RESOLVER} valid=5s ipv6=off;
+
+# Which service owns a path. First match wins, so the specific rules come before the general ones.
+map $uri $p05_backend {
+    default                                          "";
+    ~^/api/students/me/applications(/|$)            http://p05-application-svc${P05_DNS_SUFFIX}:9057;
+    ~^/api/students/me/registrations(/|$)           http://p05-event-svc${P05_DNS_SUFFIX}:9058;
+    ~^/api/students(/|$)                            http://p05-student-svc${P05_DNS_SUFFIX}:9054;
+    ~^/api/auth(/|$)                                http://p05-student-svc${P05_DNS_SUFFIX}:9054;
+    ~^/api/uploads/profile_pictures/                http://p05-student-svc${P05_DNS_SUFFIX}:9054;
+    ~^/api/jobs/[0-9]+/apply$                       http://p05-application-svc${P05_DNS_SUFFIX}:9057;
+    ~^/api/jobs(/|$)                                http://p05-job-svc${P05_DNS_SUFFIX}:9056;
+    ~^/api/events(/|$)                              http://p05-event-svc${P05_DNS_SUFFIX}:9058;
+    ~^/api/assistant(/|$)                           http://p05-assistant-svc${P05_DNS_SUFFIX}:9059;
+    ~^/api/companies/me/jobs/[0-9]+/applications$   http://p05-application-svc${P05_DNS_SUFFIX}:9057;
+    ~^/api/companies/me/applications/               http://p05-application-svc${P05_DNS_SUFFIX}:9057;
+    ~^/api/companies/me/jobs(/|$)                   http://p05-job-svc${P05_DNS_SUFFIX}:9056;
+    ~^/api/companies/me/events(/|$)                 http://p05-event-svc${P05_DNS_SUFFIX}:9058;
+    ~^/api/companies/me(/|$)                        http://p05-company-svc${P05_DNS_SUFFIX}:9055;
+}
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    client_max_body_size 12m;          # resumes may be up to 10 MB
+
+    location = /health {
+        default_type application/json;
+        return 200 '{"status":"ok","pair":"05","service":"gateway"}';
+    }
+
+    location /api/ {
+        if ($p05_backend = "") { return 404 '{"detail":"Not Found"}'; }
+        default_type application/json;
+        proxy_pass $p05_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 180s;       # the assistant waits on a local language model
+    }
+
+    # The single-page app: unknown paths fall back to index.html (client-side routing).
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

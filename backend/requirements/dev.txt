@@ -1,0 +1,6 @@
+# Development: the platform plus the test runner, HTTP test client, linter and YAML reader (for the Kubernetes tests).
+-r all.txt
+pytest==9.1.1
+httpx==0.28.1
+ruff==0.8.4
+PyYAML==6.0.2

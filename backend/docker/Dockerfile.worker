@@ -1,0 +1,24 @@
+# p05-worker: a Kafka worker. WORKER picks which one (application, notification, event, job-index). Build context: backend/
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+# Only this image's dependencies, installed before the code so the layer is cached.
+COPY requirements/common.txt requirements/kafka.txt requirements/worker.txt ./requirements/
+RUN pip install -r requirements/worker.txt
+
+COPY . .
+
+RUN useradd --create-home --uid 10001 app
+USER 10001
+
+# A worker has no web port. It touches a heartbeat file on every loop; healthy means "touched in the last minute".
+HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
+  CMD ["python", "-c", "import os, sys, time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/p05-worker.alive') < 60 else 1)"]
+
+CMD ["python", "-m", "workers.main"]
