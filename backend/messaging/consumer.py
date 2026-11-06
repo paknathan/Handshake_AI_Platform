@@ -47,6 +47,29 @@ class Source(Protocol):
     def close(self) -> None: ...
 
 
+def wait_for_topics(bootstrap_servers: str, topic_names: list[str], *, admin=None, timeout: float = 180.0, pause: float = 3.0) -> None:
+    """Wait until Kafka answers and every topic in `topic_names` exists. Called by a worker before it subscribes.
+
+    In Kubernetes every pod starts at the same moment, so a worker can come up before the broker, and before the Job that creates the
+    topics has finished. A consumer that subscribes to a topic that does not exist yet only notices it when its metadata refreshes, so
+    it could miss messages for minutes. Waiting here makes the start deterministic. Raises TimeoutError after `timeout` seconds."""
+    if admin is None:
+        from confluent_kafka.admin import AdminClient
+        admin = AdminClient({"bootstrap.servers": bootstrap_servers})
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            missing = sorted(set(topic_names) - set(admin.list_topics(timeout=5).topics))
+            if not missing:
+                return
+            log.warning("waiting for Kafka topics to be created: %s", ", ".join(missing))
+        except Exception as exc:  # noqa: BLE001 - the broker is not reachable yet
+            log.warning("waiting for Kafka (%s) ...", type(exc).__name__)
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"Kafka or its topics were not ready after {timeout:.0f} s")
+        time.sleep(pause)
+
+
 class KafkaSource:
     """Reads from Kafka as one member of a consumer group. Offsets are committed by us, never automatically."""
 
@@ -58,6 +81,8 @@ class KafkaSource:
             "enable.auto.commit": False,       # we commit, after the work is done
             "auto.offset.reset": "earliest",   # a new group starts from the beginning, not from "now"
             "client.id": f"p05-{group}",
+            # Notice a topic created after we subscribed within seconds (the default is 5 minutes).
+            "topic.metadata.refresh.interval.ms": 5000,
             # If a worker dies, Kafka hands its partitions to another member after this long without a heartbeat.
             # (The default is 45 s; 10 s keeps a crashed worker's messages from waiting that long.)
             "session.timeout.ms": 10000,

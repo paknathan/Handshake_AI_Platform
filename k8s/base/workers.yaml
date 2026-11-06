@@ -1,0 +1,213 @@
+# The Kafka workers. One image (p05-worker); WORKER says which one. The application worker runs 2 copies: they share
+# the topic's 3 partitions, and if one dies Kafka hands its partitions to the other. No Service: nothing calls a worker.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p05-application-worker
+  labels:
+    app: p05-application-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: p05-application-worker
+  template:
+    metadata:
+      labels:
+        app: p05-application-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: application-worker
+        image: p05-worker
+        envFrom:
+        - configMapRef:
+            name: p05-config
+        env:
+        - name: WORKER
+          value: application
+        - name: MONGO_PASSWORD            # the one secret: created with kubectl, never written in a file (see k8s/README.md)
+          valueFrom:
+            secretKeyRef:
+              name: p05-secrets
+              key: MONGO_PASSWORD
+        livenessProbe:                    # the worker touches a heartbeat file on every loop; stale for a minute = stuck
+          exec:
+            command: ["python", "-c", "import os, sys, time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/p05-worker.alive') < 60 else 1)"]
+          initialDelaySeconds: 40
+          periodSeconds: 15
+          timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 384Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p05-notification-worker
+  labels:
+    app: p05-notification-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p05-notification-worker
+  template:
+    metadata:
+      labels:
+        app: p05-notification-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: notification-worker
+        image: p05-worker
+        envFrom:
+        - configMapRef:
+            name: p05-config
+        env:
+        - name: WORKER
+          value: notification
+        - name: MONGO_PASSWORD            # the one secret: created with kubectl, never written in a file (see k8s/README.md)
+          valueFrom:
+            secretKeyRef:
+              name: p05-secrets
+              key: MONGO_PASSWORD
+        livenessProbe:                    # the worker touches a heartbeat file on every loop; stale for a minute = stuck
+          exec:
+            command: ["python", "-c", "import os, sys, time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/p05-worker.alive') < 60 else 1)"]
+          initialDelaySeconds: 40
+          periodSeconds: 15
+          timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 384Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p05-event-worker
+  labels:
+    app: p05-event-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p05-event-worker
+  template:
+    metadata:
+      labels:
+        app: p05-event-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: event-worker
+        image: p05-worker
+        envFrom:
+        - configMapRef:
+            name: p05-config
+        env:
+        - name: WORKER
+          value: event
+        - name: MONGO_PASSWORD            # the one secret: created with kubectl, never written in a file (see k8s/README.md)
+          valueFrom:
+            secretKeyRef:
+              name: p05-secrets
+              key: MONGO_PASSWORD
+        livenessProbe:                    # the worker touches a heartbeat file on every loop; stale for a minute = stuck
+          exec:
+            command: ["python", "-c", "import os, sys, time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/p05-worker.alive') < 60 else 1)"]
+          initialDelaySeconds: 40
+          periodSeconds: 15
+          timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 384Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p05-job-index-worker
+  labels:
+    app: p05-job-index-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p05-job-index-worker
+  template:
+    metadata:
+      labels:
+        app: p05-job-index-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: job-index-worker
+        image: p05-worker
+        envFrom:
+        - configMapRef:
+            name: p05-config
+        env:
+        - name: WORKER
+          value: job-index
+        - name: MONGO_PASSWORD            # the one secret: created with kubectl, never written in a file (see k8s/README.md)
+          valueFrom:
+            secretKeyRef:
+              name: p05-secrets
+              key: MONGO_PASSWORD
+        livenessProbe:                    # the worker touches a heartbeat file on every loop; stale for a minute = stuck
+          exec:
+            command: ["python", "-c", "import os, sys, time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/p05-worker.alive') < 60 else 1)"]
+          initialDelaySeconds: 40
+          periodSeconds: 15
+          timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 384Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]

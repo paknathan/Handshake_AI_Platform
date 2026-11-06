@@ -38,6 +38,7 @@ EXPECTED = {
     ("POST", "/companies/me/profile-picture"),
     ("POST", "/events/{event_id}/register"),
     ("POST", "/jobs/{job_id}/apply"),
+    ("POST", "/jobs/{job_id}/save"),
     ("POST", "/students/me/profile-picture"),
     ("PUT", "/companies/me/applications/{application_id}/status"),
     ("PUT", "/companies/me/profile"),

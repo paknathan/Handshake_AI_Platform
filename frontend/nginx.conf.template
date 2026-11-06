@@ -3,30 +3,32 @@
 # The browser only talks to this server. Paths under /api are forwarded UNCHANGED to the one
 # service that owns them (every service accepts the /api prefix), by service name, so the same
 # file works in Docker Compose and in Kubernetes (the Services have the same names). The official
-# nginx image fills in ${NGINX_RESOLVER} from the environment when the container starts.
+# nginx image fills in ${NGINX_RESOLVER} and ${P05_DNS_SUFFIX} from the environment when the container starts.
 
 # Service names are looked up again at request time (resolver below), not once at startup: a recreated
 # container gets a new IP and nginx must follow it. NGINX_RESOLVER is the DNS server to ask:
 # Docker's built-in one (127.0.0.11) in Compose, the cluster DNS service in Kubernetes.
+# P05_DNS_SUFFIX is added to every service name: empty in Docker Compose (Docker's DNS resolves short names), and
+# ".p05-handshake.svc.cluster.local" in Kubernetes (nginx's own resolver does not use the cluster's short-name search list).
 resolver ${NGINX_RESOLVER} valid=5s ipv6=off;
 
 # Which service owns a path. First match wins, so the specific rules come before the general ones.
 map $uri $p05_backend {
     default                                          "";
-    ~^/api/students/me/applications(/|$)            http://p05-application-svc:9057;
-    ~^/api/students/me/registrations(/|$)           http://p05-event-svc:9058;
-    ~^/api/students(/|$)                            http://p05-student-svc:9054;
-    ~^/api/auth(/|$)                                http://p05-student-svc:9054;
-    ~^/api/uploads/profile_pictures/                http://p05-student-svc:9054;
-    ~^/api/jobs/[0-9]+/apply$                       http://p05-application-svc:9057;
-    ~^/api/jobs(/|$)                                http://p05-job-svc:9056;
-    ~^/api/events(/|$)                              http://p05-event-svc:9058;
-    ~^/api/assistant(/|$)                           http://p05-assistant-svc:9059;
-    ~^/api/companies/me/jobs/[0-9]+/applications$   http://p05-application-svc:9057;
-    ~^/api/companies/me/applications/               http://p05-application-svc:9057;
-    ~^/api/companies/me/jobs(/|$)                   http://p05-job-svc:9056;
-    ~^/api/companies/me/events(/|$)                 http://p05-event-svc:9058;
-    ~^/api/companies/me(/|$)                        http://p05-company-svc:9055;
+    ~^/api/students/me/applications(/|$)            http://p05-application-svc${P05_DNS_SUFFIX}:9057;
+    ~^/api/students/me/registrations(/|$)           http://p05-event-svc${P05_DNS_SUFFIX}:9058;
+    ~^/api/students(/|$)                            http://p05-student-svc${P05_DNS_SUFFIX}:9054;
+    ~^/api/auth(/|$)                                http://p05-student-svc${P05_DNS_SUFFIX}:9054;
+    ~^/api/uploads/profile_pictures/                http://p05-student-svc${P05_DNS_SUFFIX}:9054;
+    ~^/api/jobs/[0-9]+/apply$                       http://p05-application-svc${P05_DNS_SUFFIX}:9057;
+    ~^/api/jobs(/|$)                                http://p05-job-svc${P05_DNS_SUFFIX}:9056;
+    ~^/api/events(/|$)                              http://p05-event-svc${P05_DNS_SUFFIX}:9058;
+    ~^/api/assistant(/|$)                           http://p05-assistant-svc${P05_DNS_SUFFIX}:9059;
+    ~^/api/companies/me/jobs/[0-9]+/applications$   http://p05-application-svc${P05_DNS_SUFFIX}:9057;
+    ~^/api/companies/me/applications/               http://p05-application-svc${P05_DNS_SUFFIX}:9057;
+    ~^/api/companies/me/jobs(/|$)                   http://p05-job-svc${P05_DNS_SUFFIX}:9056;
+    ~^/api/companies/me/events(/|$)                 http://p05-event-svc${P05_DNS_SUFFIX}:9058;
+    ~^/api/companies/me(/|$)                        http://p05-company-svc${P05_DNS_SUFFIX}:9055;
 }
 
 server {

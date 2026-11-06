@@ -11,7 +11,7 @@ from helpers import uid
 from core import db as store
 from messaging import events, topics
 from messaging.bus import InlineBus
-from messaging.consumer import ConsumerRunner, Message
+from messaging.consumer import ConsumerRunner, Message, wait_for_topics
 from messaging.events import MalformedEvent, decode, encode, new_event
 from messaging.idempotency import already_processed, idempotent
 
@@ -227,3 +227,32 @@ def test_the_compose_file_creates_exactly_the_topics_the_code_uses():
     compose = (pathlib.Path(__file__).resolve().parents[2] / "docker-compose.yml").read_text()
     loop = next(line for line in compose.splitlines() if "for topic in" in line)
     assert sorted(loop.split(" in ")[1].split("; do")[0].split()) == sorted(topics.ALL)
+
+
+# ---------- starting before Kafka and its topics exist (Kubernetes starts every pod at once) ----------
+
+class FakeAdmin:
+    """Answers like Kafka while it comes up: unreachable, then reachable with some topics, then with all of them."""
+
+    def __init__(self, *steps):
+        self.steps, self.calls = list(steps), 0
+
+    def list_topics(self, timeout):
+        self.calls += 1
+        step = self.steps.pop(0) if len(self.steps) > 1 else self.steps[0]
+        if step is None:
+            raise RuntimeError("broker not reachable")
+        return type("Metadata", (), {"topics": {name: object() for name in step}})()
+
+
+def test_a_worker_waits_for_kafka_and_every_topic_before_it_subscribes():
+    wanted = [topics.APPLICATION_CREATED, topics.APPLICATION_UPDATED]
+    admin = FakeAdmin(None, None, [topics.APPLICATION_CREATED], [topics.APPLICATION_CREATED, topics.APPLICATION_UPDATED])
+    wait_for_topics("unused:9092", wanted, admin=admin, timeout=5, pause=0)
+    assert admin.calls == 4                       # unreachable twice, one topic missing once, then everything there
+
+
+def test_it_gives_up_after_the_timeout_if_the_topics_never_appear():
+    admin = FakeAdmin([topics.APPLICATION_CREATED])
+    with pytest.raises(TimeoutError, match="not ready"):
+        wait_for_topics("unused:9092", [topics.APPLICATION_UPDATED], admin=admin, timeout=0.05, pause=0.01)

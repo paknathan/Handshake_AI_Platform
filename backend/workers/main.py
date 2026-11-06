@@ -11,9 +11,9 @@ import threading
 from pathlib import Path
 
 from core.config import settings
-from core.db import ensure_indexes, get_database
+from core.db import get_database, wait_ready
 from messaging.bus import get_bus
-from messaging.consumer import ConsumerRunner, KafkaSource
+from messaging.consumer import ConsumerRunner, KafkaSource, wait_for_topics
 from messaging.idempotency import idempotent
 from workers.registry import WORKERS
 
@@ -30,7 +30,8 @@ def main() -> None:
     spec = WORKERS[settings.worker_name]
 
     db = get_database()
-    ensure_indexes(db)  # the handlers rely on the unique indexes, so make sure they exist before the first message
+    wait_ready(db)  # wait for MongoDB if it is still starting; the handlers rely on its unique indexes existing first
+    wait_for_topics(settings.kafka_bootstrap_servers, list(spec.handlers))   # Kafka and the topics may still be starting
     source = KafkaSource(settings.kafka_bootstrap_servers, spec.name, list(spec.handlers))
     runner = ConsumerRunner(source, {t: idempotent(spec.name, h) for t, h in spec.handlers.items()}, db, get_bus(),
                             group=spec.name, pause_before_commit=settings.worker_demo_pause_seconds)

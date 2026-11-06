@@ -18,6 +18,7 @@ from pymongo.database import Database
 
 from core import db as store
 from assistant.agent import export_pending, restore_pending, resume_assistant, run_assistant
+from assistant.platform import get_platform, reset_session, use_session
 from assistant.confirmation import reset_approver, use_approver, web_approver
 from core.exceptions import BadRequestError
 
@@ -59,7 +60,12 @@ def _pending_action(pending: dict | None) -> dict | None:
     return {"tool_name": call["name"], "arguments": call["arguments"]}
 
 
-def chat(db: Database, student_id: int, message: str) -> dict:
+def platform_status() -> dict:
+    """Shown on the assistant service's /health: can it reach the job, event and student services it depends on?"""
+    return {"platform": get_platform().health()}
+
+
+def chat(db: Database, student_id: int, message: str, session_token: str | None = None) -> dict:
     """Answer one chat message. Take the student's stored conversation (and refuse if a confirmation is still
     waiting), run the assistant loop, then store the new messages and any pending confirmation. The lease is
     released whatever happens, so a failed request can never leave the conversation locked.
@@ -70,11 +76,12 @@ def chat(db: Database, student_id: int, message: str) -> dict:
         if row["pending"]:
             raise BadRequestError("Please approve or decline the pending action first.")
         conversation, pending = row["messages"], {}
-        token = use_approver(web_approver)
+        token, session = use_approver(web_approver), use_session(session_token)
         try:
             reply = run_assistant(message, conversation, student_id=student_id, pending=pending)
         finally:
             reset_approver(token)
+            reset_session(session)
         stored = export_pending(pending) if pending else None
         _release(db, student_id, conversation, stored, save=True)
         saved = True
@@ -84,7 +91,7 @@ def chat(db: Database, student_id: int, message: str) -> dict:
             _release(db, student_id)
 
 
-def confirm(db: Database, student_id: int, approved: bool) -> dict:
+def confirm(db: Database, student_id: int, approved: bool, session_token: str | None = None) -> dict:
     """The student's Approve / Decline answer to a paused action: rebuild the paused turn from what was stored,
     let the assistant continue, and store the result (which may pause again if there is another gated action).
     """
@@ -95,11 +102,12 @@ def confirm(db: Database, student_id: int, approved: bool) -> dict:
             raise BadRequestError("There is no pending action to confirm.")
         conversation = row["messages"]
         pending = restore_pending(row["pending"], conversation, student_id)
-        token = use_approver(web_approver)
+        token, session = use_approver(web_approver), use_session(session_token)
         try:
             reply = resume_assistant(approved, conversation, pending, student_id=student_id)
         finally:
             reset_approver(token)
+            reset_session(session)
         stored = export_pending(pending) if pending else None
         _release(db, student_id, conversation, stored, save=True)
         saved = True

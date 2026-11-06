@@ -19,11 +19,23 @@ from services.loaders import attach_companies, attach_events
 log = logging.getLogger("events")
 
 
-def list_upcoming_events(db: Database, q: str | None = None) -> list[Event]:
-    query: dict = {"date": {"$gte": store.day(date.today())}}
+def list_upcoming_events(db: Database, q: str | None = None, *, city: str | None = None, date_from: date | None = None,
+                         date_to: date | None = None, major: str | None = None, limit: int = 0) -> list[Event]:
+    """Upcoming events, soonest first, matching every filter given: q (text in the name), city (text in the location),
+    a date range, and major (events that require it, or are open to all majors). One function for the events page and
+    the assistant's search tool."""
+    conditions: list[dict] = [{"date": {"$gte": store.day(date.today())}}]
     if q:
-        query["name"] = store.contains(q)
-    events = store.find(db, Event, query, sort=[("date", 1), ("time", 1), ("_id", 1)])
+        conditions.append({"name": store.contains(q)})
+    if city:
+        conditions.append({"location": store.contains(city)})
+    if date_from:
+        conditions.append({"date": {"$gte": store.day(date_from)}})
+    if date_to:
+        conditions.append({"date": {"$lte": store.day(date_to)}})
+    if major:
+        conditions.append({"$or": [{"eligibility": store.contains(major)}, {"eligibility": "All majors"}]})
+    events = store.find(db, Event, {"$and": conditions}, sort=[("date", 1), ("time", 1), ("_id", 1)], limit=limit)
     return attach_companies(db, events)
 
 

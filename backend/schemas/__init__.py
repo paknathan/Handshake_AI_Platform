@@ -3,7 +3,7 @@ so callers can simply `from schemas import StudentSignup`."""
 from .auth import StudentSignup, StudentLogin, StudentOut, CompanySignup, CompanyLogin, CompanyOut
 from .company import CompanyProfileOut, CompanyProfileUpdate
 from .student import StudentProfileOut, StudentProfileUpdate, StudentSummaryOut, StudentPublicOut, StudentWithSkillsOut, CompanyStudentView, NotificationOut
-from .job import JobOut, JobDetailOut, JobCreate, CompanyJobOut
+from .job import JobOut, JobDetailOut, JobCreate, CompanyJobOut, SavedJobOut
 from .application import ApplicationOut, ApplicantOut, ApplicationStatusUpdate
 from .event import EventOut, EventDetailOut, RegistrationOut, EventCreate, CompanyEventOut, EventRegistrantOut
 from .preferences import PreferencesIn, PreferencesOut
@@ -29,6 +29,7 @@ __all__ = [
     "JobDetailOut",
     "JobCreate",
     "CompanyJobOut",
+    "SavedJobOut",
     "ApplicationOut",
     "ApplicantOut",
     "ApplicationStatusUpdate",

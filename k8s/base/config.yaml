@@ -1,0 +1,18 @@
+# Settings shared by the services and workers. Nothing secret is here: the one secret (the MongoDB password) is the
+# Kubernetes Secret p05-secrets, which you create with kubectl (see k8s/README.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: p05-config
+data:
+  MONGO_HOST: p05-mongo                       # Kubernetes service discovery: a Service name is a DNS name
+  MONGO_PORT: "27017"
+  MONGO_USER: handshake
+  MONGO_DB: p05_handshake
+  KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
+  STUDENT_SERVICE_URL: http://p05-student-svc:9054      # the assistant calls these over HTTP
+  JOB_SERVICE_URL: http://p05-job-svc:9056
+  EVENT_SERVICE_URL: http://p05-event-svc:9058
+  OLLAMA_HOST: http://p05-ollama:11434
+  OLLAMA_MODEL: qwen3:8b
+  SESSION_TTL_SECONDS: "28800"

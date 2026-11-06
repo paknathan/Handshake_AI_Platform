@@ -98,6 +98,10 @@ def main() -> int:
         for name, port in SERVICE_PORTS.items():
             status, body = Client(root).call("GET", "/health", absolute=f"{args.direct}:{port}/health")
             check(f"{name}-svc /health (port {port})", status == 200 and body.get("service") == name, f"{status} {body}")
+            if name == "assistant":
+                platform = body.get("platform", {}) if isinstance(body, dict) else {}
+                check("assistant-svc reaches the student, job and event services over HTTP",
+                      platform.get("mode") == "http" and all(platform.get(n) == "ok" for n in ("student", "job", "event")), f"{platform}")
 
     # ---- company (company-svc, job-svc, event-svc)
     co = Client(args.base)

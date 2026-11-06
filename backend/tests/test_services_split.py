@@ -36,7 +36,10 @@ def test_no_endpoint_is_owned_by_two_services(service_apps):
 def test_every_service_has_its_own_health_check(service_apps, name):
     from fastapi.testclient import TestClient
     r = TestClient(service_apps[name]).get("/health")
-    assert r.status_code == 200 and r.json() == {"status": "ok", "pair": "05", "service": name}
+    body = r.json()
+    assert r.status_code == 200 and {"status": "ok", "pair": "05", "service": name}.items() <= body.items()
+    # the assistant also says whether it can reach the services it depends on (here: no URLs set, so it runs in-process)
+    assert body.get("platform") == ({"mode": "direct"} if name == "assistant" else None)
 
 
 def test_services_accept_the_gateways_api_prefix(service_apps):

@@ -6,15 +6,19 @@ helpers that every service uses.
 Table definitions became document classes in models/; queries live in services/.
 A service receives the `pymongo.database.Database` (named `db`) plus plain values.
 """
+import logging
 import re
+import time
 from datetime import date, datetime, timezone
 
 from pymongo import ASCENDING, MongoClient
 from pymongo.collation import Collation
 from pymongo.database import Database
-from pymongo.errors import DuplicateKeyError  # noqa: F401  (re-exported for services)
+from pymongo.errors import DuplicateKeyError, PyMongoError  # noqa: F401  (DuplicateKeyError is re-exported for services)
 
 from core.config import settings
+
+log = logging.getLogger("db")
 
 # One client per process (it is thread-safe and pools connections). tz_aware so every
 # datetime read back is timezone-aware UTC.
@@ -112,6 +116,27 @@ def _matches_email(query: dict) -> bool:
     """True when the query looks a user up by email. Those lookups must ignore case ("Ada@x.com" is "ada@x.com"),
     as they did on MySQL, so they use the case-insensitive collation that the unique email index is built with."""
     return "email" in query
+
+
+# ---------- start-up ----------
+
+def wait_ready(db: Database, timeout: float = 120.0, pause: float = 2.0) -> None:
+    """Wait until MongoDB answers, then make sure the indexes exist. Called when a service or worker starts.
+
+    In Kubernetes (and Docker Compose without ordering) every pod starts at the same time, so the database may not be there yet.
+    Waiting here, instead of crashing and being restarted, gives a clean start with no restarts. Gives up (raises) after `timeout`
+    seconds, so a database that is really down is still reported, and the platform's restart policy takes over."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            client.admin.command("ping")
+            break
+        except PyMongoError as exc:
+            if time.monotonic() >= deadline:
+                raise
+            log.warning("waiting for MongoDB (%s) ...", type(exc).__name__)
+            time.sleep(pause)
+    ensure_indexes(db)
 
 
 # ---------- indexes ----------

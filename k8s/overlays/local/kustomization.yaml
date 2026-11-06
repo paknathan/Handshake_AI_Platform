@@ -1,0 +1,74 @@
+# For trying the whole system on a cluster on your own machine (kind, minikube, Docker Desktop's Kubernetes).
+#   - images come from your own Docker (p05-<name>:dev, built by `make build`), not a registry
+#   - one copy of everything, to fit on a laptop
+#   - no Ollama pod: the assistant talks to the Ollama running on your Mac
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: p05-student
+    newTag: dev
+  - name: p05-company
+    newTag: dev
+  - name: p05-job
+    newTag: dev
+  - name: p05-application
+    newTag: dev
+  - name: p05-event
+    newTag: dev
+  - name: p05-assistant
+    newTag: dev
+  - name: p05-worker
+    newTag: dev
+  - name: p05-frontend
+    newTag: dev
+replicas:
+  - name: p05-student-svc
+    count: 1
+  - name: p05-company-svc
+    count: 1
+  - name: p05-job-svc
+    count: 1
+  - name: p05-application-svc
+    count: 1
+  - name: p05-event-svc
+    count: 1
+  - name: p05-assistant-svc
+    count: 1
+  - name: p05-frontend
+    count: 1
+  - name: p05-application-worker
+    count: 1
+patches:
+  - target:
+      kind: ConfigMap
+      name: p05-config
+    patch: |-
+      - op: replace
+        path: /data/OLLAMA_HOST
+        value: http://host.docker.internal:11434
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: p05-ollama
+      $patch: delete
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: p05-ollama
+      $patch: delete
+  - patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: p05-ollama-models
+      $patch: delete
+  - patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: p05-ollama-pull
+      $patch: delete

@@ -12,6 +12,10 @@ wait safely in Kafka (not lost) until a worker catches up.
 
 ## Architecture
 
+![Kafka architecture](diagrams/kafka-architecture.png)
+
+The same picture as a live diagram (GitHub draws it):
+
 ```mermaid
 flowchart LR
     Browser --> Gateway["nginx gateway<br/>(p05-frontend)"]
@@ -96,6 +100,12 @@ to `RUN_LOG.txt`). The same three cases are fast unit tests in `backend/tests/te
 | 1 | The same event (same `event_id`, same key) is published twice | Two copies were read and committed; MongoDB holds **1** application; the log says `duplicate event ... skipped (already processed)` |
 | 2 | The worker is **killed between the database write and the offset commit** (a 25 s demo pause makes that window easy to hit) | While paused, Kafka still counts the message as unread; after `docker kill` the application is **in MongoDB** but the bookmark did not move; after the restart the message **came back**, was recognised as a duplicate, committed, and the database still has **1** application. So it was neither lost nor duplicated |
 | 3 | A poison message (an event that always fails) and one that is not JSON, followed by a good application | The failing event got **3 attempts** and went to `p05.dlq` (headers show the reason and `x-attempts:3`); the non-JSON bytes went there at once (`x-attempts:0`, retrying cannot help); the good application behind them was **stored**, so the pipeline kept going |
+
+## On Kubernetes (AWS)
+
+In the cluster Kafka is a StatefulSet with its own EBS disk, reachable only inside the cluster as `p05-kafka:9092` (no public address),
+and a Job creates the topics. The workers are Deployments (the application worker runs 2 copies that share the partitions). The failure cases
+run there too, with real pod kills: `make aws-failures` (see `docs/lab2/aws-runbook.md` and `docs/lab2/kubernetes.md`).
 
 ## Operating it
 

@@ -1,12 +1,13 @@
 """Builds a FastAPI app from a list of routers: the same middleware, error handler and /health for all."""
 from contextlib import asynccontextmanager
+from typing import Callable
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from core.config import settings
-from core.db import ensure_indexes, get_database, get_db
+from core.db import get_database, get_db, wait_ready
 from core.exceptions import DomainError
 from services import storage
 
@@ -17,14 +18,15 @@ API_PREFIX = "/api"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    ensure_indexes(get_database())  # idempotent; makes a fresh database ready on first start
+    wait_ready(get_database())  # waits for MongoDB if it is still starting, then creates the indexes (idempotent)
     yield
 
 
-def create_app(name: str, routers: list[APIRouter], *, title: str | None = None, pictures: bool = False) -> FastAPI:
+def create_app(name: str, routers: list[APIRouter], *, title: str | None = None, pictures: bool = False,
+               health_extra: Callable[[], dict] | None = None) -> FastAPI:
     """Build one FastAPI app: the same CORS settings, error handler, /health and database start-up for every
     service; only `routers` (and whether it serves pictures) differ. `name` is what /health reports, so you can
-    see which service answered.
+    see which service answered; `health_extra` adds more to it (the assistant reports what it can reach).
     """
     app = FastAPI(title=title or f"Handshake — Pair 05 — {name}", lifespan=lifespan, root_path=API_PREFIX)
 
@@ -59,6 +61,6 @@ def create_app(name: str, routers: list[APIRouter], *, title: str | None = None,
 
     @app.get("/health", tags=["health"])
     def health_check():
-        return {"status": "ok", "pair": "05", "service": name}
+        return {"status": "ok", "pair": "05", "service": name, **(health_extra() if health_extra else {})}
 
     return app

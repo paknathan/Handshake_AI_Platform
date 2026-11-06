@@ -28,6 +28,10 @@ class Settings:
     mongo_uri: str
     mongo_db_name: str
     kafka_bootstrap_servers: str  # empty = no broker: events are handled in-process (tests, quick local runs)
+    student_service_url: str  # the assistant calls the platform over HTTP when all three of these are set
+    job_service_url: str
+    event_service_url: str
+    platform_timeout_seconds: float
     worker_name: str  # which worker this process runs (workers/registry.py), set by the container
     worker_demo_pause_seconds: float  # failure demo only: a worker waits this long after its database write
     session_ttl_seconds: int
@@ -47,6 +51,10 @@ class Settings:
             mongo_uri=os.getenv("MONGO_URI") or _default_mongo_uri(),
             mongo_db_name=os.getenv("MONGO_DB", "p05_handshake"),
             kafka_bootstrap_servers=os.getenv("KAFKA_BOOTSTRAP_SERVERS", ""),
+            student_service_url=os.getenv("STUDENT_SERVICE_URL", ""),
+            job_service_url=os.getenv("JOB_SERVICE_URL", ""),
+            event_service_url=os.getenv("EVENT_SERVICE_URL", ""),
+            platform_timeout_seconds=float(os.getenv("PLATFORM_TIMEOUT_SECONDS", "10")),
             worker_name=os.getenv("WORKER", ""),
             worker_demo_pause_seconds=float(os.getenv("WORKER_DEMO_PAUSE_SECONDS", "0")),
             # Sessions live in MongoDB (opaque random token in an HttpOnly cookie), so there is no signing secret.

@@ -6,19 +6,25 @@ The three Kafka failure cases from the lab, run against the real stack (Kafka, w
     backend/venv/bin/python scripts/kafka_failures.py
     MONGO_DB=p05_stack backend/venv/bin/python scripts/kafka_failures.py   # if you started the stack with MONGO_DB=p05_stack
 
+    backend/venv/bin/python scripts/kafka_failures.py --k8s     # the same three cases against the Kubernetes cluster (kubectl
+                                                                # must point at it; "make aws-failures"). It scales the application
+                                                                # worker to one copy for the demo and back to two afterwards.
+
   Case 1  the same event published twice with the same key      -> the consumer is idempotent: ONE application
   Case 2  a worker is killed after it wrote, before it committed -> the event comes back; still ONE application
   Case 3  a poison message                                       -> bounded retries, then the dead-letter topic,
                                                                     and the messages behind it are still processed
 
-It prints what it does and what it sees, and saves the transcript to docs/lab2/evidence/kafka_failures.txt.
-Needs: docker, the stack running, and pymongo (the backend virtualenv has it). The test records it creates are
-named "Failure demo".
+It prints what it does and what it sees, and saves the transcript to docs/lab2/evidence/kafka_failures.txt
+(kafka_failures_k8s.txt for --k8s). Needs: docker (or kubectl), the stack running, and pymongo (the backend virtualenv has it).
+The test records it creates are named "Failure demo".
 """
 import argparse
+import base64
 import http.cookiejar
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -27,11 +33,11 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote_plus
 
 from pymongo import MongoClient
 
 ROOT = Path(__file__).resolve().parents[1]
-EVIDENCE = ROOT / "docs" / "lab2" / "evidence" / "kafka_failures.txt"
 TOPIC = "p05.application.created"
 GROUP = "p05-application-worker"
 PASSWORD = "Password123!"
@@ -68,14 +74,120 @@ def verdict(case: str, passed: bool, why: str) -> None:
     print(f"\n>>> {case}: {'PASSED' if passed else 'FAILED'}  {why}")
 
 
-# ---------------------------------------------------------------- docker / kafka helpers
+# ---------------------------------------------------------------- where the stack runs: Docker Compose or Kubernetes
 def sh(*cmd: str, stdin: str | None = None, env: dict | None = None) -> str:
     out = subprocess.run(cmd, input=stdin, capture_output=True, text=True, env={**os.environ, **(env or {})}, cwd=ROOT)
     return (out.stdout + out.stderr).strip()
 
 
+class Docker:
+    """The stack started with `make up`."""
+    mode = "Docker Compose"
+    evidence = ROOT / "docs" / "lab2" / "evidence" / "kafka_failures.txt"
+    api = "http://localhost:9050/api"
+
+    def kafka(self, tool: str, *args: str, stdin: str | None = None) -> str:
+        return sh("docker", "exec", "-i", "p05-kafka", f"{KAFKA_BIN}/{tool}", "--bootstrap-server", "localhost:9092", *args, stdin=stdin)
+
+    def worker_log(self, lines: int) -> list[str]:
+        return sh("docker", "logs", "--tail", str(lines), "p05-application-worker").splitlines()
+
+    def stack(self) -> str:
+        return ", ".join(sorted(sh("docker", "ps", "--format", "{{.Names}}").split()))
+
+    def start_paused_worker(self, seconds: int) -> None:
+        say(f"\n  $ WORKER_DEMO_PAUSE_SECONDS={seconds} docker compose up -d --force-recreate p05-application-worker")
+        sh("docker", "compose", "up", "-d", "--force-recreate", "p05-application-worker", env={"WORKER_DEMO_PAUSE_SECONDS": str(seconds)})
+
+    def kill_worker(self) -> None:
+        say("\n  $ docker kill p05-application-worker        <- killed between the write and the commit")
+        sh("docker", "kill", "p05-application-worker")
+
+    def restart_worker(self) -> None:
+        say("\n  $ WORKER_DEMO_PAUSE_SECONDS=0 docker compose up -d --force-recreate p05-application-worker     (restart, no pause)")
+        sh("docker", "compose", "up", "-d", "--force-recreate", "p05-application-worker", env={"WORKER_DEMO_PAUSE_SECONDS": "0"})
+
+    def mongo(self) -> tuple[str, str, str]:
+        return os.environ.get("MONGO_USER", "handshake"), os.environ.get("MONGO_PASSWORD", "changeme"), "localhost:9052"
+
+    def finish(self) -> None:
+        pass
+
+
+class K8s:
+    """The cluster kubectl points at (EKS, or a local cluster)."""
+    mode = "Kubernetes"
+    evidence = ROOT / "docs" / "lab2" / "evidence" / "kafka_failures_k8s.txt"
+    ns = "p05-handshake"
+    worker = "deploy/p05-application-worker"
+
+    def __init__(self) -> None:
+        self.forward: subprocess.Popen | None = None
+        host = sh("kubectl", "get", "svc", "p05-frontend", "-n", self.ns, "-o", "jsonpath={.status.loadBalancer.ingress[0].hostname}{.status.loadBalancer.ingress[0].ip}")
+        self.api = f"http://{host}/api" if host and " " not in host and "error" not in host.lower() else "http://localhost:9050/api"
+
+    def kafka(self, tool: str, *args: str, stdin: str | None = None) -> str:
+        return sh("kubectl", "exec", "-i", "-n", self.ns, "p05-kafka-0", "--", f"{KAFKA_BIN}/{tool}", "--bootstrap-server", "localhost:9092", *args, stdin=stdin)
+
+    def worker_log(self, lines: int) -> list[str]:
+        return sh("kubectl", "logs", "-n", self.ns, "-l", "app=p05-application-worker", "--tail", str(lines),
+                  "--max-log-requests", "10", "--prefix=false").splitlines()
+
+    def stack(self) -> str:
+        return ", ".join(sorted(p.split("/")[-1] for p in sh("kubectl", "get", "pods", "-n", self.ns, "-o", "name").split()))
+
+    def _set_pause(self, seconds: int) -> None:
+        sh("kubectl", "set", "env", self.worker, "-n", self.ns, f"WORKER_DEMO_PAUSE_SECONDS={seconds}")
+
+    def start_paused_worker(self, seconds: int) -> None:
+        say(f"\n  $ kubectl scale {self.worker} --replicas=1 && kubectl set env {self.worker} WORKER_DEMO_PAUSE_SECONDS={seconds}")
+        sh("kubectl", "scale", self.worker, "-n", self.ns, "--replicas=1")   # one copy, so we know which one holds the message
+        self._set_pause(seconds)
+        sh("kubectl", "rollout", "status", self.worker, "-n", self.ns, "--timeout=180s")
+        # A rolling update leaves the OLD pod running for a few seconds, and the new pod counts as ready the moment its container
+        # starts (it then waits for MongoDB and the topics). Wait until the old pod is gone and the new one is consuming, so that
+        # only the paused copy can pick up the message we are about to send.
+        wait_until(self._only_the_new_worker_is_consuming, 180, "the paused worker to be the only one running and consuming", every=2)
+
+    def _only_the_new_worker_is_consuming(self) -> bool:
+        pods = sh("kubectl", "get", "pods", "-n", self.ns, "-l", "app=p05-application-worker", "-o", "name").split()
+        return len(pods) == 1 and "started: consuming" in sh("kubectl", "logs", "-n", self.ns, pods[0])
+
+    def kill_worker(self) -> None:
+        say("\n  $ kubectl delete pod -l app=p05-application-worker --force --grace-period=0     <- killed between the write and the commit")
+        sh("kubectl", "delete", "pod", "-n", self.ns, "-l", "app=p05-application-worker", "--force", "--grace-period=0")
+
+    def restart_worker(self) -> None:
+        say("\n  $ kubectl set env deploy/p05-application-worker WORKER_DEMO_PAUSE_SECONDS=0     (Kubernetes has already started a replacement pod)")
+        self._set_pause(0)
+
+    def mongo(self) -> tuple[str, str, str]:
+        """Reach MongoDB in the cluster through a temporary port-forward; the password is read from the cluster's Secret, never printed."""
+        user = sh("kubectl", "get", "configmap", "p05-config", "-n", self.ns, "-o", "jsonpath={.data.MONGO_USER}") or "handshake"
+        encoded = sh("kubectl", "get", "secret", "p05-secrets", "-n", self.ns, "-o", "jsonpath={.data.MONGO_PASSWORD}")
+        password = base64.b64decode(encoded).decode() if encoded else os.environ.get("MONGO_PASSWORD", "")
+        self.forward = subprocess.Popen(["kubectl", "port-forward", "-n", self.ns, "svc/p05-mongo", "27018:27017"],
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(60):
+            with socket.socket() as probe:
+                if probe.connect_ex(("localhost", 27018)) == 0:
+                    break
+            time.sleep(0.5)
+        return user, password, "localhost:27018"
+
+    def finish(self) -> None:
+        sh("kubectl", "set", "env", self.worker, "-n", self.ns, "WORKER_DEMO_PAUSE_SECONDS=0")
+        sh("kubectl", "scale", self.worker, "-n", self.ns, "--replicas=2")
+        sh("kubectl", "rollout", "status", self.worker, "-n", self.ns, "--timeout=180s")
+        if self.forward:
+            self.forward.terminate()
+
+
+ENV: Docker | K8s = Docker()
+
+
 def kafka(tool: str, *args: str, stdin: str | None = None) -> str:
-    return sh("docker", "exec", "-i", "p05-kafka", f"{KAFKA_BIN}/{tool}", "--bootstrap-server", "localhost:9092", *args, stdin=stdin)
+    return ENV.kafka(tool, *args, stdin=stdin)
 
 
 def produce(topic: str, key: str, value: str) -> None:
@@ -97,7 +209,7 @@ def group_lag() -> int:
 
 
 def worker_log(lines: int = 40) -> list[str]:
-    return sh("docker", "logs", "--tail", str(lines), "p05-application-worker").splitlines()
+    return ENV.worker_log(lines)
 
 
 def show_log(match: tuple[str, ...], limit: int = 8, since_marker: str | None = None) -> None:
@@ -151,18 +263,22 @@ class Api:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    parser.add_argument("--api", default="http://localhost:9050/api")
-    parser.add_argument("--mongo-host", default="localhost:9052")
+    parser.add_argument("--k8s", action="store_true", help="run against the Kubernetes cluster kubectl points at (default: Docker Compose)")
+    parser.add_argument("--api", default=None, help="the API base URL (default: the gateway of the chosen stack)")
     args = parser.parse_args()
-    sys.stdout = Tee(EVIDENCE)
+    global ENV
+    ENV = K8s() if args.k8s else Docker()
+    args.api = args.api or ENV.api
+    sys.stdout = Tee(ENV.evidence)
 
     db_name = os.environ.get("MONGO_DB", "p05_handshake")
-    mongo = MongoClient(f"mongodb://{os.environ.get('MONGO_USER', 'handshake')}:{os.environ.get('MONGO_PASSWORD', 'changeme')}@{args.mongo_host}/?authSource=admin", serverSelectionTimeoutMS=5000)
+    user, password, host = ENV.mongo()
+    mongo = MongoClient(f"mongodb://{quote_plus(user)}:{quote_plus(password)}@{host}/?authSource=admin", serverSelectionTimeoutMS=8000)
     db = mongo[db_name]
     tag = uuid.uuid4().hex[:6]
 
-    heading(f"Kafka failure cases  |  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}  |  database {db_name}  |  topic {TOPIC}")
-    say("Stack: " + ", ".join(sorted(sh("docker", "ps", "--format", "{{.Names}}").split())))
+    heading(f"Kafka failure cases  |  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}  |  {ENV.mode}  |  database {db_name}  |  topic {TOPIC}")
+    say("Stack: " + ENV.stack())
 
     # ---- a company with a job, and a student, made through the real API
     co, st = Api(args.api), Api(args.api)
@@ -201,8 +317,7 @@ def main() -> int:
     say("The offset is the worker's bookmark in Kafka. We commit it only AFTER the database write. To show what that buys,")
     say("we start the worker with a 25 s pause between the write and the commit (WORKER_DEMO_PAUSE_SECONDS), send a real")
     say("application through the API, and kill the worker inside that window.")
-    say("\n  $ WORKER_DEMO_PAUSE_SECONDS=25 docker compose up -d --force-recreate p05-application-worker")
-    sh("docker", "compose", "up", "-d", "--force-recreate", "p05-application-worker", env={"WORKER_DEMO_PAUSE_SECONDS": "25"})
+    ENV.start_paused_worker(25)
     wait_until(lambda: any("started: consuming" in ln for ln in worker_log(30)), 60, "the demo worker to start")
     other = Api(args.api)
     other.call("POST", "/auth/student/signup", {"name": f"Failure demo kill {tag}", "email": f"fd.kill.{tag}@example.com", "password": PASSWORD})
@@ -216,13 +331,11 @@ def main() -> int:
     say(f"  the worker wrote application {kill_id} to MongoDB, and is now pausing before it commits (event {kill_event})")
     say(f"  unread messages for the group right now: {lag_paused}  (>= 1: Kafka has not been told this message is done)")
     show_log(("DEMO", "stored"), limit=3)
-    say("\n  $ docker kill p05-application-worker        <- killed between the write and the commit")
-    sh("docker", "kill", "p05-application-worker")
+    ENV.kill_worker()
     lag_after_kill = group_lag()
     say(f"  unread messages after the kill: {lag_after_kill}   application {kill_id} in MongoDB: {db.applications.count_documents({'_id': kill_id})}"
         "  (the write survived the kill; the bookmark did not move)")
-    say("\n  $ WORKER_DEMO_PAUSE_SECONDS=0 docker compose up -d --force-recreate p05-application-worker     (restart, no pause)")
-    sh("docker", "compose", "up", "-d", "--force-recreate", "p05-application-worker", env={"WORKER_DEMO_PAUSE_SECONDS": "0"})
+    ENV.restart_worker()
     say("  (Kafka notices the dead worker after its 10 s session timeout, then hands the partition to the new one.)")
     started = time.time()
     wait_until(lambda: any(kill_event in ln and "offset committed" in ln for ln in worker_log(60)), 120, "the redelivered event to be handled")
@@ -274,7 +387,8 @@ def main() -> int:
     heading("SUMMARY")
     for case, passed in results.items():
         say(f"  {'PASSED' if passed else 'FAILED'}  {case}")
-    say(f"\nTranscript saved to {EVIDENCE.relative_to(ROOT)}")
+    ENV.finish()
+    say(f"\nTranscript saved to {ENV.evidence.relative_to(ROOT)}")
     return 0 if all(results.values()) and len(results) == 3 else 1
 
 

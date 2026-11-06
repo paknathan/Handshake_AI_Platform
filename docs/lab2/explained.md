@@ -18,10 +18,12 @@ What exists so far (Phases 0 to 3):
 5. **One gateway** (nginx) in front: the browser talks only to it, and it forwards each path to the right service.
 6. **Docker Compose** runs it all with one command (`make up`), and a **smoke test** proves each service works.
 7. **CI** (GitHub Actions) checks every change: lint, tests, image builds, the Compose smoke test and the Kafka failure cases.
-8. **Kafka and four workers.** Applying, registering, changing a status and posting a job are queued as events; a worker does
+8. **The assistant calls the other services over HTTP** (`assistant/platform.py`), as the logged-in student, instead of reading the database itself.
+9. **Kubernetes files and AWS scripts** (`k8s/`, `infra/`, the deploy workflow): the whole system described once, ready to run on EKS.
+10. **Kafka and four workers.** Applying, registering, changing a status and posting a job are queued as events; a worker does
    the database write a moment later. Full details: `docs/lab2/kafka.md`.
 
-Still to come: Kubernetes, AWS, Redux, memory layers, JMeter, guardrail harness (see `docs/lab2/weekly-plan.md`).
+Still to come: running it on AWS (your account),  Redux, memory layers, JMeter, guardrail harness (see `docs/lab2/weekly-plan.md`).
 
 ## 2. The picture
 
@@ -62,9 +64,11 @@ routes. That is why the split was mostly regrouping files, not rewriting logic.
 | `backend/docker/Dockerfile.<service>` + `backend/requirements/` | One image per service with only its own packages | "how is a service built?" |
 | `frontend/nginx.conf.template` | The gateway's routing table | "how does the gateway route?" |
 | `docker-compose.yml` | The whole stack: containers, network, ports, start order | "how do you run it?" |
+| `backend/assistant/platform.py` | How the assistant reaches jobs, events and preferences: `HttpPlatform` (calls the other services as the student) or `DirectPlatform` (in-process, for tests) | "how does the assistant use the other services?" |
+| `k8s/` and `infra/` | The Kubernetes description of the whole system (base + local/aws overlays), and the scripts that create the EKS cluster, push to ECR, deploy, seed and collect evidence | "how do you run it on AWS?" |
 | `backend/messaging/` | The Kafka plumbing: topics, the event envelope (`event_id` is the idempotency key), publishing, and the consumer loop (handle, retry, dead-letter, commit last). Knows nothing about jobs | "how do you use Kafka?" |
 | `backend/workers/` | `registry.py`: which worker reads which topic and what it calls; `main.py`: runs one worker | "what are the workers?" |
-| `scripts/smoke.py` | 36 checks, one real request per service (waits for the workers) | "how do you know it works?" |
+| `scripts/smoke.py` | 37 checks, one real request per service (waits for the workers) | "how do you know it works?" |
 | `scripts/kafka_failures.py` | The three failure cases against the real stack, with real kills | "what if a worker crashes?" |
 | `backend/tests/` | 335 tests; `test_services_split.py` proves the split is exact | "how do you test it?" |
 | `.github/workflows/ci.yml` | What runs on every change | "what is your CI?" |
@@ -120,7 +124,7 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
 | Status change and new job are announcements: the API saves, then publishes | The company's own action must not fail because a notification could not be sent | If Kafka is down at that instant the event is lost (logged); a transactional outbox would fix it |
 | The offset is committed after the write, and handlers are idempotent | A crash makes the message come back ("at least once") instead of vanishing, and the repeat is harmless | Needs unique indexes and care in every handler |
 | No broker configured means the handlers run in-process | The tests and `uvicorn main:app` work without Kafka, with the same code and rules | A slightly different timing from the real thing |
-| The assistant still reads data straight from MongoDB | Simplest correct start | **Not yet** calling the other services over HTTP, as the plan intended (planned for later) |
+| The assistant calls job-svc, event-svc and student-svc over HTTP, forwarding the student's own login | The services check authorization themselves, so the assistant can never read or change what the student could not; it shows the services working as a system | Slower than a function call, and a service being down breaks that tool (it answers with a clear message) |
 
 ## 7. "If the grader asks you to change…"
 
@@ -140,7 +144,7 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
 | Do | Say |
 |---|---|
 | `make up` then `make ps` | "Thirteen long-running containers, all healthy: MongoDB, Kafka, six services, four workers and the gateway (plus a job that creates the topics and exits)." |
-| `make smoke` | "One real request per service through the gateway: 36 checks, including waiting for the workers." |
+| `make smoke` | "One real request per service through the gateway: 37 checks, including waiting for the workers." |
 | `make failures` | "The three failure cases against real Kafka: a duplicate event, a worker killed mid-processing, and a poison message." |
 | `docker compose stop p05-application-worker`, apply for a job (you get a success message), open *My applications* (empty), `docker compose start p05-application-worker`, refresh | "The request was accepted and is waiting in Kafka. Nothing is lost while the worker is down; when it returns, the application appears." |
 | `docker logs -f p05-application-worker` while applying | "Each event: handled, offset committed. Retries and dead-lettering show up here too." |
@@ -152,7 +156,7 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
 
 ## 9. Honest limits (say these before they are asked)
 
-- The assistant reads job and event data from MongoDB directly. Calling the other services over HTTP is planned.
+- The assistant reaches the platform over HTTP when deployed, but the tests and the all-in-one app use an in-process version of the same layer (tests check the two give the same answers).
 - Services share one database, so they are not independent in the strictest sense.
 - One MongoDB instance (no replica set), and no transactions across collections.
 - There is no "delete student" feature, so Lab 1's cascade-delete test became a unique-index test.
@@ -184,4 +188,4 @@ out for real (`/auth/logout` deletes it), and expiry is enforced by the server (
   that owns the job can fetch one, through an authenticated route that checks ownership (`get_owned_application`).
 - **How would you scale it?** Run more copies of a service; they share state only through MongoDB, so that works
   (the Kubernetes phase does exactly that).
-- **How do you know it works?** 335 tests, a 36-check smoke test through the real gateway, the Kafka failure cases against the real broker, and CI on every change.
+- **How do you know it works?** 335 tests, a 37-check smoke test through the real gateway, the Kafka failure cases against the real broker, and CI on every change.

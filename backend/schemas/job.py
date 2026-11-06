@@ -32,12 +32,13 @@ class JobDetailOut(JobOut):
     posting_date: Optional[date] = None
     company_description: Optional[str] = None
     company_contact_info: Optional[str] = None
+    company_location: Optional[str] = None
 
     @classmethod
     def from_job(cls, job):
         return cls(id=job.id, title=job.title, company_name=job.company.name, location=job.location,
                    category=job.category.value, salary=job.salary, deadline=job.deadline,
-                   description=job.description, posting_date=job.posting_date,
+                   description=job.description, posting_date=job.posting_date, company_location=job.company.location,
                    company_description=job.company.description, company_contact_info=job.company.contact_info)
 
 
@@ -84,3 +85,14 @@ class CompanyJobOut(BaseModel):
         return cls(id=job.id, title=job.title, category=job.category.value, posting_date=job.posting_date,
                    deadline=job.deadline, location=job.location, salary=job.salary,
                    description=job.description, applicant_count=applicant_count)
+
+
+class SavedJobOut(BaseModel):
+    """The answer to 'save this job': which job was saved."""
+    job_id: int
+    title: str
+    company_name: str
+
+    @classmethod
+    def from_job(cls, job):
+        return cls(job_id=job.id, title=job.title, company_name=job.company.name)

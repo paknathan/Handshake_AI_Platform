@@ -33,6 +33,18 @@ jobs:
             docker run --rm -i hadolint/hadolint < "$f"
           done
 
+  # The Kubernetes files, checked against the official Kubernetes schemas (the pytest suite checks the lab's own rules).
+  k8s-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render and validate every overlay
+        run: |
+          for overlay in base overlays/local overlays/aws; do
+            echo "== k8s/$overlay"
+            kubectl kustomize "k8s/$overlay" | docker run --rm -i ghcr.io/yannh/kubeconform:latest -strict -summary -ignore-missing-schemas
+          done
+
   backend-tests:
     runs-on: ubuntu-latest
     services:

@@ -160,6 +160,10 @@ services:
       <<: *service-env
       KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
       # Ollama runs on the host (it needs the GPU/CPU you have); the container reaches it through the host gateway.
+      # The assistant reaches jobs, events and preferences by calling these services over HTTP, as the logged-in student.
+      STUDENT_SERVICE_URL: http://p05-student-svc:9054
+      JOB_SERVICE_URL: http://p05-job-svc:9056
+      EVENT_SERVICE_URL: http://p05-event-svc:9058
       OLLAMA_HOST: ${OLLAMA_HOST_DOCKER:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
     depends_on:
@@ -169,6 +173,12 @@ services:
         condition: service_healthy
       p05-kafka-init:
         condition: service_completed_successfully
+      p05-student-svc:
+        condition: service_healthy
+      p05-job-svc:
+        condition: service_healthy
+      p05-event-svc:
+        condition: service_healthy
     ports:
       - "9059:9059"
     networks: [p05_net]

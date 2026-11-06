@@ -108,10 +108,13 @@ assistant/agent.py              run_assistant(): the hand-built loop, iteration 
                                 injection wrapper, confirmation gate (no agent framework)
 assistant/tools.py              the five tool schemas + implementations (always return a string)
 assistant/confirmation.py       confirm_action(tool_name, arguments, auto_approve=False)
+assistant/platform.py           how the assistant reaches jobs, events and preferences: over HTTP (deployed) or in-process (tests)
 assistant/model_client.py       ModelClient.complete(messages, tools) + OllamaModelClient:
                                 the ONLY code that talks to Ollama
 ```
-Tools run inside the assistant service and call the **services directly** (not the HTTP API). They catch every
+Tools do not query anything themselves: they ask the platform layer (`assistant/platform.py`), which calls the job, event and student
+services **over HTTP as the logged-in student** when the assistant runs as its own service (`HttpPlatform`), and calls the same
+service functions in-process in the tests and the all-in-one app (`DirectPlatform`). Both return the same data. Tools catch every
 exception and return a string. `save_job_or_event` uses `saved_service.save_job` for jobs and the existing
 `event_service.register_for_event` for events, so eligibility and duplicate rules are the same as in the UI.
 Which tool does what, and what each returns, is in `assistant/tools.py`.

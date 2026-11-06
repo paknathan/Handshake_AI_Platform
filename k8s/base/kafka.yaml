@@ -1,0 +1,150 @@
+# Kafka: one broker in KRaft mode (no ZooKeeper), inside the cluster, with its own disk. Only services in the cluster can
+# reach it (the name p05-kafka:9092); there is no public address and no login. A Job then creates the topics.
+apiVersion: v1
+kind: Service
+metadata:
+  name: p05-kafka
+  labels:
+    app: p05-kafka
+spec:
+  selector:
+    app: p05-kafka
+  ports:
+  - name: broker
+    port: 9092
+    targetPort: 9092
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p05-kafka-headless               # gives the StatefulSet its stable pod name
+  labels:
+    app: p05-kafka
+spec:
+  clusterIP: None
+  selector:
+    app: p05-kafka
+  ports:
+  - name: broker
+    port: 9092
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: p05-kafka
+  labels:
+    app: p05-kafka
+spec:
+  serviceName: p05-kafka-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p05-kafka
+  template:
+    metadata:
+      labels:
+        app: p05-kafka
+    spec:
+      securityContext:
+        fsGroup: 1000                     # lets the kafka user write to the disk
+      containers:
+      - name: kafka
+        image: apache/kafka:3.9.2
+        ports:
+        - containerPort: 9092
+        env:
+        - name: KAFKA_NODE_ID
+          value: "1"
+        - name: KAFKA_PROCESS_ROLES
+          value: broker,controller
+        - name: KAFKA_LISTENERS
+          value: INTERNAL://:9092,CONTROLLER://:9094
+        - name: KAFKA_ADVERTISED_LISTENERS     # the name clients are told to use: the Service, same as in Docker Compose
+          value: INTERNAL://p05-kafka:9092
+        - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+          value: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+        - name: KAFKA_INTER_BROKER_LISTENER_NAME
+          value: INTERNAL
+        - name: KAFKA_CONTROLLER_LISTENER_NAMES
+          value: CONTROLLER
+        - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+          value: 1@localhost:9094
+        - name: KAFKA_LOG_DIRS
+          value: /var/lib/kafka/data
+        - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+          value: "false"                  # topics are created on purpose, by the Job below
+        - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+          value: "1"                      # one broker, so everything has one replica
+        - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
+          value: "1"
+        - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
+          value: "1"
+        - name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS
+          value: "0"
+        - name: KAFKA_HEAP_OPTS
+          value: -Xms512m -Xmx512m
+        readinessProbe:
+          tcpSocket:
+            port: 9092
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket:
+            port: 9092
+          initialDelaySeconds: 60
+          periodSeconds: 20
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: "1"
+            memory: 1536Mi
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/kafka/data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 5Gi
+---
+# Creates the topics (3 partitions each), then finishes. Safe to run again: --if-not-exists. Keep this list equal to
+# backend/messaging/topics.py (a test checks that it is).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: p05-kafka-init
+  labels:
+    app: p05-kafka-init
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: p05-kafka-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: create-topics
+        image: apache/kafka:3.9.2
+        command: ["/bin/bash", "-c"]
+        args:
+        - |
+          until /opt/kafka/bin/kafka-topics.sh --bootstrap-server p05-kafka:9092 --list > /dev/null 2>&1; do
+            echo "waiting for Kafka..."; sleep 5
+          done
+          for topic in p05.application.created p05.application.updated p05.application.status_changed p05.event.registration_created p05.job.created p05.dlq; do
+            /opt/kafka/bin/kafka-topics.sh --bootstrap-server p05-kafka:9092 --create --if-not-exists --topic $topic --partitions 3 --replication-factor 1
+          done
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi

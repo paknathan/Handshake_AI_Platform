@@ -1,0 +1,62 @@
+# Deploy to AWS: build the 8 images, push them to ECR, apply the Kubernetes files to EKS, then smoke-test the public address.
+#
+# It runs only when YOU start it (Actions > Deploy to AWS > Run workflow) or push a tag like v1: never on a normal push, because
+# a running cluster costs money. It uses no stored AWS keys: GitHub proves who it is to AWS (OIDC) and AWS hands it a short-lived
+# role. One-time setup (the role and these two repository variables): infra/github-oidc.sh and docs/lab2/aws-runbook.md.
+#   Repository variables (Settings > Secrets and variables > Actions > Variables):  AWS_REGION, AWS_DEPLOY_ROLE_ARN
+#   Environment "aws" (Settings > Environments): add yourself as a required reviewer, so every deploy needs a click.
+name: Deploy to AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Image version tag (default: the short commit id)"
+        required: false
+  push:
+    tags: ["v*"]
+
+permissions:
+  id-token: write      # lets the job ask AWS for the short-lived role
+  contents: read
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false     # never cut a deploy in half
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: aws
+    timeout-minutes: 60
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Work out the version
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          [ -n "$VERSION" ] || VERSION="$(git rev-parse --short HEAD)"
+          echo "TAG=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Create the ECR repositories (safe to repeat)
+        run: infra/ecr.sh create
+
+      - name: Build and push the images
+        run: infra/ecr.sh push
+
+      - name: Deploy to EKS and wait until it is healthy
+        run: infra/deploy.sh
+
+      - name: Smoke test the public address
+        run: |
+          aws eks update-kubeconfig --name p05-handshake --region "$AWS_REGION"
+          HOST="$(kubectl get svc p05-frontend -n p05-handshake -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+          echo "Testing http://$HOST"
+          python3 scripts/smoke.py --base "http://$HOST/api" --direct ""

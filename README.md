@@ -116,11 +116,22 @@ dead-letter topic, and handle duplicates safely. `make failures` runs the three 
 real stack (duplicate event, worker killed mid-processing, poison message). Architecture diagram, flows, rules and
 limits: [docs/lab2/kafka.md](docs/lab2/kafka.md).
 
+**Part 1.2 to 1.6 (assistant over HTTP, Kubernetes, AWS): built and tested; deploying to AWS is yours to run.**
+- The assistant now reaches the platform **over HTTP**: it calls job-svc, event-svc and student-svc as the logged-in student
+  (`backend/assistant/platform.py`; its `/health` says whether it can reach them). The tests check it gives the same answers as the
+  in-process version.
+- `k8s/` describes the whole system for Kubernetes (namespace `p05-handshake`, every resource named `p05-…`, no secrets in the files,
+  resource limits and replicas set), with a `local` and an `aws` overlay; `backend/tests/test_kubernetes.py` enforces the lab's rules.
+- `infra/` creates the EKS cluster, pushes the images to ECR, deploys, seeds, and collects the evidence; `.github/workflows/deploy.yml`
+  does the same from GitHub with no stored AWS keys. **Follow [docs/lab2/aws-runbook.md](docs/lab2/aws-runbook.md)** (it uses your AWS
+  account and costs money while running). What the Kubernetes objects are and why: [docs/lab2/kubernetes.md](docs/lab2/kubernetes.md).
+- Diagrams for the report: `docs/lab2/diagrams/` (`kafka-architecture.png`, `system-architecture-aws.png`).
+
 ### Run the whole stack in Docker
 ```bash
 make up        # build the images, start MongoDB + Kafka + 6 services + 4 workers + gateway, wait until healthy
 make ps        # container status and health
-make smoke     # one request per service through the gateway (36 checks); add ARGS=--assistant to ask Ollama too
+make smoke     # one request per service through the gateway (37 checks); add ARGS=--assistant to ask Ollama too
 make failures  # the three Kafka failure cases (duplicate, worker killed, poison message)
 make dlq       # what is on the dead-letter topic
 make logs      # follow all logs
@@ -263,7 +274,9 @@ saved as empty. Each is fixed and covered by a test.
   requirements.txt  Makefile  docker-compose.yml  .env.example
   backend/        see below
   frontend/       the React app, plus its Dockerfile and the nginx gateway config
-  scripts/        smoke.py (36-check smoke test), kafka_failures.py (the 3 failure cases), check_repo_hygiene.sh
+  k8s/            Kubernetes files (kustomize): base + overlays/local + overlays/aws
+  infra/          EKS cluster, ECR push, deploy, seed and evidence scripts for AWS
+  scripts/        smoke.py (37-check smoke test), kafka_failures.py (the 3 failure cases, Docker or --k8s), check_repo_hygiene.sh
   docs/           guides (STUDENT_GUIDE, COMPANY_GUIDE, ARCHITECTURE), openapi.json,
                   lab1/ (report, screenshots, evidence), lab2/ (plan, weekly plan, explained, api tests)
   .github/        CI workflow

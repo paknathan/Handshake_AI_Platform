@@ -1,20 +1,15 @@
 """The tools the language model may call. The agent loop (agent.py) validates every call against the schema
 below, injects `student_id` itself (the model can never choose whose data to read) and gates `save_job_or_event`
 behind the student's confirmation. Every tool returns a plain string and never raises.
+
+The tools do not query anything themselves: they ask the platform layer (platform.py), which calls the job, event
+and student services over HTTP when it runs as its own service. A tool only validates its inputs and words the answer.
 """
-# assistant_tools.py
 from datetime import date
-from decimal import Decimal
 
-from bson.decimal128 import Decimal128
-
-from core import db as store
-from core.db import contains, day, get_database
+from assistant.platform import get_platform
 from core.exceptions import DomainError
-from models import Job, Event, Student
-from models.job import JobCategory
-from services import event_service, preferences_service, saved_service
-from services.loaders import attach_companies
+from models import JobCategory
 
 SEARCH_JOBS_SCHEMA = {
     "type": "function",
@@ -144,10 +139,14 @@ SAVE_JOB_OR_EVENT_SCHEMA = {
     }
 }
 
+def _money(value) -> str:
+    return "$" + format(float(value), ",.2f") if value is not None else "not listed"
+
+
 def get_student_preferences(student_id):
     """Return the current student's saved job and event preferences as a string."""
     try:
-        prefs = preferences_service.load_preferences(get_database(), student_id)
+        prefs = get_platform().preferences(student_id)
 
         if not prefs.get("has_preferences"):
             return "No preferences are saved for this student yet. Proceed by asking the student for their preferred city, job category, or skills."
@@ -157,7 +156,7 @@ def get_student_preferences(student_id):
             if key in ("has_preferences", "updated_at"):
                 continue
             if value is None or value == [] or value == "":
-                continue                      
+                continue
             if isinstance(value, (list, tuple)):
                 value = ", ".join(str(v) for v in value)
             lines.append(f"{key.replace('_', ' ')}: {value}")
@@ -169,58 +168,42 @@ def get_student_preferences(student_id):
 
 def search_jobs(student_id, title=None, company=None, category=None, city=None,
                 min_salary=None, skills=None, deadline_before=None, remote=None):
-    """Find open jobs. Builds a list of MongoDB conditions from whichever filters the model supplied (all optional)
-    and ANDs them: jobs whose deadline has passed are always left out (jobs with no deadline stay in); then
-    title, company, category, city, minimum salary, skills (matched in title or description) and a latest
-    deadline. Returns at most 10, soonest deadline first.
+    """Find open jobs matching whichever filters the model supplied (all optional, all combined): jobs whose deadline
+    has passed are always left out (jobs with no deadline stay in). Checks the category and the date first, then asks
+    the platform for at most 10 results, soonest deadline first.
     """
     try:
-        db = get_database()
-        today = date.today()
-        conditions = [{"$or": [{"deadline": None}, {"deadline": {"$gte": day(today)}}]}]
-
-        if remote:
-            conditions.append({"location": contains("remote")})
-        if title:
-            conditions.append({"title": contains(title)})
-        if company:
-            company_ids = [raw["_id"] for raw in db.companies.find({"name": contains(company)}, {"_id": 1})]
-            conditions.append({"company_id": {"$in": company_ids}})
+        valid_category = None
         if category:
             key = category.strip().lower().replace("-", "_").replace(" ", "_")
             try:
-                conditions.append({"category": JobCategory(key).value})
+                valid_category = JobCategory(key)
             except ValueError:
                 valid = ", ".join(c.value for c in JobCategory)
                 return f"No matching jobs found: '{category}' is not a valid category. Valid options are: {valid}."
-        if city:
-            conditions.append({"location": contains(city)})
-        if min_salary is not None:
-            conditions.append({"salary": {"$gte": Decimal128(Decimal(str(min_salary)))}})
-        if skills:
-            terms = [t.strip() for t in skills.split(",") if t.strip()]
-            conditions.append({"$or": [{field: contains(t)} for t in terms for field in ("title", "description")]})
+        before = None
         if deadline_before:
             try:
-                conditions.append({"deadline": {"$lte": day(date.fromisoformat(deadline_before))}})
+                before = date.fromisoformat(deadline_before)
             except ValueError:
                 return "Please provide the deadline date in YYYY-MM-DD format."
 
-        jobs = store.find(db, Job, {"$and": conditions}, sort=[("deadline", 1), ("_id", 1)], limit=10)
-        attach_companies(db, jobs)
+        jobs = get_platform().search_jobs(
+            title=title, company=company, category=valid_category.value if valid_category else None, city=city,
+            min_salary=min_salary, skills=skills, deadline_before=before, remote=bool(remote),
+            open_only=True, order="deadline", limit=10)
         if not jobs:
             return "No matching jobs were found matching these criteria."
-        lines = [
-            f"ID: {j.id} | Title: {j.title} | Company: {j.company.name} | "
-            f"Location: {j.location} | Category: {j.category.value} | "
-            f"Salary: {'$' + format(float(j.salary), ',.2f') if j.salary is not None else 'not listed'} | "
-            f"Deadline: {j.deadline.isoformat() if j.deadline else 'none'}"
+        return "\n".join(
+            f"ID: {j['id']} | Title: {j['title']} | Company: {j['company_name']} | "
+            f"Location: {j['location']} | Category: {j['category']} | "
+            f"Salary: {_money(j['salary'])} | Deadline: {j['deadline'] or 'none'}"
             for j in jobs
-        ]
-        return "\n".join(lines)
+        )
     except Exception:
         return "Search could not be completed right now. Please try refining your search terms."
-    
+
+
 def get_job_details(student_id, job_id):
     """Return one job, its company details, and recent posting info."""
     try:
@@ -229,73 +212,52 @@ def get_job_details(student_id, job_id):
         except (TypeError, ValueError):
             return f"Note: '{job_id}' is not a valid numeric job id. Please use an ID from search results."
 
-        db = get_database()
-        job = store.get(db, Job, job_id)
+        job = get_platform().job_details(job_id)
         if job is None:
             return f"No job was found with ID {job_id}."
-        attach_companies(db, [job])
 
-        c = job.company
-        company_name = c.name if c else "Unknown Company"
-        company_location = c.location if c else "Unknown Location"
-            
-        posted = job.posting_date
+        posted = date.fromisoformat(job["posting_date"]) if job.get("posting_date") else None
         days_ago = (date.today() - posted).days if posted else None
-            
         lines = [
-            f"Job ID: {job.id}",
-            f"Title: {job.title}",
-            f"Category: {job.category.value if hasattr(job.category, 'value') else job.category}",
-            f"Location: {job.location}",
-            f"Salary: {'$' + format(float(job.salary), ',.2f') if job.salary is not None else 'not listed'}",
-            f"Posted: {posted.isoformat() if posted else 'unknown'}"
-            + (f" ({days_ago} days ago)" if days_ago is not None else ""),
-            f"Deadline: {job.deadline.isoformat() if job.deadline else 'none'}",
-            f"Description: {job.description or 'none'}",
-            f"Company: {company_name} ({company_location})",
+            f"Job ID: {job['id']}",
+            f"Title: {job['title']}",
+            f"Category: {job['category']}",
+            f"Location: {job['location']}",
+            f"Salary: {_money(job['salary'])}",
+            f"Posted: {job['posting_date'] or 'unknown'}" + (f" ({days_ago} days ago)" if days_ago is not None else ""),
+            f"Deadline: {job['deadline'] or 'none'}",
+            f"Description: {job['description'] or 'none'}",
+            f"Company: {job['company_name']} ({job.get('company_location') or 'Unknown Location'})",
         ]
-        if c:
-            for label, attr in [("Company description", "description"), ("Contact email", "email"), ("Contact phone", "phone")]:
-                value = getattr(c, attr, None)
-                if value:
-                    lines.append(f"{label}: {value}")
+        if job.get("company_description"):
+            lines.append(f"Company description: {job['company_description']}")
+        if job.get("company_contact_info"):
+            lines.append(f"Company contact: {job['company_contact_info']}")
         return "\n".join(lines)
     except Exception:
         return f"Could not load details for job {job_id} at this time."  # Avoid 'Error' keyword
-    
-def search_events(student_id, name=None, city=None, date_from=None, date_to=None, major=None):
-    """Find upcoming events by name, city, date range, or major eligibility."""
-    try:
-        db = get_database()
-        today = date.today()
-        conditions = [{"date": {"$gte": day(today)}}]       # upcoming only
 
-        if name:
-            conditions.append({"name": contains(name)})
-        if city:
-            conditions.append({"location": contains(city)})
+
+def search_events(student_id, name=None, city=None, date_from=None, date_to=None, major=None):
+    """Find upcoming events by name, city, date range, or major eligibility (at most 10, soonest first)."""
+    try:
         try:
-            if date_from:
-                conditions.append({"date": {"$gte": day(date.fromisoformat(date_from))}})
-            if date_to:
-                conditions.append({"date": {"$lte": day(date.fromisoformat(date_to))}})
+            start = date.fromisoformat(date_from) if date_from else None
+            end = date.fromisoformat(date_to) if date_to else None
         except ValueError:
             return "Please provide event dates in YYYY-MM-DD format."
-        if major:
-            conditions.append({"$or": [{"eligibility": contains(major)}, {"eligibility": "All majors"}]})
 
-        events = store.find(db, Event, {"$and": conditions}, sort=[("date", 1), ("time", 1), ("_id", 1)], limit=10)
+        events = get_platform().search_events(q=name, city=city, date_from=start, date_to=end, major=major, limit=10)
         if not events:
             return "No matching upcoming events found."
-        lines = [
-            f"ID: {e.id} | Name: {e.name} | Date: {e.date.isoformat()}"
-            f"{' ' + e.time.strftime('%H:%M') if e.time else ''} | "
-            f"Location: {e.location} | Eligibility: {e.eligibility}"
+        return "\n".join(
+            f"ID: {e['id']} | Name: {e['name']} | Date: {e['date']}{' ' + e['time'][:5] if e.get('time') else ''} | "
+            f"Location: {e['location']} | Eligibility: {e['eligibility']}"
             for e in events
-        ]
-        return "\n".join(lines)
+        )
     except Exception:
         return "Event search could not be completed at this time."
+
 
 def save_job_or_event(student_id, item_type=None, item_id=None):
     """Save a job, or register for an event, for the current student.
@@ -310,20 +272,16 @@ def save_job_or_event(student_id, item_type=None, item_id=None):
             item_id = int(item_id)
         except (TypeError, ValueError):
             return f"'{item_id}' is not a valid numeric id."
-        db = get_database()
         if item_type == "job":
-            job = saved_service.save_job(db, student_id, item_id)
-            return f"Saved job #{item_id}: {job.title} at {job.company.name}."
-        student = store.get(db, Student, student_id)
-        if student is None:
-            return "Could not find the current student."
-        registration = event_service.register_for_event(db, student, item_id)
-        event = registration.event
-        return f"Registered for event #{item_id}: {event.name} on {event.date.isoformat()}."
+            job = get_platform().save_job(student_id, item_id)
+            return f"Saved job #{item_id}: {job['title']} at {job['company_name']}."
+        registration = get_platform().register_event(student_id, item_id)
+        return f"Registered for event #{item_id}: {registration['event_name']} on {registration['date']}."
     except DomainError as e:
         return f"Could not save: {e.message}"
     except Exception:
         return f"Unable to complete saving the {item_type or 'item'} right now."
+
 
 # Register them in your TOOL_REGISTRY dictionary
 TOOL_REGISTRY = {

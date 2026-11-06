@@ -79,7 +79,7 @@ backend/{core,models,schemas,services,assistant,routers,apps,tools,evals,docker,
 backend/workers/         # planned: Kafka consumers (one image, WORKER= selects which)
 frontend/{Dockerfile,nginx.conf.template}, frontend/src/store/   # store/ planned (Redux)
 k8s/base/ + k8s/overlays/{local,aws}/                            # planned (kustomize)
-infra/{eksctl-cluster.yaml, ecr.sh, restore.md}                  # planned
+infra/{eksctl-cluster.yaml, ecr.sh, deploy.sh, ...}; restore steps in docs/lab2/aws-runbook.md
 jmeter/{login,job_search,apply,event,assistant}.jmx + data/ + results/   # planned
 backend/evals/ (agent harness: cases, run, mock model)           # harness planned; Part B/C scripts exist
 scripts/{smoke.py, check_repo_hygiene.sh}                        # exist; seed_memory.py and trace_50.py planned
@@ -171,7 +171,7 @@ Rule: both partners must be able to explain and modify any file at the viva, so 
 - `infra/`: `eksctl` cluster file, ECR create script, `restore.md`, plus `make aws-up` and `make aws-down` (scale node group to 0 or delete cluster; keep manifests, seed scripts and evidence).
 - Push images through CI/CD (§4). Capture: ECR repos and images, EKS cluster, `kubectl get ns/pods/svc -n p05-handshake`, LB URL, and one end-to-end request with request and response (login, job search, apply, status in Kafka). Hide keys in every screenshot.
 - **Done when:** all pods Running and Ready on EKS; end-to-end request works through the LB.
-- **Restore rehearsal:** tear down and bring back from cold with `make aws-up`; time it and record in `infra/restore.md` (the viva requires this).
+- **Restore rehearsal:** tear down and bring back from cold with `make aws-up`; time it and record in `docs/lab2/aws-runbook.md` (restore steps) (the viva requires this).
 
 ### Phase 5: Three-layer memory and consolidation (Nov 9–12) · B · Part 3b, 5 pts
 - Collections `assistant_rules`, `student_memory` (`{student_id, date ISO, category, description}`), `conversations`.

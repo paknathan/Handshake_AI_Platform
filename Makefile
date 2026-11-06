@@ -3,7 +3,7 @@
 
 PYTHON ?= $(shell [ -x backend/venv/bin/python ] && echo backend/venv/bin/python || echo python3)
 
-.PHONY: help up down build logs ps smoke failures dlq mongo-up seed seed-load migrate test test-backend test-frontend lint hygiene check
+.PHONY: help up down build logs ps smoke failures dlq k8s-render k8s-secret aws-cluster-up aws-ecr aws-deploy aws-seed aws-evidence aws-failures aws-pause aws-resume aws-cluster-down mongo-up seed seed-load migrate test test-backend test-frontend lint hygiene check
 
 help:           ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -60,3 +60,39 @@ hygiene:        ## fail if venvs, node_modules, caches, .env or key files are tr
 	bash scripts/check_repo_hygiene.sh
 
 check: lint hygiene test ## what CI runs
+
+# ---- Kubernetes and AWS (see docs/lab2/aws-runbook.md). The aws-* targets use YOUR AWS login and cost money while running.
+k8s-render:     ## print the manifests an overlay produces: make k8s-render OVERLAY=aws (or local)
+	kubectl kustomize k8s/overlays/$(or $(OVERLAY),aws)
+
+k8s-secret:     ## create the MongoDB password Secret in the current cluster (MONGO_PASSWORD, or a random one)
+	kubectl create namespace p05-handshake --dry-run=client -o yaml | kubectl apply -f -
+	kubectl create secret generic p05-secrets -n p05-handshake --from-literal=MONGO_PASSWORD="$${MONGO_PASSWORD:-$$(openssl rand -hex 16)}"
+
+aws-cluster-up: ## create the EKS cluster (15-20 min): AWS_REGION=us-west-2 make aws-cluster-up
+	infra/cluster.sh up
+
+aws-ecr:        ## create the ECR repositories and push the 8 images: TAG=v1 make aws-ecr
+	infra/ecr.sh create
+	infra/ecr.sh push
+
+aws-deploy:     ## deploy to EKS and wait until healthy: TAG=v1 make aws-deploy
+	infra/deploy.sh
+
+aws-seed:       ## fill the cluster's empty database with the seed data (asks first); add ARGS="--scale load" for the big set
+	infra/seed.sh $(ARGS)
+
+aws-evidence:   ## save the text evidence for the report into docs/lab2/evidence/aws/
+	infra/evidence.sh
+
+aws-failures:   ## the three Kafka failure cases against the cluster
+	$(PYTHON) scripts/kafka_failures.py --k8s
+
+aws-pause:      ## stop the machines to stop paying (data disks are kept)
+	infra/cluster.sh pause
+
+aws-resume:     ## start the machines again
+	infra/cluster.sh resume
+
+aws-cluster-down: ## delete the cluster and everything in it (asks first)
+	infra/cluster.sh down
