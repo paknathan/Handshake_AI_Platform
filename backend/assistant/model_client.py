@@ -56,6 +56,23 @@ class ModelClient(ABC):
         tool_calls is an empty list when the model gave a final answer.
         """
 
+    def complete_json(self, messages: list) -> dict:
+        """Ask for a JSON object (no tools) and return it parsed. Raises ValueError if the answer holds none.
+        Used by the memory worker (learning and consolidation)."""
+        return parse_json_object(self.complete(messages)["content"])
+
+
+def parse_json_object(text: str) -> dict:
+    """The JSON object in a model's answer (tolerates ```json fences or a sentence around it)."""
+    text = _THINK_RE.sub("", text or "").strip()
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError("the answer contains no JSON object")
+    data = json.loads(text[start:end + 1])
+    if not isinstance(data, dict):
+        raise ValueError("the answer is not a JSON object")
+    return data
+
 
 class OllamaModelClient(ModelClient):
     """Ollama-backed implementation. All model calls in this project must
@@ -72,6 +89,14 @@ class OllamaModelClient(ModelClient):
         self.host = host
         self.temperature = temperature
         self.timeout = timeout
+
+    def complete_json(self, messages: list) -> dict:
+        """Ollama's JSON mode: the answer is constrained to valid JSON."""
+        payload = {"model": self.model, "messages": messages, "stream": False, "think": False, "format": "json",
+                   "options": {"temperature": self.temperature, "num_ctx": 8192}}
+        response = requests.post(f"{self.host}/api/chat", json=payload, timeout=self.timeout)
+        response.raise_for_status()
+        return parse_json_object(response.json().get("message", {}).get("content") or "")
 
     def complete(self, messages: list, tools: list | None = None) -> dict:
         payload = {

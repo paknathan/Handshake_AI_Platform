@@ -3,7 +3,7 @@
 
 PYTHON ?= $(shell [ -x backend/venv/bin/python ] && echo $(CURDIR)/backend/venv/bin/python || echo python3)
 
-.PHONY: help up down build logs ps smoke failures dlq k8s-render k8s-secret aws-cluster-up aws-ecr aws-deploy aws-seed aws-evidence aws-failures aws-pause aws-resume aws-cluster-down mongo-up seed seed-load migrate test test-backend test-frontend lint hygiene check
+.PHONY: help up down build logs ps smoke failures memory-demo dlq k8s-render k8s-secret aws-cluster-up aws-ecr aws-deploy aws-seed aws-evidence aws-failures aws-pause aws-resume aws-cluster-down mongo-up seed seed-load migrate test test-backend test-frontend lint hygiene check
 
 help:           ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -14,7 +14,7 @@ mongo-up:       ## start MongoDB on host port 9052 and wait until healthy
 build:          ## build the images (six services, the worker, the frontend/gateway)
 	docker compose build
 
-up:             ## build and start the whole stack (MongoDB, Kafka, six services, four workers, gateway), wait until healthy
+up:             ## build and start the whole stack (MongoDB, Kafka, six services, five workers, gateway), wait until healthy
 	docker compose up -d --build --wait
 
 down:           ## stop the stack (data volumes are kept)
@@ -31,6 +31,9 @@ smoke:          ## one request per service through the gateway (needs make up)
 
 failures:       ## the three Kafka failure cases against the running stack (needs make up); prefix MONGO_DB=... if you set it
 	$(PYTHON) scripts/kafka_failures.py
+
+memory-demo:    ## Part 3: seed 62 memory entries, consolidate through Kafka, verify (needs make up and Ollama); add ARGS="--email ..."
+	$(PYTHON) scripts/seed_memory.py $(ARGS)
 
 dlq:            ## show what is on the dead-letter topic (messages that failed for good)
 	docker exec p05-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic p05.dlq --from-beginning --timeout-ms 8000 --property print.headers=true

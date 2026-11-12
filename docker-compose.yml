@@ -18,12 +18,11 @@ x-service-env: &service-env
   MONGO_PASSWORD: ${MONGO_PASSWORD:-changeme}
   MONGO_DB: ${MONGO_DB:-p05_handshake}
 
-# One image, four workers: WORKER says which (see backend/workers/registry.py).
+# One image, five workers: WORKER says which (see backend/workers/registry.py). Only p05-application-worker builds the
+# image; the others reuse it. (Five services building the same tag in parallel race each other: "image already exists".)
 x-worker: &worker
-  build:
-    context: ./backend
-    dockerfile: docker/Dockerfile.worker
   image: p05-worker:dev
+  pull_policy: never              # built locally by p05-application-worker, never on a registry
   restart: unless-stopped
   networks: [p05_net]
   depends_on:
@@ -228,7 +227,7 @@ services:
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
-        for topic in p05.application.created p05.application.updated p05.application.status_changed p05.event.registration_created p05.job.created p05.dlq; do
+        for topic in p05.application.created p05.application.updated p05.application.status_changed p05.event.registration_created p05.job.created p05.memory.learn p05.memory.consolidate p05.dlq; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server p05-kafka:9092 --create --if-not-exists --topic $$topic --partitions 3 --replication-factor 1
         done
 
@@ -254,6 +253,10 @@ services:
   # The workers: they consume the topics and do the database writes behind the 202 replies.
   p05-application-worker:
     <<: *worker
+    build:                        # the one service that builds p05-worker:dev (see x-worker)
+      context: ./backend
+      dockerfile: docker/Dockerfile.worker
+    pull_policy: build
     container_name: p05-application-worker
     environment:
       <<: *service-env
@@ -285,6 +288,26 @@ services:
       <<: *service-env
       KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
       WORKER: job-index
+
+  # Learns from ended chat sessions and consolidates each student's memory (Part 3). It calls Ollama on the host,
+  # and one consolidation can take minutes, so its health check allows a 10-minute-old heartbeat.
+  p05-memory-worker:
+    <<: *worker
+    container_name: p05-memory-worker
+    environment:
+      <<: *service-env
+      KAFKA_BOOTSTRAP_SERVERS: p05-kafka:9092
+      WORKER: memory
+      OLLAMA_HOST: ${OLLAMA_HOST_DOCKER:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/p05-worker.alive') < 600 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
 
   # Lab 1 database, kept (read-only use) so backend/tools/migrate_mysql_to_mongo.py can copy it.
   mysql:

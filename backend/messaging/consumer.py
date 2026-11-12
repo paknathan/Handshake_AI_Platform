@@ -86,6 +86,9 @@ class KafkaSource:
             # If a worker dies, Kafka hands its partitions to another member after this long without a heartbeat.
             # (The default is 45 s; 10 s keeps a crashed worker's messages from waiting that long.)
             "session.timeout.ms": 10000,
+            # One message may take minutes (the memory worker waits for the model); allow 15 before the group
+            # decides this consumer is stuck (the default is 5).
+            "max.poll.interval.ms": 900000,
         })
         self._consumer.subscribe(topic_names)
 

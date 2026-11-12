@@ -163,3 +163,5 @@ def ensure_indexes(db: Database) -> None:
     db.notifications.create_index([("student_id", ASCENDING), ("_id", -1)])
     db.processed_events.create_index([("processed_at", ASCENDING)], expireAfterSeconds=7 * 24 * 3600)
     db.job_index.create_index([("company_id", ASCENDING)])
+    # Assistant memory: student_memory and conversations are keyed by student id; the consolidation audit is per student.
+    db.memory_consolidations.create_index([("student_id", ASCENDING), ("at", -1)])

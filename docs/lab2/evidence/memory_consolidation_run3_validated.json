@@ -1,0 +1,670 @@
+{
+  "student_id": 1,
+  "run_at": "2026-11-12T19:20:11.959995+00:00",
+  "method": "model+fallback",
+  "model": "qwen3:8b",
+  "seconds": 200.82,
+  "errors": [
+    "preference: 1 problem(s): inputs [12, 14] are in no entry and in no drop or resolve_contradiction decision; put each fact in an entry, or list it in a decision that says why it was dropped",
+    "preference: 1 problem(s): input [16] is used by 2 entries (\"Prefers working in San Jose\"; \"Prefers job locations in Santa Clara, Palo Alto, and San Jos\"); each input id may appear in ONE entry only, so a fact is never stated twice",
+    "constraint: 1 problem(s): inputs [3, 4, 7] are in no entry and in no drop or resolve_contradiction decision; put each fact in an entry, or list it in a decision that says why it was dropped",
+    "other: 1 problem(s): inputs [5, 6, 7, 8, 9] are in no entry and in no drop or resolve_contradiction decision; put each fact in an entry, or list it in a decision that says why it was dropped",
+    "other: 1 problem(s): you returned 9 entries; return at most 5"
+  ],
+  "before": [
+    {
+      "date": "2026-08-20",
+      "category": "education",
+      "description": "Expected graduation is May 2027"
+    },
+    {
+      "date": "2026-08-20",
+      "category": "education",
+      "description": "Majors in Statistics"
+    },
+    {
+      "date": "2026-08-20",
+      "category": "education",
+      "description": "Minors in Computer Science"
+    },
+    {
+      "date": "2026-08-21",
+      "category": "skill",
+      "description": "Knows SQL and pandas"
+    },
+    {
+      "date": "2026-08-21",
+      "category": "skill",
+      "description": "Knows Python"
+    },
+    {
+      "date": "2026-08-21",
+      "category": "skill",
+      "description": "Knows R"
+    },
+    {
+      "date": "2026-08-22",
+      "category": "preference",
+      "description": "Minimum acceptable salary is $60,000 a year"
+    },
+    {
+      "date": "2026-08-23",
+      "category": "constraint",
+      "description": "Is an international student on an F-1 visa"
+    },
+    {
+      "date": "2026-08-24",
+      "category": "goal",
+      "description": "Wants a data analyst internship for summer 2027"
+    },
+    {
+      "date": "2026-08-24",
+      "category": "goal",
+      "description": "Long-term goal is to become a data scientist"
+    },
+    {
+      "date": "2026-08-25",
+      "category": "preference",
+      "description": "Prefers large companies with more than 10,000 employees"
+    },
+    {
+      "date": "2026-08-26",
+      "category": "preference",
+      "description": "Prefers hybrid work"
+    },
+    {
+      "date": "2026-08-27",
+      "category": "preference",
+      "description": "Would also consider Santa Clara"
+    },
+    {
+      "date": "2026-08-27",
+      "category": "preference",
+      "description": "Would also consider Palo Alto"
+    },
+    {
+      "date": "2026-08-28",
+      "category": "preference",
+      "description": "Wants to work in San Jose"
+    },
+    {
+      "date": "2026-08-29",
+      "category": "other",
+      "description": "Speaks English and Spanish"
+    },
+    {
+      "date": "2026-09-01",
+      "category": "constraint",
+      "description": "Can work at most 10 hours a week during the semester"
+    },
+    {
+      "date": "2026-09-02",
+      "category": "skill",
+      "description": "Has used Tableau"
+    },
+    {
+      "date": "2026-09-02",
+      "category": "skill",
+      "description": "Is good with Excel pivot tables"
+    },
+    {
+      "date": "2026-09-03",
+      "category": "preference",
+      "description": "Enjoys building data visualizations"
+    },
+    {
+      "date": "2026-09-04",
+      "category": "constraint",
+      "description": "Has no car"
+    },
+    {
+      "date": "2026-09-04",
+      "category": "constraint",
+      "description": "Commutes by VTA light rail"
+    },
+    {
+      "date": "2026-09-05",
+      "category": "preference",
+      "description": "Prefers internships over full-time roles"
+    },
+    {
+      "date": "2026-09-07",
+      "category": "preference",
+      "description": "Prefers morning interviews"
+    },
+    {
+      "date": "2026-09-09",
+      "category": "goal",
+      "description": "Is interested in healthcare analytics"
+    },
+    {
+      "date": "2026-09-10",
+      "category": "preference",
+      "description": "Prefers employers that sponsor visas"
+    },
+    {
+      "date": "2026-09-11",
+      "category": "other",
+      "description": "Is a member of the data science club"
+    },
+    {
+      "date": "2026-09-12",
+      "category": "education",
+      "description": "Took a distributed systems course (DATA 260)"
+    },
+    {
+      "date": "2026-09-14",
+      "category": "skill",
+      "description": "Knows SQL and pandas"
+    },
+    {
+      "date": "2026-09-16",
+      "category": "skill",
+      "description": "Uses Git for class projects"
+    },
+    {
+      "date": "2026-09-18",
+      "category": "skill",
+      "description": "Has basic scikit-learn experience"
+    },
+    {
+      "date": "2026-09-20",
+      "category": "goal",
+      "description": "Wants to build a portfolio of three projects"
+    },
+    {
+      "date": "2026-09-22",
+      "category": "preference",
+      "description": "Prefers teams that use Python"
+    },
+    {
+      "date": "2026-09-24",
+      "category": "other",
+      "description": "Volunteers at a food bank on Saturdays"
+    },
+    {
+      "date": "2026-09-25",
+      "category": "constraint",
+      "description": "Is available to start in June 2027"
+    },
+    {
+      "date": "2026-10-01",
+      "category": "preference",
+      "description": "Is interested in fintech"
+    },
+    {
+      "date": "2026-10-02",
+      "category": "constraint",
+      "description": "Is an international student on an F-1 visa"
+    },
+    {
+      "date": "2026-10-03",
+      "category": "education",
+      "description": "Completed a campus SQL certification workshop"
+    },
+    {
+      "date": "2026-10-04",
+      "category": "constraint",
+      "description": "Needs CPT authorization before starting an internship"
+    },
+    {
+      "date": "2026-10-06",
+      "category": "skill",
+      "description": "Did A/B testing in a statistics class"
+    },
+    {
+      "date": "2026-10-07",
+      "category": "goal",
+      "description": "Is looking for a mentor in industry"
+    },
+    {
+      "date": "2026-10-08",
+      "category": "other",
+      "description": "Plays chess"
+    },
+    {
+      "date": "2026-10-09",
+      "category": "skill",
+      "description": "Knows SQL and pandas"
+    },
+    {
+      "date": "2026-10-11",
+      "category": "preference",
+      "description": "Likes making dashboards and charts"
+    },
+    {
+      "date": "2026-10-12",
+      "category": "preference",
+      "description": "Does not want sales roles"
+    },
+    {
+      "date": "2026-10-13",
+      "category": "skill",
+      "description": "Has some exposure to Spark"
+    },
+    {
+      "date": "2026-10-14",
+      "category": "other",
+      "description": "Attended the fall career fair"
+    },
+    {
+      "date": "2026-10-15",
+      "category": "preference",
+      "description": "Minimum acceptable salary is now $85,000 a year"
+    },
+    {
+      "date": "2026-10-17",
+      "category": "goal",
+      "description": "Wants to improve at technical interviews"
+    },
+    {
+      "date": "2026-10-18",
+      "category": "constraint",
+      "description": "Cannot work weekends during finals week"
+    },
+    {
+      "date": "2026-10-19",
+      "category": "preference",
+      "description": "Would like a job located in San Jose"
+    },
+    {
+      "date": "2026-10-21",
+      "category": "preference",
+      "description": "Prefers internships over full-time roles"
+    },
+    {
+      "date": "2026-10-22",
+      "category": "preference",
+      "description": "Likes companies with a strong mentoring culture"
+    },
+    {
+      "date": "2026-10-24",
+      "category": "goal",
+      "description": "Wants a health-tech data role"
+    },
+    {
+      "date": "2026-10-25",
+      "category": "other",
+      "description": "Presented a poster at a student research day"
+    },
+    {
+      "date": "2026-10-26",
+      "category": "skill",
+      "description": "Is learning Docker"
+    },
+    {
+      "date": "2026-10-28",
+      "category": "education",
+      "description": "Expected graduation moved to December 2026"
+    },
+    {
+      "date": "2026-10-30",
+      "category": "constraint",
+      "description": "Can work up to 20 hours a week during the semester"
+    },
+    {
+      "date": "2026-11-01",
+      "category": "other",
+      "description": "Asked about resume reviews twice"
+    },
+    {
+      "date": "2026-11-02",
+      "category": "preference",
+      "description": "Now prefers startups with fewer than 200 employees"
+    },
+    {
+      "date": "2026-11-03",
+      "category": "other",
+      "description": "Prefers short answers from the assistant"
+    },
+    {
+      "date": "2026-11-04",
+      "category": "other",
+      "description": "Is preparing for a data analyst interview"
+    }
+  ],
+  "after": [
+    {
+      "date": "2026-09-22",
+      "category": "preference",
+      "description": "Prefers teams that use Python"
+    },
+    {
+      "date": "2026-10-01",
+      "category": "preference",
+      "description": "Is interested in fintech"
+    },
+    {
+      "date": "2026-10-11",
+      "category": "preference",
+      "description": "Likes making dashboards and charts"
+    },
+    {
+      "date": "2026-10-12",
+      "category": "preference",
+      "description": "Does not want sales roles"
+    },
+    {
+      "date": "2026-10-15",
+      "category": "preference",
+      "description": "Minimum acceptable salary is now $85,000 a year"
+    },
+    {
+      "date": "2026-10-19",
+      "category": "preference",
+      "description": "Would like a job located in San Jose"
+    },
+    {
+      "date": "2026-10-21",
+      "category": "preference",
+      "description": "Prefers internships over full-time roles"
+    },
+    {
+      "date": "2026-10-22",
+      "category": "preference",
+      "description": "Likes companies with a strong mentoring culture"
+    },
+    {
+      "date": "2026-11-02",
+      "category": "preference",
+      "description": "Now prefers startups with fewer than 200 employees"
+    },
+    {
+      "date": "2026-10-17",
+      "category": "goal",
+      "description": "Wants to build a portfolio, find a mentor, and improve technical interview skills"
+    },
+    {
+      "date": "2026-10-24",
+      "category": "goal",
+      "description": "Aiming to become a data scientist in healthcare analytics"
+    },
+    {
+      "date": "2026-10-26",
+      "category": "skill",
+      "description": "Knows SQL, Python, R, Tableau, Excel pivot tables, Git, scikit-learn, A/B testing, Spark, and is learning Docker"
+    },
+    {
+      "date": "2026-08-20",
+      "category": "education",
+      "description": "Majors in Statistics and minors in Computer Science"
+    },
+    {
+      "date": "2026-10-03",
+      "category": "education",
+      "description": "Took a distributed systems course and completed a campus SQL certification workshop"
+    },
+    {
+      "date": "2026-10-28",
+      "category": "education",
+      "description": "Expected graduation is December 2026"
+    },
+    {
+      "date": "2026-09-25",
+      "category": "constraint",
+      "description": "Is available to start in June 2027"
+    },
+    {
+      "date": "2026-10-02",
+      "category": "constraint",
+      "description": "Is an international student on an F-1 visa"
+    },
+    {
+      "date": "2026-10-04",
+      "category": "constraint",
+      "description": "Needs CPT authorization before starting an internship"
+    },
+    {
+      "date": "2026-10-30",
+      "category": "constraint",
+      "description": "Can work up to 20 hours a week during the semester"
+    },
+    {
+      "date": "2026-10-25",
+      "category": "other",
+      "description": "Presented a poster at a student research day"
+    },
+    {
+      "date": "2026-11-01",
+      "category": "other",
+      "description": "Asked about resume reviews twice"
+    },
+    {
+      "date": "2026-11-03",
+      "category": "other",
+      "description": "Prefers short answers from the assistant"
+    },
+    {
+      "date": "2026-11-04",
+      "category": "other",
+      "description": "Is preparing for a data analyst interview"
+    }
+  ],
+  "decisions": [
+    {
+      "action": "merge_duplicates",
+      "ids": [
+        4,
+        29,
+        43
+      ],
+      "kept": null,
+      "by": "code",
+      "reason": "same category and the same words: merged, newest date kept"
+    },
+    {
+      "action": "merge_duplicates",
+      "ids": [
+        8,
+        37
+      ],
+      "kept": null,
+      "by": "code",
+      "reason": "same category and the same words: merged, newest date kept"
+    },
+    {
+      "action": "merge_duplicates",
+      "ids": [
+        23,
+        52
+      ],
+      "kept": null,
+      "by": "code",
+      "reason": "same category and the same words: merged, newest date kept"
+    },
+    {
+      "action": "fallback",
+      "ids": [
+        7,
+        11,
+        12,
+        13,
+        14,
+        15,
+        20,
+        23,
+        24,
+        26,
+        33,
+        36,
+        44,
+        45,
+        48,
+        51,
+        52,
+        53,
+        60
+      ],
+      "kept": null,
+      "by": "code",
+      "category": "preference",
+      "reason": "model answer rejected twice; kept the newest 9 entries"
+    },
+    {
+      "action": "merge_duplicates",
+      "ids": [
+        9,
+        10,
+        25,
+        54
+      ],
+      "kept": 54,
+      "reason": "Combined related goals about data science and healthcare analytics",
+      "by": "model",
+      "category": "goal"
+    },
+    {
+      "action": "combine",
+      "ids": [
+        32,
+        41,
+        49
+      ],
+      "kept": 49,
+      "reason": "Combined related goals about portfolio, mentorship, and interview skills",
+      "by": "model",
+      "category": "goal"
+    },
+    {
+      "action": "resolve_contradiction",
+      "ids": [
+        1,
+        57
+      ],
+      "kept": 57,
+      "reason": "Newer graduation date overrides older one",
+      "by": "model",
+      "category": "education"
+    },
+    {
+      "action": "combine",
+      "ids": [
+        2,
+        3
+      ],
+      "kept": null,
+      "reason": "Combined related majors and minors",
+      "by": "model",
+      "category": "education"
+    },
+    {
+      "action": "combine",
+      "ids": [
+        28,
+        38
+      ],
+      "kept": null,
+      "reason": "Combined related coursework achievements",
+      "by": "model",
+      "category": "education"
+    },
+    {
+      "action": "resolve_contradiction",
+      "ids": [
+        17,
+        58
+      ],
+      "kept": 58,
+      "reason": "Newer date overrides older work hour limit",
+      "by": "model",
+      "category": "constraint"
+    },
+    {
+      "action": "drop",
+      "ids": [
+        21,
+        22,
+        50
+      ],
+      "kept": null,
+      "reason": "No relevant constraint found for these facts",
+      "by": "model",
+      "category": "constraint"
+    },
+    {
+      "action": "fallback",
+      "ids": [
+        16,
+        27,
+        34,
+        42,
+        47,
+        55,
+        59,
+        61,
+        62
+      ],
+      "kept": null,
+      "by": "code",
+      "category": "other",
+      "reason": "model answer rejected twice; kept the newest 4 entries"
+    },
+    {
+      "action": "dropped",
+      "ids": [
+        7,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        20,
+        21,
+        22,
+        24,
+        26,
+        27,
+        34,
+        42,
+        47,
+        50
+      ],
+      "kept": null,
+      "by": "check",
+      "reason": "input entries that no output entry names in its \"from\" list"
+    }
+  ],
+  "checks": [
+    {
+      "check": "fewer than 40 entries",
+      "passed": true,
+      "detail": "23 entries"
+    },
+    {
+      "check": "duplicate merged and kept: \"Knows SQL and pandas\" (x3)",
+      "passed": false,
+      "detail": "0 entry mentions 'pandas'"
+    },
+    {
+      "check": "duplicate merged and kept: \"Is an international student on an F-1 visa\" (x2)",
+      "passed": true,
+      "detail": "1 entry mentions 'F-1'"
+    },
+    {
+      "check": "duplicate merged and kept: \"Prefers internships over full-time roles\" (x2)",
+      "passed": true,
+      "detail": "1 entry mentions 'full-time'"
+    },
+    {
+      "check": "contradiction resolved: \"Expected graduation is May 2027\" -> \"Expected graduation moved to December 2026\"",
+      "passed": true,
+      "detail": "newer fact kept, older one gone"
+    },
+    {
+      "check": "contradiction resolved: \"Minimum acceptable salary is $60,000 a year\" -> \"Minimum acceptable salary is now $85,000 a year\"",
+      "passed": true,
+      "detail": "newer fact kept, older one gone"
+    },
+    {
+      "check": "contradiction resolved: \"Prefers large companies with more than 10,000 employees\" -> \"Now prefers startups with fewer than 200 employees\"",
+      "passed": true,
+      "detail": "newer fact kept, older one gone"
+    },
+    {
+      "check": "contradiction resolved: \"Can work at most 10 hours a week during the semester\" -> \"Can work up to 20 hours a week during the semester\"",
+      "passed": true,
+      "detail": "newer fact kept, older one gone"
+    }
+  ]
+}
