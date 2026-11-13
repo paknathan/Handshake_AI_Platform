@@ -20,3 +20,16 @@ export async function applyToJob(jobId, resumeFile) {
   // No manual Content-Type: the browser adds the multipart boundary for FormData bodies.
   return (await apiClient.post(`/jobs/${jobId}/apply`, body)).data
 }
+
+/** The logged-in student's saved jobs, most recently saved first. */
+export async function listSavedJobs() {
+  return (await apiClient.get('/jobs/saved')).data
+}
+
+export async function saveJob(jobId) {
+  return (await apiClient.post(`/jobs/${jobId}/save`)).data
+}
+
+export async function unsaveJob(jobId) {
+  await apiClient.delete(`/jobs/${jobId}/save`)
+}

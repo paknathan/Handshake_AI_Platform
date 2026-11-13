@@ -4,7 +4,7 @@ ending when the student logs in again, learning from it, and consolidation. A sc
 """
 import pytest
 from helpers import student_client
-from test_agent import FakeModel, say
+from test_agent import FakeModel, call, say, use
 
 from assistant import agent, memory
 from messaging import topics
@@ -284,3 +284,14 @@ def test_learned_entries_are_cleaned_and_secrets_refused():
     assert found == [{"date": "2026-11-11", "category": "preference", "description": "Prefers remote-friendly teams"},
                      {"date": "2026-11-11", "category": "other", "description": "Plays chess"}]
     assert memory.learn_from_messages(["   "], model) == []
+
+
+def test_with_memory_a_job_question_needs_a_real_search_not_just_a_promise():
+    """Seen live: preferences came back empty, the model said "Let me search ... in San Jose" and stopped."""
+    model = FakeModel(use(call("get_student_preferences")), say("I'll use your memory. Let me search for you."),
+                      use(call("search_jobs", city="San Jose")), say("Here are internships in San Jose."))
+    stats = agent.RunStats()
+    context = "LEARNED MEMORY\n<student_memory>\n2026-10-19 | preference | Would like a job located in San Jose\n</student_memory>"
+    reply = agent.run_assistant("find me data internships", [], client=model, stats=stats, memory_context=context)
+    assert reply == "Here are internships in San Jose." and stats.repairs_attempted == 1
+    assert [c["name"] for c in stats.tool_calls] == ["get_student_preferences", "search_jobs"]

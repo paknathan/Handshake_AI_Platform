@@ -7,7 +7,8 @@ from .job import JobOut, JobDetailOut, JobCreate, CompanyJobOut, SavedJobOut
 from .application import ApplicationOut, ApplicantOut, ApplicationStatusUpdate
 from .event import EventOut, EventDetailOut, RegistrationOut, EventCreate, CompanyEventOut, EventRegistrantOut
 from .preferences import PreferencesIn, PreferencesOut
-from .assistant import AssistantChatRequest, AssistantChatResponse, AssistantConfirmRequest, PendingAction
+from .assistant import (AssistantChatRequest, AssistantChatResponse, AssistantConfirmRequest, AssistantConversationOut,
+                        ChatMessage, PendingAction, TokenUsage)
 
 __all__ = [
     "StudentSignup",
@@ -44,5 +45,8 @@ __all__ = [
     "AssistantChatRequest",
     "AssistantChatResponse",
     "AssistantConfirmRequest",
+    "AssistantConversationOut",
+    "ChatMessage",
+    "TokenUsage",
     "PendingAction",
 ]

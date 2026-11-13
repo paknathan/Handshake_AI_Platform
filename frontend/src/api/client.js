@@ -11,7 +11,7 @@ import axios from 'axios'
  * - Every failure is turned into an ApiError, so the rest of the app (services,
  *   pages) never has to look inside an Axios error.
  */
-export const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
+export const API_BASE_URL = import.meta.env?.VITE_API_URL ?? '/api' // ?. so Node (the store tests) can load this file
 
 /** A failed API call: `status` (null if the server was unreachable), `message`, and the raw `detail`. */
 export class ApiError extends Error {

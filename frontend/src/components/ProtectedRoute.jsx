@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom'
-import { useStudentAuth } from '../context/StudentAuthContext.jsx'
+import { useStudentAuth } from '../store/authHooks.js'
 
 /** Redirects to /student/login unless a student is logged in. */
 export default function ProtectedRoute({ children }) {

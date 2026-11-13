@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { useStudentAuth } from '../../context/StudentAuthContext.jsx'
+import { useStudentAuth } from '../../store/authHooks.js'
 import AuthLayout from '../../components/AuthLayout.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 

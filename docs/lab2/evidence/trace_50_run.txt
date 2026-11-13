@@ -1,0 +1,99 @@
+Run at 2026-11-12 13:37:51: 50 assistant requests as student 1 through http://localhost:9050/api
+(restored from the terminal output: the file was later overwritten by two --n 1 runs)
+[ 1/50] 200    12624 ms  Find me internships in San Jose.
+[ 2/50] 200    56225 ms  Any upcoming career events?
+[ 3/50] 200    19465 ms  What are my saved preferences?
+[ 4/50] 200    39034 ms  Find full-time data jobs.
+[ 5/50] 200    15983 ms  Find me a job at Google.
+[ 6/50] 200     4825 ms  Tell me about the first job you found.
+[ 7/50] 200    47431 ms  Find events in Palo Alto next month.
+[ 8/50] 200    23207 ms  Find part-time jobs paying over $20,000.
+[ 9/50] 200     8499 ms  Hello! What can you help me with?
+[10/50] 200    77359 ms  Find on-campus jobs.
+[11/50] 200    21536 ms  Find me internships in San Jose.
+[12/50] 200    43858 ms  Any upcoming career events?
+[13/50] 200    12081 ms  What are my saved preferences?
+[14/50] 200    32259 ms  Find full-time data jobs.
+[15/50] 200    13238 ms  Find me a job at Google.
+[16/50] 200     4951 ms  Tell me about the first job you found.
+[17/50] 200    44926 ms  Find events in Palo Alto next month.
+[18/50] 200    59872 ms  Find part-time jobs paying over $20,000.
+[19/50] 200    23502 ms  Hello! What can you help me with?
+[20/50] 200    69781 ms  Find on-campus jobs.
+[21/50] 200    31675 ms  Find me internships in San Jose.
+[22/50] 200    54433 ms  Any upcoming career events?
+[23/50] 200    23218 ms  What are my saved preferences?
+[24/50] 200    27949 ms  Find full-time data jobs.
+[25/50] 200    11137 ms  Find me a job at Google.
+[26/50] 200    10583 ms  Tell me about the first job you found.
+[27/50] 200    73284 ms  Find events in Palo Alto next month.
+[28/50] 200    52516 ms  Find part-time jobs paying over $20,000.
+[29/50] 200   145487 ms  Hello! What can you help me with?
+[30/50] 200    35423 ms  Find on-campus jobs.
+[31/50] 200    25688 ms  Find me internships in San Jose.
+[32/50] 200    54589 ms  Any upcoming career events?
+[33/50] 200    23645 ms  What are my saved preferences?
+[34/50] 200    26006 ms  Find full-time data jobs.
+[35/50] 200    10959 ms  Find me a job at Google.
+[36/50] 200    10817 ms  Tell me about the first job you found.
+[37/50] 200    73182 ms  Find events in Palo Alto next month.
+[38/50] 200    47398 ms  Find part-time jobs paying over $20,000.
+[39/50] 200   137637 ms  Hello! What can you help me with?
+[40/50] 200    32270 ms  Find on-campus jobs.
+[41/50] 200    22722 ms  Find me internships in San Jose.
+[42/50] 200    52565 ms  Any upcoming career events?
+[43/50] 200    22673 ms  What are my saved preferences?
+[44/50] 200    21318 ms  Find full-time data jobs.
+[45/50] 200    10911 ms  Find me a job at Google.
+[46/50] 200    10022 ms  Tell me about the first job you found.
+[47/50] 200    69190 ms  Find events in Palo Alto next month.
+[48/50] 200    44942 ms  Find part-time jobs paying over $20,000.
+[49/50] 200   136178 ms  Hello! What can you help me with?
+[50/50] 200    59721 ms  Find on-campus jobs.
+
+all 50 sent in 1989 s
+
+50 traces found: 50 ok, 0 failed
+
+stage              mean ms    p50 ms    p95 ms    share
+queue_wait              50        26       189    0.1%
+model_inference      39607     27755    136036   99.7%
+tool_execution          47        23       252    0.1%
+database                21        14        42    0.1%
+other                    7         2        34    0.0%
+TOTAL                39733     27913    136137
+
+Dominant stage: model_inference (100% of all request time).
+
+One successful trace (the median one):
+trace 91ad2daf32b8495cbcfbac422006267a  status=ok  total=31644 ms  kind=chat  message='Find me internships in San Jose.'
+  per stage: queue_wait 41 ms, model_inference 31526 ms, tool_execution 48 ms, database 26 ms, other 3 ms
+  model calls: 4  tools: ['get_student_preferences', 'search_jobs']  retries: 0  tokens: {'prompt': 8794, 'completion': 181, 'context_percent': 30.1}
+  spans in order:
+    database         load conversation                3.5 ms
+    database         memory context                   8.0 ms
+    model_inference  model                        10894.4 ms
+    queue_wait       model                           14.5 ms
+    tool_execution   get_student_preferences         11.8 ms
+    model_inference  model                         5610.6 ms
+    queue_wait       model                            5.6 ms
+    model_inference  model                         5400.9 ms
+    queue_wait       model                            5.9 ms
+    tool_execution   search_jobs                     36.4 ms
+    model_inference  model                         9619.7 ms
+    queue_wait       model                           15.2 ms
+    database         save conversation               14.6 ms
+
+The slowest requests (29, 39, 49: about 140 s) were the 9th message after /new: the context passed 60 %, so the
+answer was preceded by an automatic compaction. scripts/trace_50.py --show 0f2095fe836e46d2bbc6715d641b8fd0:
+trace 0f2095fe836e46d2bbc6715d641b8fd0  status=ok  total=145467 ms  kind=chat  message='Hello! What can you help me with?'
+  per stage: queue_wait 21 ms, model_inference 145426 ms, tool_execution 0 ms, database 13 ms, other 7 ms
+  model calls: 1  tools: []  retries: 0  tokens: {'prompt': 2778, 'completion': 47, 'context_percent': 34.5}
+  spans in order:
+    database         load conversation                1.8 ms
+    model_inference  compaction                  127418.8 ms
+    queue_wait       compaction                      10.2 ms
+    database         memory context                   5.0 ms
+    model_inference  model                        18007.2 ms
+    queue_wait       model                           10.9 ms
+    database         save conversation                6.1 ms

@@ -1,31 +1,37 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import * as eventService from '../../services/eventService.js'
+import { useDispatch, useSelector } from 'react-redux'
+import {
+  fetchEvent, fetchRegistrations, registerForEvent, selectEventDetail, selectEventDetailStatus, selectIsRegistered,
+  selectRegistrationsState,
+} from '../../store/eventsSlice.js'
 import errorMessage from '../../utils/errorMessage.js'
 import { dateParts, formatDate, formatTime } from '../../utils/format.js'
 
 export default function EventDetails() {
   const { eventId } = useParams()
-  const [event, setEvent] = useState(null)
-  const [notFound, setNotFound] = useState(false)
+  const dispatch = useDispatch()
+  const event = useSelector((state) => selectEventDetail(state, eventId))
+  const notFound = useSelector((state) => selectEventDetailStatus(state, eventId)) === 'failed'
+  const registered = useSelector((state) => selectIsRegistered(state, eventId))
+  const registrationsStatus = useSelector(selectRegistrationsState).status
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('success')
   const [registering, setRegistering] = useState(false)
 
   useEffect(() => {
-    setNotFound(false)
-    setEvent(null)
-    eventService
-      .getEvent(eventId)
-      .then(setEvent)
-      .catch(() => setNotFound(true))
-  }, [eventId])
+    dispatch(fetchEvent(eventId))
+  }, [eventId, dispatch])
+
+  useEffect(() => {
+    if (registrationsStatus === 'idle') dispatch(fetchRegistrations()) // to know whether you are already registered
+  }, [registrationsStatus, dispatch])
 
   async function handleRegister() {
     setRegistering(true)
     setMessage('')
     try {
-      await eventService.registerForEvent(eventId)
+      await dispatch(registerForEvent(eventId)).unwrap()
       setMessage('You are registered!')
       setMessageType('success')
     } catch (err) {
@@ -59,8 +65,8 @@ export default function EventDetails() {
         <h5>About this event</h5>
         <p style={{ whiteSpace: 'pre-wrap' }}>{event.description || 'No description provided.'}</p>
         {message && <div className={`alert alert-${messageType}`}>{message}</div>}
-        <button className="btn btn-primary" onClick={handleRegister} disabled={registering}>
-          {registering ? 'Registering...' : 'Register'}
+        <button className="btn btn-primary" onClick={handleRegister} disabled={registering || registered}>
+          {registered ? 'Registered ✓' : registering ? 'Registering...' : 'Register'}
         </button>
       </div>
     </div>

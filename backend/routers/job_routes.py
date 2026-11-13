@@ -1,9 +1,9 @@
-"""Jobs, as a logged-in student sees them: search, details, save (job-svc). Applying is in application_routes.py."""
+"""Jobs, as a logged-in student sees them: search, details, saved jobs (job-svc). Applying is in application_routes.py."""
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response, status
 from pymongo.database import Database
 
 from core.db import get_db
@@ -39,6 +39,12 @@ def search_jobs(
     return [JobOut.from_job(j) for j in jobs]
 
 
+@router.get("/saved", response_model=list[JobOut])
+def list_saved_jobs(student: Student = Depends(get_current_student), db: Database = Depends(get_db)):
+    """The logged-in student's saved jobs, most recently saved first. Declared before /{job_id} so it is matched first."""
+    return [JobOut.from_job(j) for j in saved_service.list_saved_jobs(db, student.id)]
+
+
 @router.get("/{job_id}", response_model=JobDetailOut)
 def get_job_details(
     job_id: int,
@@ -56,3 +62,10 @@ def save_job(
 ):
     """Save a job for the logged-in student (the assistant calls this after the student confirms)."""
     return SavedJobOut.from_job(saved_service.save_job(db, student.id, job_id))
+
+
+@router.delete("/{job_id}/save", status_code=status.HTTP_204_NO_CONTENT)
+def unsave_job(job_id: int, student: Student = Depends(get_current_student), db: Database = Depends(get_db)):
+    """Remove a job from the logged-in student's saved jobs."""
+    saved_service.unsave_job(db, student.id, job_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

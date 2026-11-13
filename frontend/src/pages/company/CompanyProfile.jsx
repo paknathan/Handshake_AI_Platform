@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as companyService from '../../services/companyService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
-import { useCompanyAuth } from '../../context/CompanyAuthContext.jsx'
+import { useCompanyAuth } from '../../store/authHooks.js'
 
 const REQUIRED_FIELDS = ['name', 'email'] // backend rejects null/empty for these
 const OPTIONAL_FIELDS = ['location', 'contact_info', 'description']

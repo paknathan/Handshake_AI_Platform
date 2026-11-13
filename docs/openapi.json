@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Handshake Lab 1 \u2014 Pair 05",
+    "title": "Handshake Lab 2 \u2014 Pair 05 (all services)",
     "version": "0.1.0"
   },
   "paths": {
@@ -308,86 +308,6 @@
         }
       }
     },
-    "/students/me/applications": {
-      "get": {
-        "tags": [
-          "students"
-        ],
-        "summary": "List My Applications",
-        "operationId": "list_my_applications_students_me_applications_get",
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/ApplicationStatus"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Pending | Reviewed | Declined",
-              "title": "Status"
-            },
-            "description": "Pending | Reviewed | Declined"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ApplicationOut"
-                  },
-                  "title": "Response List My Applications Students Me Applications Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/students/me/registrations": {
-      "get": {
-        "tags": [
-          "students"
-        ],
-        "summary": "List My Registrations",
-        "operationId": "list_my_registrations_students_me_registrations_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/RegistrationOut"
-                  },
-                  "type": "array",
-                  "title": "Response List My Registrations Students Me Registrations Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/students": {
       "get": {
         "tags": [
@@ -577,6 +497,56 @@
         }
       }
     },
+    "/students/me/registrations": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "List My Registrations",
+        "operationId": "list_my_registrations_students_me_registrations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RegistrationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List My Registrations Students Me Registrations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/students/me/notifications": {
+      "get": {
+        "tags": [
+          "students"
+        ],
+        "summary": "List My Notifications",
+        "operationId": "list_my_notifications_students_me_notifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List My Notifications Students Me Notifications Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/jobs": {
       "get": {
         "tags": [
@@ -638,6 +608,158 @@
               "title": "City"
             },
             "description": "Filter by job location"
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 150
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Match against the job title only",
+              "title": "Title"
+            },
+            "description": "Match against the job title only"
+          },
+          {
+            "name": "company",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 150
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Match against the company name only",
+              "title": "Company"
+            },
+            "description": "Match against the company name only"
+          },
+          {
+            "name": "min_salary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "At least this salary",
+              "title": "Min Salary"
+            },
+            "description": "At least this salary"
+          },
+          {
+            "name": "skills",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated; matches title or description",
+              "title": "Skills"
+            },
+            "description": "Comma-separated; matches title or description"
+          },
+          {
+            "name": "deadline_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deadline on or before this date (YYYY-MM-DD)",
+              "title": "Deadline Before"
+            },
+            "description": "Deadline on or before this date (YYYY-MM-DD)"
+          },
+          {
+            "name": "remote",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only jobs whose location mentions remote",
+              "default": false,
+              "title": "Remote"
+            },
+            "description": "Only jobs whose location mentions remote"
+          },
+          {
+            "name": "open_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Leave out jobs whose deadline has passed",
+              "default": false,
+              "title": "Open Only"
+            },
+            "description": "Leave out jobs whose deadline has passed"
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "deadline"
+              ],
+              "type": "string",
+              "description": "newest | deadline (soonest first)",
+              "default": "newest",
+              "title": "Order"
+            },
+            "description": "newest | deadline (soonest first)"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "description": "At most this many results (0 = all)",
+              "default": 0,
+              "title": "Limit"
+            },
+            "description": "At most this many results (0 = all)"
           }
         ],
         "responses": {
@@ -661,6 +783,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/saved": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "List Saved Jobs",
+        "description": "The logged-in student's saved jobs, most recently saved first. Declared before /{job_id} so it is matched first.",
+        "operationId": "list_saved_jobs_jobs_saved_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Saved Jobs Jobs Saved Get"
                 }
               }
             }
@@ -710,10 +858,87 @@
         }
       }
     },
-    "/jobs/{job_id}/apply": {
+    "/jobs/{job_id}/save": {
       "post": {
         "tags": [
           "jobs"
+        ],
+        "summary": "Save Job",
+        "description": "Save a job for the logged-in student (the assistant calls this after the student confirms).",
+        "operationId": "save_job_jobs__job_id__save_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Unsave Job",
+        "description": "Remove a job from the logged-in student's saved jobs.",
+        "operationId": "unsave_job_jobs__job_id__save_delete",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}/apply": {
+      "post": {
+        "tags": [
+          "applications"
         ],
         "summary": "Apply To Job",
         "operationId": "apply_to_job_jobs__job_id__apply_post",
@@ -739,7 +964,114 @@
           }
         },
         "responses": {
-          "201": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/students/me/applications": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "List My Applications",
+        "operationId": "list_my_applications_students_me_applications_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ApplicationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pending | Reviewed | Declined",
+              "title": "Status"
+            },
+            "description": "Pending | Reviewed | Declined"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationOut"
+                  },
+                  "title": "Response List My Applications Students Me Applications Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/students/me/applications/{application_id}/resume": {
+      "put": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Replace Resume",
+        "operationId": "replace_resume_students_me_applications__application_id__resume_put",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_replace_resume_students_me_applications__application_id__resume_put"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -787,6 +1119,96 @@
               "title": "Q"
             },
             "description": "Match against event name"
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Match against the event location",
+              "title": "City"
+            },
+            "description": "Match against the event location"
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "On or after this date (YYYY-MM-DD)",
+              "title": "Date From"
+            },
+            "description": "On or after this date (YYYY-MM-DD)"
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "On or before this date (YYYY-MM-DD)",
+              "title": "Date To"
+            },
+            "description": "On or before this date (YYYY-MM-DD)"
+          },
+          {
+            "name": "major",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Events that require this major, or are open to all",
+              "title": "Major"
+            },
+            "description": "Events that require this major, or are open to all"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "description": "At most this many results (0 = all)",
+              "default": 0,
+              "title": "Limit"
+            },
+            "description": "At most this many results (0 = all)"
           }
         ],
         "responses": {
@@ -878,7 +1300,7 @@
           }
         ],
         "responses": {
-          "201": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -985,6 +1407,142 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CompanyProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/me/students": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "summary": "Search Students",
+        "operationId": "search_students_companies_me_students_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Match against student name or college",
+              "title": "Q"
+            },
+            "description": "Match against student name or college"
+          },
+          {
+            "name": "major",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by major (partial match)",
+              "title": "Major"
+            },
+            "description": "Filter by major (partial match)"
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by skill (partial match on the skills list)",
+              "title": "Skill"
+            },
+            "description": "Filter by skill (partial match on the skills list)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudentWithSkillsOut"
+                  },
+                  "title": "Response Search Students Companies Me Students Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/me/students/{student_id}": {
+      "get": {
+        "tags": [
+          "company"
+        ],
+        "summary": "View Student",
+        "operationId": "view_student_companies_me_students__student_id__get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyStudentView"
                 }
               }
             }
@@ -1222,142 +1780,6 @@
         }
       }
     },
-    "/companies/me/students": {
-      "get": {
-        "tags": [
-          "company"
-        ],
-        "summary": "Search Students",
-        "operationId": "search_students_companies_me_students_get",
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 100
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Match against student name or college",
-              "title": "Q"
-            },
-            "description": "Match against student name or college"
-          },
-          {
-            "name": "major",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 100
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by major (partial match)",
-              "title": "Major"
-            },
-            "description": "Filter by major (partial match)"
-          },
-          {
-            "name": "skill",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 100
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Filter by skill (partial match on the skills list)",
-              "title": "Skill"
-            },
-            "description": "Filter by skill (partial match on the skills list)"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/StudentWithSkillsOut"
-                  },
-                  "title": "Response Search Students Companies Me Students Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/companies/me/students/{student_id}": {
-      "get": {
-        "tags": [
-          "company"
-        ],
-        "summary": "View Student",
-        "operationId": "view_student_companies_me_students__student_id__get",
-        "parameters": [
-          {
-            "name": "student_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Student Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CompanyStudentView"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/companies/me/events": {
       "get": {
         "tags": [
@@ -1550,6 +1972,27 @@
         }
       }
     },
+    "/assistant/conversation": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Conversation",
+        "operationId": "conversation_assistant_conversation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConversationOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -1722,6 +2165,33 @@
         ],
         "title": "AssistantConfirmRequest"
       },
+      "AssistantConversationOut": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "pending_action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "AssistantConversationOut",
+        "description": "The current conversation as the chat panel shows it (no tool calls or tool results), so the frontend can rebuild\nthe thread after a page reload."
+      },
       "Body_apply_to_job_jobs__job_id__apply_post": {
         "properties": {
           "resume": {
@@ -1735,6 +2205,20 @@
           "resume"
         ],
         "title": "Body_apply_to_job_jobs__job_id__apply_post"
+      },
+      "Body_replace_resume_students_me_applications__application_id__resume_put": {
+        "properties": {
+          "resume": {
+            "type": "string",
+            "format": "binary",
+            "title": "Resume"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resume"
+        ],
+        "title": "Body_replace_resume_students_me_applications__application_id__resume_put"
       },
       "Body_upload_profile_picture_companies_me_profile_picture_post": {
         "properties": {
@@ -1763,6 +2247,24 @@
           "picture"
         ],
         "title": "Body_upload_profile_picture_students_me_profile_picture_post"
+      },
+      "ChatMessage": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "ChatMessage"
       },
       "CompanyEventOut": {
         "properties": {
@@ -2757,6 +3259,17 @@
               }
             ],
             "title": "Company Contact Info"
+          },
+          "company_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Location"
           }
         },
         "type": "object",
@@ -2831,6 +3344,47 @@
         ],
         "title": "JobOut",
         "description": "Summary shape for search results."
+      },
+      "NotificationOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "message",
+          "created_at"
+        ],
+        "title": "NotificationOut",
+        "description": "One message for the logged-in student (made by the notification worker)."
       },
       "PendingAction": {
         "properties": {
@@ -3047,6 +3601,30 @@
           "registered_at"
         ],
         "title": "RegistrationOut"
+      },
+      "SavedJobOut": {
+        "properties": {
+          "job_id": {
+            "type": "integer",
+            "title": "Job Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "title",
+          "company_name"
+        ],
+        "title": "SavedJobOut",
+        "description": "The answer to 'save this job': which job was saved."
       },
       "StudentLogin": {
         "properties": {

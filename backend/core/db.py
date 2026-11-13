@@ -165,3 +165,7 @@ def ensure_indexes(db: Database) -> None:
     db.job_index.create_index([("company_id", ASCENDING)])
     # Assistant memory: student_memory and conversations are keyed by student id; the consolidation audit is per student.
     db.memory_consolidations.create_index([("student_id", ASCENDING), ("at", -1)])
+    # Part 6: one trace per assistant request (kept 14 days) and the record of every compaction.
+    db.traces.create_index([("at", ASCENDING)], expireAfterSeconds=14 * 24 * 3600)
+    db.traces.create_index([("student_id", ASCENDING), ("at", -1)])
+    db.compactions.create_index([("student_id", ASCENDING), ("at", -1)])

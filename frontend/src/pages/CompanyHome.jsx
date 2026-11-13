@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
-import { CompanyAuthProvider, useCompanyAuth } from '../context/CompanyAuthContext.jsx'
+import { useAuthBootstrap, useCompanyAuth } from '../store/authHooks.js'
 import CompanyProtectedRoute from '../components/CompanyProtectedRoute.jsx'
 import AppNavbar from '../components/AppNavbar.jsx'
 import CompanySignup from './company/CompanySignup.jsx'
@@ -46,10 +46,11 @@ function CompanyIndex() {
 
 const guard = (page) => <CompanyProtectedRoute>{page}</CompanyProtectedRoute>
 
-/** Everything under /company/*, wrapped in its own auth context. */
+/** Everything under /company/*. Who is logged in comes from the Redux auth slice (checked once on load). */
 export default function CompanyHome() {
+  useAuthBootstrap()
   return (
-    <CompanyAuthProvider>
+    <>
       <CompanyNav />
       <Routes>
         <Route index element={<CompanyIndex />} />
@@ -63,6 +64,6 @@ export default function CompanyHome() {
         <Route path="events" element={guard(<CompanyEvents />)} />
         <Route path="events/:eventId/registrations" element={guard(<EventRegistrants />)} />
       </Routes>
-    </CompanyAuthProvider>
+    </>
   )
 }

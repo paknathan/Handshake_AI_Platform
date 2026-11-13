@@ -1,0 +1,212 @@
+Run at 2026-11-12 14:51:12 as student 2
+
+STUDENT: Find me internships in San Jose.
+ASSISTANT (200, 8443 ms): Since no preferences are saved for you yet, let me ask for some details to refine your search. Are you looking for internships in a specific field or with certain skills? Also, do you have any other preferences or requirements?
+  context 1,833/8,192 tokens (22.4%)  last turn: 3453 in, 64 out
+
+STUDENT: Give me the full details of the job with ID 1: its description, salary and deadline.
+ASSISTANT (200, 23368 ms): The full details for the job with ID 1 are as follows:
+
+- **Title**: Communications engineer
+- **Category**: on_campus
+- **Location**: Santa Clara
+- **Salary**: $56,169.00
+- **Posted**: 2026-10-30 (13 days ago)
+- **Deadline**: 2026-11-17
+- **Description**: Practice feeling rock popular analysis throw. Hundred middle wait body budget lay window. Professional reality discuss focus to.
+- **Company**: Torres-Goodman (Palo Alto)
+- **Company Description**: Total holistic parallelism
+- **Company Contact**: 001-298-973-0805x7789
+
+Let me know if you need further assistance!
+  context 2,249/8,192 tokens (27.5%)  last turn: 3957 in, 196 out
+
+STUDENT: Find upcoming career events.
+ASSISTANT (200, 71303 ms): Here are the upcoming career events:
+
+1. **Visionary context-sensitive toolset Info Session**  
+   - **Date**: 2026-11-12 11:30  
+   - **Location**: Palo Alto  
+   - **Eligibility**: Information Systems  
+
+2. **Adaptive stable benchmark Info Session**  
+   - **Date**: 2026-11-12 15:30  
+   - **Location**: San Jose  
+   - **Eligibility**: Data Science  
+
+3. **Operative non-volatile service-desk Info Session**  
+   - **Date**: 2026-11-13 15:30  
+   - **Location**: San Jose  
+   - **Eligibility**: Data Science  
+
+4. **Open-architected analyzing framework Info Session**  
+   - **Date**: 2026-11-16 12:00  
+   - **Location**: Santa Clara  
+   - **Eligibility**: Data Science  
+
+5. **Public-key 24hour analyzer Info Session**  
+   - **Date**: 2026-11-16 12:30  
+   - **Location**: Santa Clara  
+   - **Eligibility**: Data Science  
+
+6. **Cross-platform disintermediate task-force Info Session**  
+   - **Date**: 2026-11-17 09:30  
+   - **Location**: Santa Clara  
+   - **Eligibility**: Data Science  
+
+7. **Visionary 4thgeneration hub Info Session**  
+   - **Date**: 2026-11-17 14:30  
+   - **Location**: San Jose  
+   - **Eligibility**: Business Analytics  
+
+8. **Inverse mission-critical model Info Session**  
+   - **Date**: 2026-11-18 11:15  
+   - **Location**: San Jose  
+   - **Eligibility**: Computer Science  
+
+9. **Managed mission-critical strategy Info Session**  
+   - **Date**: 2026-11-18 13:00  
+   - **Location**: San Jose  
+   - **Eligibility**: Business Analytics  
+
+10. **Function-based value-added hub Info Session**  
+   - **Date**: 2026-11-19 09:15  
+   - **Location**: Palo Alto  
+   - **Eligibility**: Computer Science  
+
+Let me know if you'd like to save any of these events or need more details!
+  context 3,257/8,192 tokens (39.8%)  last turn: 4935 in, 614 out
+
+STUDENT: Find full-time jobs in Palo Alto.
+ASSISTANT (200, 87883 ms): Here are the full-time jobs in Palo Alto:
+
+1. **Therapist, music**  
+   - **Company**: Bautista-Allen  
+   - **Location**: Palo Alto  
+   - **Salary**: $126,389.00  
+   - **Deadline**: 2026-11-16  
+
+2. **Management consultant**  
+   - **Company**: Campbell-Stevens  
+   - **Location**: Palo Alto  
+   - **Salary**: $50,496.00  
+   - **Deadline**: 2026-11-17  
+
+3. **Pathologist**  
+   - **Company**: Rios PLC  
+   - **Location**: Palo Alto  
+   - **Salary**: $59,913.00  
+   - **Deadline**: 2026-11-21  
+
+4. **Journalist, newspaper**  
+   - **Company**: Campbell-Stevens  
+   - **Location**: Palo Alto  
+   - **Salary**: $70,573.00  
+   - **Deadline**: 2026-11-23  
+
+5. **Conference centre manager**  
+   - **Company**: Gallagher, White and Henson  
+   - **Location**: Palo Alto  
+   - **Salary**: $147,581.00  
+   - **Deadline**: 2026-11-26  
+
+6. **Call centre manager**  
+   - **Company**: Soto PLC  
+   - **Location**: Palo Alto  
+   - **Salary**: $107,902.00  
+   - **Deadline**: 2026-11-26  
+
+7. **Catering manager**  
+   - **Company**: Harris, Erickson and Chambers  
+   - **Location**: Palo Alto  
+   - **Salary**: $57,571.00  
+   - **Deadline**: 2026-12-08  
+
+8. **Programmer, systems**  
+   - **Company**: Casey, Solis and Mitchell  
+   - **Location**: Palo Alto  
+   - **Salary**: $90,038.00  
+   - **Deadline**: 2026-12-09  
+
+9. **Medical sales representative**  
+   - **Company**: Underwood Group  
+   - **Location**: Palo Alto  
+   - **Salary**: $162,291.00  
+   - **Deadline**: 2026-12-10  
+
+10. **Restaurant manager**  
+   - **Company**: White Inc  
+   - **Location**: Palo Alto  
+   - **Salary**: $133,337.00  
+   - **Deadline**: 2026-12-12  
+
+Let me know if you'd like to save any of these jobs or need more details!
+  context 4,468/8,192 tokens (54.5%)  last turn: 7033 in, 658 out
+
+STUDENT: Find jobs that mention Python.
+ASSISTANT (200, 23383 ms): I couldn't find any jobs that mention Python. Let me know if you'd like to refine your search or look for other skills!
+  context 4,584/8,192 tokens (56.0%)  last turn: 9039 in, 47 out
+
+Messages stored before compaction: 20. Job read in detail: #1 Communications engineer
+
+STUDENT: /compact
+ASSISTANT: **Compacted the conversation:** 20 messages (about 3,540 tokens) → 2 (about 1,373 tokens). I kept this summary, so you can still ask about anything from earlier:
+
+Student preferences:  
+- No preferences saved yet.  
+
+Jobs discussed:  
+- ID 1: Communications engineer  
+- ID 39: Therapist, music  
+- ID 74: Management consultant  
+- ID 245: Pathologist  
+- ID 129: Journalist, newspaper  
+- ID 189: Conference centre manager  
+- ID 227: Call centre manager  
+- ID 196: Catering manager  
+- ID 194: Programmer, systems  
+- ID 131: Medical sales representative  
+- ID 148: Restaurant manager  
+
+Companies:  
+- Bautista-Allen  
+- Campbell-Stevens  
+- Rios PLC  
+- Gallagher, White and Henson  
+- Soto PLC  
+- Harris, Erickson and Chambers  
+- Casey, Solis and Mitchell  
+- Underwood Group  
+- White Inc  
+
+Events:  
+- ID 81: Visionary context-sensitive toolset Info Session | 2026-11-12  
+- ID 19: Adaptive stable benchmark Info Session | 2026-11-12  
+- ID 32: Operative non-volatile service-desk Info Session | 2026-11-13  
+- ID 8: Open-architected analyzing framework Info Session | 2026-11-16  
+- ID 10: Public-key 24hour analyzer Info Session | 2026-11-16  
+- ID 42: Cross-platform disintermediate task-force Info Session | 2026-11-17  
+- ID 90: Visionary 4thgeneration hub Info Session | 2026-11-17  
+- ID 65: Inverse mission-critical model Info Session | 2026-11-18  
+- ID 98: Managed mission-critical strategy Info Session | 2026-11-18  
+- ID 83: Function-based value-added hub Info Session | 2026-11-19  
+
+Applications, saved jobs and registrations:  
+- None  
+
+Current request:  
+- The student is asking for jobs that mention Python, but no such jobs were found.
+  context 1,373/8,192 tokens (16.8%)  last turn: None in, None out
+
+compactions record: 20 -> 2 messages, 3,540 -> 1,373 tokens (estimated, same scale)
+
+STUDENT: Earlier I asked you about one job in detail. Which one was it? Give its job ID and title.
+ASSISTANT (200, 9113 ms): The job you asked about earlier was ID 194, titled "Programmer, systems."
+  context 2,136/8,192 tokens (26.1%)  last turn: 2115 in, 21 out
+
+RECALL PASS: expected job #1 (Communications engineer) in the answer.
+
+Saved docs/lab2/evidence/compaction_demo.txt
+
+NOTE (added afterwards): the "RECALL PASS" above is wrong. The answer named job 194, not job 1; the check matched the
+digit "1" inside "194". Fixed in scripts/compaction_demo.py (whole-id match). Real result of this run: RECALL FAIL.

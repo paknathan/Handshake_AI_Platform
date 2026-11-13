@@ -6,16 +6,16 @@ The envelope every message uses. A message is JSON:
 
 `event_id` is the idempotency key: it is created once, when the event is made, and never changes, so a
 consumer that receives the same event twice (a producer retry, or Kafka redelivering after a crash) can
-recognise it. `trace_id` ties the message to the request that caused it (used for tracing in a later phase).
+recognise it. `trace_id` ties the message to the request that caused it (core/tracing.py).
 """
-import contextvars
 import json
 import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
-# Set by whoever starts a traced request (the assistant, later); events made meanwhile carry it.
-current_trace_id: contextvars.ContextVar[str | None] = contextvars.ContextVar("trace_id", default=None)
+# The trace id of the request (or event) being handled, set by the HTTP middleware or the consumer; events made
+# meanwhile carry it (core/tracing.py). Re-exported here because the messaging code and its tests use this name.
+from core.tracing import current_trace_id  # noqa: E402
 
 
 class MalformedEvent(Exception):

@@ -1,0 +1,47 @@
+{
+  "n": 1,
+  "stages": [
+    {
+      "stage": "queue_wait",
+      "mean_ms": 0.0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "share": 0.0
+    },
+    {
+      "stage": "model_inference",
+      "mean_ms": 0.0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "share": 0.0
+    },
+    {
+      "stage": "tool_execution",
+      "mean_ms": 0.0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "share": 0.0
+    },
+    {
+      "stage": "database",
+      "mean_ms": 1.8,
+      "p50_ms": 1.8,
+      "p95_ms": 1.8,
+      "share": 0.4390243902439025
+    },
+    {
+      "stage": "other",
+      "mean_ms": 2.3,
+      "p50_ms": 2.3,
+      "p95_ms": 2.3,
+      "share": 0.5609756097560976
+    }
+  ],
+  "dominant": "other",
+  "trace_ids": [
+    "ca4d52349b40492bb970d1c6cb8db1fe"
+  ],
+  "failed": [
+    "ca4d52349b40492bb970d1c6cb8db1fe"
+  ]
+}

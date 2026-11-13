@@ -291,7 +291,7 @@ def test_chat_endpoint_pauses_for_confirmation_and_resumes_on_approve(make_clien
     assert _saved_ids(db_session, student["id"]) == []  # nothing saved before the answer
     assert client.post("/assistant/chat", json={"message": "hello"}).status_code == 400  # must answer first
     r = client.post("/assistant/confirm", json={"approved": True})
-    assert r.json() == {"reply": "Saved it for you.", "pending_action": None}
+    assert {k: r.json()[k] for k in ("reply", "pending_action")} == {"reply": "Saved it for you.", "pending_action": None}
     assert _saved_ids(db_session, student["id"]) == [job_id]
 
 

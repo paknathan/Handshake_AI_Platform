@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
-import { StudentAuthProvider, useStudentAuth } from '../context/StudentAuthContext.jsx'
+import { useAuthBootstrap, useStudentAuth } from '../store/authHooks.js'
 import ProtectedRoute from '../components/ProtectedRoute.jsx'
 import AppNavbar from '../components/AppNavbar.jsx'
 import StudentSignup from './student/StudentSignup.jsx'
@@ -55,10 +55,11 @@ function StudentIndex() {
   return <Navigate to={student ? '/student/home' : '/student/login'} replace />
 }
 
-/** Everything under /student/*, wrapped in its own auth context. */
+/** Everything under /student/*. Who is logged in comes from the Redux auth slice (checked once on load). */
 export default function StudentHome() {
+  useAuthBootstrap()
   return (
-    <StudentAuthProvider>
+    <>
       <StudentNav />
       <Routes>
         <Route index element={<StudentIndex />} />
@@ -76,6 +77,6 @@ export default function StudentHome() {
         <Route path="students/:studentId" element={<ProtectedRoute><StudentPublicProfile /></ProtectedRoute>} />
         <Route path="preferences" element={<ProtectedRoute><StudentPreferences /></ProtectedRoute>} />
       </Routes>
-    </StudentAuthProvider>
+    </>
   )
 }

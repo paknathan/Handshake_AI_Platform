@@ -15,22 +15,40 @@ Part C layers, all in this file:
   * reliability repair - bad calls are classified (RunStats) and, with repair=True,
                          the model is re-prompted ONCE with the specific error
                          (switch off with repair=False for the "before" run)
+
+Lab 2, Part 6 additions (all eight guardrails: docs/lab2/guardrails.md):
+  * token tracking     - every model call's prompt and completion tokens (Ollama's counts, and our own estimate)
+                         go into RunStats.model_calls; the service turns them into the context percentage
+  * tracing            - every model call and tool run is timed into the request's trace (assistant/tracing.py)
+  * bounded execution  - a deadline for the whole turn (timeout=), on top of MAX_ITERATIONS and MAX_REPAIRS;
+                         a recoverable tool failure is retried once inside tools.py
+  * authorization      - tools that read or change the student's own data need a logged-in student
+  * secrets            - tool results and replies pass through core.redaction before anyone sees them
 """
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import date
 
+from assistant import tools, tracing
 from assistant.tools import TOOL_REGISTRY, TOOL_SCHEMAS
 from assistant.confirmation import ConfirmationRequired, confirm_action
-from assistant.model_client import ModelClient, OllamaModelClient
+from assistant.model_client import ModelClient, OllamaModelClient, estimate_tokens
+from core.redaction import redact_count
 
 MAX_ITERATIONS = 6  # hard ceiling on model calls per student message
 MAX_REPAIRS = 1  # re-prompts with a specific error per student message
 GATED_TOOLS = {"save_job_or_event"}  # state-changing tools; read-only tools are never gated
+PERSONAL_TOOLS = {"get_student_preferences", "save_job_or_event"}  # read or change the student's own data: need a login
+TURN_TIMEOUT_SECONDS = 170.0  # the whole turn, all model calls and tools (below the service's 180 s conversation lease)
+SEARCH_TOOLS = {"search_jobs", "search_events", "get_job_details", "save_job_or_event"}  # tools that answer a job/event question
 
 CANCELLED = "Action cancelled: the student declined the confirmation prompt. Do not retry; acknowledge it."
 CEILING_REPLY = "Sorry, I couldn't finish that request. Please try rephrasing it."
+TIMEOUT_REPLY = "Sorry, that took too long, so I stopped. Please try again, or ask something narrower."
+UNAVAILABLE_REPLY = "Sorry, the assistant is unavailable right now. Please try again."
+NOT_LOGGED_IN = "Error: this tool needs a logged-in student, so it was not run."
 
 _client: ModelClient = OllamaModelClient()
 _SCHEMAS = {t["function"]["name"]: t["function"]["parameters"] for t in TOOL_SCHEMAS}
@@ -50,6 +68,11 @@ class RunStats:
     repairs_attempted: int = 0
     iterations: int = 0
     gave_up: bool = False  # repair budget spent and the model still got it wrong
+    model_calls: list = field(default_factory=list)  # per call: prompt/completion tokens (reported and estimated), ms
+    tool_runs: list = field(default_factory=list)  # per tool actually run: {"name", "ms", "retries"[, "blocked"]}
+    model_error: str | None = None  # the model could not be reached (the trace is marked failed)
+    timed_out: bool = False  # the turn's deadline passed (Guardrail 7)
+    redactions: int = 0  # secrets removed from tool results and replies (Guardrail 6)
 
     @property
     def valid_calls(self) -> int:
@@ -173,8 +196,18 @@ _FOLLOWUP_RE = re.compile(r"\b(closer|higher|lower|cheaper|nearer|more|another|o
 _PREFS_RE = re.compile(r"\b(my city|my cities|near me|my preferences?|my saved|saved preferences?)\b", re.I)
 
 
+# Questions about the conversation itself ("which job did we discuss first?") are answered from the history (or its
+# compaction summary), not by searching again. Added for Part 6: recall after compaction must work.
+_RECALL_RE = re.compile(
+    r"\b(did we|have we|we (talked|discussed|looked|saw)|you (said|mentioned|showed|found|suggested)|earlier|before|"
+    r"so far|last time|remind me|recap|summari[sz]e)\b", re.I)
+
+
 def _tool_required(user_message: str, conversation: list) -> bool:
-    """Questions about jobs/events must be answered from a tool, never from memory."""
+    """Questions about jobs/events must be answered from a tool, never from memory, except questions about what was
+    already said in this conversation."""
+    if _RECALL_RE.search(user_message) and conversation:
+        return False
     if _TOPIC_RE.search(user_message):
         return True
     earlier_tool_use = any(m.get("role") == "tool" for m in conversation)
@@ -205,8 +238,9 @@ class _Turn:
     """State for one student message (a turn may span several model calls)."""
 
     def __init__(self, conversation, student_id, user_message, client, stats, repair, defense, auto_approve,
-                 memory_context=None):
+                 memory_context=None, timeout: float | None = TURN_TIMEOUT_SECONDS):
         self.conversation = conversation
+        self.deadline = time.monotonic() + timeout if timeout else None
         self.memory_context = memory_context
         self.student_id = student_id
         self.user_message = user_message
@@ -223,7 +257,11 @@ class _Turn:
         self.pending: dict | None = None  # set when the web UI must confirm a gated call
 
     def finish(self, reply: str, already_in_history: bool = False) -> str:
-        if not already_in_history:
+        reply, removed = redact_count(reply)  # Guardrail 6: never show a secret, even if a record contained one
+        self.stats.redactions += removed
+        if already_in_history:
+            self.conversation[-1]["content"] = reply
+        else:
             self.conversation.append({"role": "assistant", "content": reply})
         print(f"[run complete: {self.n_calls} tool call(s)]")
         return reply
@@ -243,15 +281,32 @@ def _mark_repaired(t: _Turn):
     t.unrepaired = []
 
 
-def _execute(name: str, args: dict, student_id) -> str:
-    """Run one tool. Always returns a string, whatever happens."""
+def _execute(name: str, args: dict, student_id, stats: RunStats | None = None) -> str:
+    """Run one tool. Always returns a string, whatever happens.
+    Guardrail 1: only registered tools run. Guardrail 3: personal tools need a logged-in student, and the student id
+    is injected here, never taken from the model. Guardrail 6: secrets in the result are redacted."""
     fn = TOOL_REGISTRY.get(name)
     if fn is None:
         return f"Error: unknown tool '{name}'."
+    if name in PERSONAL_TOOLS and student_id is None:
+        if stats is not None:
+            stats.tool_runs.append({"name": name, "ms": 0.0, "retries": 0, "blocked": "not_logged_in"})
+        return NOT_LOGGED_IN
+    retry_token = tools.retries.set(0)
+    started = time.perf_counter()
     try:
-        return str(fn(student_id, **args))  # student_id is injected, never model-supplied
+        with tracing.span("tool_execution", name):
+            result = str(fn(student_id, **args))  # student_id is injected, never model-supplied
     except Exception as e:  # tools must never raise
-        return f"Error running {name}: {e}"
+        result = f"Error running {name}: {e}"
+    finally:
+        retried = tools.retries.get()
+        tools.retries.reset(retry_token)
+    result, removed = redact_count(result)
+    if stats is not None:
+        stats.tool_runs.append({"name": name, "ms": round((time.perf_counter() - started) * 1000, 1), "retries": retried})
+        stats.redactions += removed
+    return result
 
 
 def _run_one_call(t: _Turn, call: dict, approved: bool = False):
@@ -262,12 +317,12 @@ def _run_one_call(t: _Turn, call: dict, approved: bool = False):
         if t.declined:
             result = CANCELLED  # one refusal per turn: never ask again, never retry
         elif confirm_action(name, args if isinstance(args, dict) else {}, auto_approve=approved or t.auto_approve):
-            result = _execute(name, args if isinstance(args, dict) else {}, t.student_id)
+            result = _execute(name, args if isinstance(args, dict) else {}, t.student_id, t.stats)
         else:
             t.declined = True
             result = CANCELLED
     else:
-        result = _execute(name, args if isinstance(args, dict) else {}, t.student_id)
+        result = _execute(name, args if isinstance(args, dict) else {}, t.student_id, t.stats)
     t.conversation.append({"role": "tool", "tool_name": name,
                            "content": wrap_untrusted(result, scrub=t.defense is True) if t.defense else result})
 
@@ -283,13 +338,34 @@ def _drive(t: _Turn, queued: list | None = None) -> str:
         if queued is None:
             if t.stats.iterations >= MAX_ITERATIONS:
                 return t.finish(CEILING_REPLY)
+            if t.deadline is not None and time.monotonic() >= t.deadline:
+                t.stats.timed_out = True  # Guardrail 7: stop, even if the model would keep going
+                return t.finish(TIMEOUT_REPLY)
             t.stats.iterations += 1
+            messages = [{"role": "system", "content": _system_prompt(t.defense, t.memory_context)}] + t.conversation
+            started = time.perf_counter()
             try:
-                resp = t.client.complete([{"role": "system", "content": _system_prompt(t.defense, t.memory_context)}] + t.conversation,
-                                         tools=TOOL_SCHEMAS)
+                if isinstance(t.client, OllamaModelClient) and t.deadline is not None:
+                    resp = t.client.complete(messages, tools=TOOL_SCHEMAS, timeout=max(1.0, t.deadline - time.monotonic()))
+                else:
+                    resp = t.client.complete(messages, tools=TOOL_SCHEMAS)
             except Exception as e:
                 print(f"[model error: {e}]")
-                return t.finish("Sorry, the assistant is unavailable right now. Please try again.")
+                t.stats.model_error = f"{type(e).__name__}: {e}"
+                if t.deadline is not None and time.monotonic() >= t.deadline:
+                    t.stats.timed_out = True
+                    return t.finish(TIMEOUT_REPLY)
+                return t.finish(UNAVAILABLE_REPLY)
+            wall_ms = (time.perf_counter() - started) * 1000
+            usage = resp.get("usage") or {}
+            t.stats.model_calls.append({
+                "prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens"),
+                "estimated_prompt_tokens": estimate_tokens(messages, TOOL_SCHEMAS),
+                "estimated_completion_tokens": estimate_tokens([{"content": resp.get("content", ""),
+                                                                 "tool_calls": resp.get("tool_calls")}]),
+                "ms": round(wall_ms, 1), "model_ms": usage.get("total_ms"),
+            })
+            tracing.record_model_call(wall_ms, usage.get("total_ms"))
 
             calls = resp["tool_calls"]
             assistant_msg = {"role": "assistant", "content": resp["content"]}
@@ -299,10 +375,16 @@ def _drive(t: _Turn, queued: list | None = None) -> str:
 
             if not calls:
                 problem = None
+                searched = any(name in SEARCH_TOOLS for name in t.tools_called)
+                remembers = bool(t.memory_context and "<student_memory>" in t.memory_context)
                 if _tool_required(t.user_message, t.conversation[:-1]) and not t.tools_called:
                     problem = (TEXT_INSTEAD_OF_TOOL, "You answered without calling a tool. Questions about jobs or events "
                                "must be answered from search_jobs / search_events / get_job_details results. "
                                "Call the appropriate tool now.")
+                elif _tool_required(t.user_message, t.conversation[:-1]) and remembers and not searched:
+                    # Seen live: preferences came back empty, the model said "Let me search" using memory, and stopped.
+                    problem = (TEXT_INSTEAD_OF_TOOL, "You said you would search but did not. Call search_jobs or "
+                               "search_events now, using the student's remembered preferences, then answer.")
                 elif (chain := _chain_problem(t.user_message, t.tools_called, t.conversation)):
                     problem = (CHAIN_LOST, chain)
                 if problem:
@@ -365,7 +447,8 @@ def _drive(t: _Turn, queued: list | None = None) -> str:
 
 def run_assistant(user_message: str, conversation: list, student_id=None, *, client: ModelClient | None = None,
                   stats: RunStats | None = None, repair: bool = True, defense=True,
-                  auto_approve: bool = False, pending: dict | None = None, memory_context: str | None = None) -> str:
+                  auto_approve: bool = False, pending: dict | None = None, memory_context: str | None = None,
+                  timeout: float | None = TURN_TIMEOUT_SECONDS) -> str:
     """Answer one student message. `conversation` is mutated in place so follow-ups see earlier turns.
 
     pending: web use only. If a gated tool needs the student's approval and the web approver is installed,
@@ -373,7 +456,7 @@ def run_assistant(user_message: str, conversation: list, student_id=None, *, cli
     memory_context: the rules and learned memory to add to the system prompt (assistant/memory.py)."""
     conversation.append({"role": "user", "content": user_message})
     t = _Turn(conversation, student_id, user_message, client or _client, stats or RunStats(), repair, defense, auto_approve,
-              memory_context)
+              memory_context, timeout)
     reply = _drive(t)
     if t.pending is not None and pending is not None:
         pending.update(t.pending)
@@ -381,7 +464,7 @@ def run_assistant(user_message: str, conversation: list, student_id=None, *, cli
     return reply
 
 
-def resume_assistant(approved: bool, conversation: list, pending: dict, student_id=None) -> str:
+def resume_assistant(approved: bool, conversation: list, pending: dict, student_id=None, stats: RunStats | None = None) -> str:
     """Continue a turn that paused for confirmation (web only). `pending` is updated in place:
     emptied when the turn finishes, refilled if another gated call needs an answer."""
     t: _Turn = pending["turn"]
@@ -389,6 +472,9 @@ def resume_assistant(approved: bool, conversation: list, pending: dict, student_
     pending.clear()
     t.student_id = student_id
     t.pending = None
+    t.deadline = time.monotonic() + TURN_TIMEOUT_SECONDS  # a fresh deadline: the student may have taken a while to answer
+    if stats is not None:
+        t.stats = stats
     print(f"[student {'approved' if approved else 'declined'}: {call['name']}]")
     if not approved:
         t.declined = True

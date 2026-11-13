@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom'
-import { useCompanyAuth } from '../context/CompanyAuthContext.jsx'
+import { useCompanyAuth } from '../store/authHooks.js'
 
 /** Redirects to /company/login unless a company is logged in. */
 export default function CompanyProtectedRoute({ children }) {
