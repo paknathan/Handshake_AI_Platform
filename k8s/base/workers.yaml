@@ -211,3 +211,59 @@ spec:
           allowPrivilegeEscalation: false
           capabilities:
             drop: [ALL]
+---
+# The memory worker (Part 3): learns from ended chat sessions and consolidates each student's memory. It calls the
+# model (OLLAMA_HOST from p05-config), so one message can take minutes: its liveness probe allows a 10-minute-old
+# heartbeat instead of 1 minute, or Kubernetes would kill it in the middle of a consolidation.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p05-memory-worker
+  labels:
+    app: p05-memory-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p05-memory-worker
+  template:
+    metadata:
+      labels:
+        app: p05-memory-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: memory-worker
+        image: p05-worker
+        envFrom:
+        - configMapRef:
+            name: p05-config
+        env:
+        - name: WORKER
+          value: memory
+        - name: MONGO_PASSWORD            # the one secret: created with kubectl, never written in a file (see k8s/README.md)
+          valueFrom:
+            secretKeyRef:
+              name: p05-secrets
+              key: MONGO_PASSWORD
+        livenessProbe:                    # heartbeat stale for 10 minutes = stuck (a consolidation can take a few)
+          exec:
+            command: ["python", "-c", "import os, sys, time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/p05-worker.alive') < 600 else 1)"]
+          initialDelaySeconds: 40
+          periodSeconds: 30
+          timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 384Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]

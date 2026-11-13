@@ -9,3 +9,8 @@ export async function sendMessage(message) {
 export async function confirmAction(approved) {
   return (await apiClient.post('/assistant/confirm', { approved })).data
 }
+
+/** The current conversation as the chat shows it; resolves to { messages: [{ role, text }], pending_action }. */
+export async function getConversation() {
+  return (await apiClient.get('/assistant/conversation')).data
+}

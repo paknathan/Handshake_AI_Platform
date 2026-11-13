@@ -1,4 +1,4 @@
-# p05-worker: a Kafka worker. WORKER picks which one (application, notification, event, job-index). Build context: backend/
+# p05-worker: a Kafka worker. WORKER picks which one (application, notification, event, job-index, memory). Build context: backend/
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

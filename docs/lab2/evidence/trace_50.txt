@@ -1,0 +1,30 @@
+Run at 2026-11-12 15:03:43: 1 assistant requests as student 1 through http://localhost:9050/api
+[ 1/1] 200        9 ms  Find me internships in San Jose.
+
+all 1 sent in 0 s
+
+1 traces found: 0 ok, 1 failed
+
+stage              mean ms    p50 ms    p95 ms    share
+queue_wait               0         0         0    0.0%
+model_inference          0         0         0    0.0%
+tool_execution           0         0         0    0.0%
+database                 2         2         2   43.9%
+other                    2         2         2   56.1%
+TOTAL                    4         4         4
+
+Dominant stage: other (56% of all request time).
+
+One successful trace (the median one):
+
+Failed traces:
+trace ca4d52349b40492bb970d1c6cb8db1fe  status=error  total=4 ms  kind=chat  message='Find me internships in San Jose.'
+  error: model unavailable: ConnectionError: HTTPConnectionPool(host='host.docker.internal', port=11434): Max retries exceeded with url: /api/chat (Caused by NewConnectionError("HTTPConnection(host='host.docker.internal', port=11434): Failed to establish a new connection: [Errno 101] Network is unreachable"))
+  per stage: queue_wait 0 ms, model_inference 0 ms, tool_execution 0 ms, database 2 ms, other 2 ms
+  model calls: 0  tools: []  retries: 0  tokens: {'prompt': None, 'completion': None, 'context_percent': None}
+  spans in order:
+    database         load conversation                0.5 ms
+    database         memory context                   0.9 ms
+    database         save conversation                0.4 ms
+
+Saved docs/lab2/evidence/trace_50.txt and trace_50.json

@@ -1,0 +1,111 @@
+Run at 2026-11-12 14:59:23 as student 2
+
+STUDENT: Find me internships in San Jose.
+ASSISTANT (200, 9326 ms): Since no preferences are saved for you yet, let me ask for some details to help find the best internships in San Jose. Are there any specific skills or categories you're interested in? For example, you might be looking for internships in fields like software engineering, marketing, or data analysis. Let me know!
+  context 1,851/8,192 tokens (22.6%)  last turn: 3453 in, 82 out
+
+STUDENT: Give me the full details of the job with ID 1: its description, salary and deadline.
+ASSISTANT (200, 22770 ms): Here are the full details for the job with ID 1:
+
+**Title:** Communications Engineer  
+**Category:** On-campus  
+**Location:** Santa Clara  
+**Salary:** $56,169.00  
+**Posted:** 2026-10-30 (13 days ago)  
+**Deadline:** 2026-11-17  
+**Description:** Practice feeling rock popular analysis throw. Hundred middle wait body budget lay window. Professional reality discuss focus to.  
+**Company:** Torres-Goodman (Palo Alto)  
+**Company Description:** Total holistic parallelism  
+**Company Contact:** 001-298-973-0805x7789  
+
+Let me know if you need further assistance!
+  context 2,262/8,192 tokens (27.6%)  last turn: 4000 in, 187 out
+
+STUDENT: Find upcoming career events.
+ASSISTANT (200, 56059 ms): Here are the upcoming career events in San Jose from November 12 to November 30:
+
+1. **Adaptive stable benchmark Info Session**  
+   - **Date:** 2026-11-12 15:30  
+   - **Location:** San Jose  
+   - **Eligibility:** Data Science  
+
+2. **Operative non-volatile service-desk Info Session**  
+   - **Date:** 2026-11-13 15:30  
+   - **Location:** San Jose  
+   - **Eligibility:** Data Science  
+
+3. **Visionary 4thgeneration hub Info Session**  
+   - **Date:** 2026-11-17 14:30  
+   - **Location:** San Jose  
+   - **Eligibility:** Business Analytics  
+
+4. **Inverse mission-critical model Info Session**  
+   - **Date:** 2026-11-18 11:15  
+   - **Location:** San Jose  
+   - **Eligibility:** Computer Science  
+
+5. **Managed mission-critical strategy Info Session**  
+   - **Date:** 2026-11-18 13:00  
+   - **Location:** San Jose  
+   - **Eligibility:** Business Analytics  
+
+6. **Face-to-face client-server circuit Info Session**  
+   - **Date:** 2026-11-24 09:00  
+   - **Location:** San Jose  
+   - **Eligibility:** Data Science  
+
+7. **Object-based full-range concept Info Session**  
+   - **Date:** 2026-11-28 14:30  
+   - **Location:** San Jose  
+   - **Eligibility:** Information Systems  
+
+Let me know if you'd like to save any of these events or need more details!
+  context 3,022/8,192 tokens (36.9%)  last turn: 4873 in, 468 out
+
+STUDENT: Find full-time jobs in Palo Alto.
+ASSISTANT (200, 20770 ms): Since no preferences are saved for you yet, let me ask for some details to help find the best full-time jobs in Palo Alto. Are there any specific skills or categories you're interested in? For example, you might be looking for jobs in fields like software engineering, marketing, or data analysis. Let me know!
+  context 3,144/8,192 tokens (38.4%)  last turn: 6039 in, 82 out
+
+STUDENT: Find jobs that mention Python.
+ASSISTANT (200, 8993 ms): No matching full-time jobs were found in Palo Alto that mention Python. Would you like to try a different search term or adjust the criteria?
+  context 3,321/8,192 tokens (40.5%)  last turn: 6474 in, 59 out
+
+Messages stored before compaction: 20. Job read in detail: #1 Communications engineer
+
+STUDENT: /compact
+ASSISTANT: **Compacted the conversation:** 20 messages (about 2,626 tokens) → 2 (about 1,186 tokens). I kept this summary, so you can still ask about anything from earlier:
+
+Student preferences:  
+- No preferences saved yet.  
+
+Jobs discussed:  
+- Job ID 1: Communications engineer (details viewed)  
+
+Companies:  
+- Torres-Goodman (Palo Alto)  
+
+Events:  
+- ID 19 | Adaptive stable benchmark Info Session | 2026-11-12  
+- ID 32 | Operative non-volatile service-desk Info Session | 2026-11-13  
+- ID 90 | Visionary 4thgeneration hub Info Session | 2026-11-17  
+- ID 65 | Inverse mission-critical model Info Session | 2026-11-18  
+- ID 98 | Managed mission-critical strategy Info Session | 2026-11-18  
+- ID 82 | Face-to-face client-server circuit Info Session | 2026-11-24  
+- ID 53 | Object-based full-range concept Info Session | 2026-11-28  
+
+Applications, saved jobs and registrations:  
+- None  
+
+Current request:  
+- Find jobs that mention Python.
+  context 1,186/8,192 tokens (14.5%)  last turn: None in, None out
+
+compactions record: 20 -> 2 messages, 2,626 -> 1,186 tokens (estimated, same scale)
+
+STUDENT: Earlier I asked you about one job in detail. Which one was it? Give its job ID and title.
+ASSISTANT (200, 6147 ms): The job you asked about in detail was Job ID 1, titled "Communications engineer."
+  context 1,948/8,192 tokens (23.8%)  last turn: 1928 in, 20 out
+
+RECALL PASS: expected job #1 (Communications engineer) in the answer.
+
+Saved docs/lab2/evidence/compaction_demo.txt

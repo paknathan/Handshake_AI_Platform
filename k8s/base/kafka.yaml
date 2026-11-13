@@ -138,7 +138,7 @@ spec:
           until /opt/kafka/bin/kafka-topics.sh --bootstrap-server p05-kafka:9092 --list > /dev/null 2>&1; do
             echo "waiting for Kafka..."; sleep 5
           done
-          for topic in p05.application.created p05.application.updated p05.application.status_changed p05.event.registration_created p05.job.created p05.dlq; do
+          for topic in p05.application.created p05.application.updated p05.application.status_changed p05.event.registration_created p05.job.created p05.memory.learn p05.memory.consolidate p05.dlq; do
             /opt/kafka/bin/kafka-topics.sh --bootstrap-server p05-kafka:9092 --create --if-not-exists --topic $topic --partitions 3 --replication-factor 1
           done
         resources:

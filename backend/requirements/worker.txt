@@ -1,2 +1,5 @@
 -r common.txt
 -r kafka.txt
+# The memory worker calls the model (assistant/model_client.py) through services/assistant_service.py.
+requests==2.32.3
+httpx==0.28.1

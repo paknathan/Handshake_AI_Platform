@@ -1,0 +1,31 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1794529257894,323,setup_login,200,OK,students 1-1,text,true,,497,249,1,1,http://localhost:9050/api/auth/student/login,322,0,21
+1794529258800,557,setup_login,200,OK,students 1-2,text,true,,516,254,2,2,http://localhost:9050/api/auth/student/login,557,0,6
+1794529259734,1718,setup_login,200,OK,students 1-3,text,true,,496,249,4,4,http://localhost:9050/api/auth/student/login,1718,0,4
+1794529260720,1696,setup_login,200,OK,students 1-4,text,true,,517,257,5,5,http://localhost:9050/api/auth/student/login,1695,0,2
+1794529261682,1150,setup_login,200,OK,students 1-5,text,true,,490,248,6,6,http://localhost:9050/api/auth/student/login,1150,0,4
+1794529262574,893,setup_login,200,OK,students 1-6,text,true,,486,253,6,6,http://localhost:9050/api/auth/student/login,893,0,2
+1794529263566,739,setup_login,200,OK,students 1-7,text,true,,498,248,7,7,http://localhost:9050/api/auth/student/login,738,0,3
+1794529264554,497,setup_login,200,OK,students 1-8,text,true,,504,251,8,8,http://localhost:9050/api/auth/student/login,497,0,4
+1794529265565,523,setup_login,200,OK,students 1-9,text,true,,496,250,9,9,http://localhost:9050/api/auth/student/login,523,0,6
+1794529266541,471,setup_login,200,OK,students 1-10,text,true,,489,251,10,10,http://localhost:9050/api/auth/student/login,471,0,2
+1794529258229,72534,assistant_chat,200,OK,students 1-1,text,true,,2525,290,10,10,http://localhost:9050/api/assistant/chat,72533,0,0
+1794529259370,83651,assistant_chat,200,OK,students 1-2,text,true,,727,301,10,10,http://localhost:9050/api/assistant/chat,83647,0,0
+1794529261479,170427,assistant_chat,200,OK,students 1-3,text,false,not a timeout or model-unavailable reply,598,293,10,10,http://localhost:9050/api/assistant/chat,170426,0,0
+1794529262424,170093,assistant_chat,200,OK,students 1-4,text,false,not a timeout or model-unavailable reply,598,291,10,10,http://localhost:9050/api/assistant/chat,170093,0,0
+1794529262839,170060,assistant_chat,200,OK,students 1-5,text,false,not a timeout or model-unavailable reply,598,286,10,10,http://localhost:9050/api/assistant/chat,170060,0,0
+1794529263474,170141,assistant_chat,200,OK,students 1-6,text,false,not a timeout or model-unavailable reply,598,290,10,10,http://localhost:9050/api/assistant/chat,170141,0,0
+1794529264311,170121,assistant_chat,200,OK,students 1-7,text,false,not a timeout or model-unavailable reply,598,301,10,10,http://localhost:9050/api/assistant/chat,170120,0,0
+1794529265057,170060,assistant_chat,200,OK,students 1-8,text,false,not a timeout or model-unavailable reply,598,293,10,10,http://localhost:9050/api/assistant/chat,170060,0,0
+1794529266092,170022,assistant_chat,200,OK,students 1-9,text,false,not a timeout or model-unavailable reply,598,291,10,10,http://localhost:9050/api/assistant/chat,170022,0,0
+1794529267014,170080,assistant_chat,200,OK,students 1-10,text,false,not a timeout or model-unavailable reply,598,286,10,10,http://localhost:9050/api/assistant/chat,170080,0,0
+1794529330781,170224,assistant_chat,200,OK,students 1-1,text,false,not a timeout or model-unavailable reply,598,301,10,10,http://localhost:9050/api/assistant/chat,170223,0,30
+1794529343037,170064,assistant_chat,200,OK,students 1-2,text,false,not a timeout or model-unavailable reply,598,293,9,9,http://localhost:9050/api/assistant/chat,170063,0,7
+1794529431938,131058,assistant_chat,200,OK,students 1-3,text,true,,690,291,8,8,http://localhost:9050/api/assistant/chat,131056,0,70
+1794529432530,135436,assistant_chat,200,OK,students 1-4,text,false,not a timeout or model-unavailable reply,598,286,7,7,http://localhost:9050/api/assistant/chat,135435,0,3
+1794529432906,139937,assistant_chat,200,OK,students 1-5,text,false,not a timeout or model-unavailable reply,598,290,6,6,http://localhost:9050/api/assistant/chat,139937,0,5
+1794529433625,152626,assistant_chat,200,OK,students 1-6,text,true,,710,301,5,5,http://localhost:9050/api/assistant/chat,152622,0,4
+1794529434443,170135,assistant_chat,200,OK,students 1-7,text,false,not a timeout or model-unavailable reply,598,293,4,4,http://localhost:9050/api/assistant/chat,170134,0,2
+1794529435127,170084,assistant_chat,200,OK,students 1-8,text,false,not a timeout or model-unavailable reply,598,291,3,3,http://localhost:9050/api/assistant/chat,170084,0,2
+1794529436119,170037,assistant_chat,200,OK,students 1-9,text,false,not a timeout or model-unavailable reply,598,286,2,2,http://localhost:9050/api/assistant/chat,170037,0,1
+1794529437099,170102,assistant_chat,200,OK,students 1-10,text,false,not a timeout or model-unavailable reply,598,290,1,1,http://localhost:9050/api/assistant/chat,170102,0,7

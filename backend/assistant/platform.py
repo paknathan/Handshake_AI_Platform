@@ -24,6 +24,7 @@ from core import db as store
 from core.config import settings
 from core.db import get_database
 from core.exceptions import AuthenticationError, BadRequestError, NotFoundError, ServiceUnavailableError
+from core.tracing import HEADER, get_trace_id
 from models import Student
 from schemas import EventOut, JobDetailOut, JobOut, PreferencesOut, RegistrationOut, SavedJobOut
 from services import event_service, job_service, preferences_service, saved_service
@@ -91,6 +92,8 @@ class HttpPlatform:
     def _call(self, service: str, method: str, path: str, **kwargs):
         token = session_token.get()
         headers = {"Cookie": f"{settings.session_cookie_name}={token}"} if token else {}
+        if get_trace_id():
+            headers[HEADER] = get_trace_id()  # the downstream service logs (and publishes events) under the same trace
         try:
             response = self.client.request(method, f"{self.urls[service]}{path}", headers=headers, **kwargs)
         except httpx.HTTPError as exc:  # connection refused, timeout, ...

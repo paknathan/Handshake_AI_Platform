@@ -1,18 +1,17 @@
-import { useEffect, useState } from 'react'
-import * as studentService from '../../services/studentService.js'
-import errorMessage from '../../utils/errorMessage.js'
+import { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { fetchRegistrations, selectRegistrations, selectRegistrationsState } from '../../store/eventsSlice.js'
 import { dateParts, formatDate } from '../../utils/format.js'
 
+/** The events the student registered for, soonest first (Redux events slice). */
 export default function MyRegistrations() {
-  const [registrations, setRegistrations] = useState(null)
-  const [error, setError] = useState('')
+  const dispatch = useDispatch()
+  const registrations = useSelector(selectRegistrations)
+  const { error } = useSelector(selectRegistrationsState)
 
   useEffect(() => {
-    studentService
-      .listRegistrations()
-      .then(setRegistrations)
-      .catch((err) => setError(errorMessage(err, 'Could not load your registrations')))
-  }, [])
+    dispatch(fetchRegistrations()) // refresh on every visit: a queued registration may have been stored since
+  }, [dispatch])
 
   return (
     <div className="container hs-page" style={{ maxWidth: 900 }}>

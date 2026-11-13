@@ -1,23 +1,25 @@
-import { useEffect, useState } from 'react'
-import * as studentService from '../../services/studentService.js'
-import errorMessage from '../../utils/errorMessage.js'
+import { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import {
+  STATUSES, fetchApplications, selectApplicationCounts, selectApplicationsState, selectFilteredApplications,
+  statusFilterChanged,
+} from '../../store/applicationsSlice.js'
 import { formatDate, statusChipClass } from '../../utils/format.js'
 
-const STATUSES = ['Pending', 'Reviewed', 'Declined']
-
+/**
+ * The student's applications. All of them are loaded into the Redux applications slice; the status buttons only
+ * change the filter, and a memoized selector picks the matching ones (no request per click).
+ */
 export default function MyApplications() {
-  const [status, setStatus] = useState('')
-  const [applications, setApplications] = useState(null)
-  const [error, setError] = useState('')
+  const dispatch = useDispatch()
+  const { status: loadStatus, error, statusFilter: status } = useSelector(selectApplicationsState)
+  const applications = useSelector(selectFilteredApplications)
+  const counts = useSelector(selectApplicationCounts)
+  const loaded = loadStatus === 'succeeded' || (loadStatus === 'loading' && counts.total > 0)
 
   useEffect(() => {
-    setApplications(null)
-    setError('')
-    studentService
-      .listApplications(status)
-      .then(setApplications)
-      .catch((err) => setError(errorMessage(err, 'Could not load your applications')))
-  }, [status])
+    dispatch(fetchApplications()) // refresh on every visit: a queued application or a new status may have arrived
+  }, [dispatch])
 
   return (
     <div className="container hs-page" style={{ maxWidth: 960 }}>
@@ -31,22 +33,22 @@ export default function MyApplications() {
             type="button"
             className={`btn btn-sm ${status === s ? 'btn-primary' : 'btn-outline-primary'}`}
             aria-pressed={status === s}
-            onClick={() => setStatus(s)}
+            onClick={() => dispatch(statusFilterChanged(s))}
           >
-            {s || 'All'}
+            {s || 'All'} {loaded && <span className="opacity-75">({s ? counts[s] : counts.total})</span>}
           </button>
         ))}
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}
-      {!applications && !error && <p className="text-muted">Loading...</p>}
-      {applications && applications.length === 0 && (
+      {!loaded && !error && <p className="text-muted">Loading...</p>}
+      {loaded && applications.length === 0 && (
         <div className="hs-card p-4 text-center text-muted">
           {status ? `No ${status} applications.` : 'You haven’t applied to any jobs yet.'}
         </div>
       )}
 
-      {applications && applications.length > 0 && (
+      {loaded && applications.length > 0 && (
         <div className="hs-card hs-table-card">
           <table className="table align-middle">
             <thead>

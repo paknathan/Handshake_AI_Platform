@@ -1,27 +1,37 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import * as jobService from '../../services/jobService.js'
+import { useDispatch, useSelector } from 'react-redux'
+import { fetchJob, selectJobDetail, selectJobDetailStatus } from '../../store/jobsSlice.js'
+import { applyToJob, fetchApplications, selectApplicationsState, selectHasApplied } from '../../store/applicationsSlice.js'
+import { fetchSavedJobs, saveJob, selectIsSaved, selectSavedState, unsaveJob } from '../../store/savedSlice.js'
 import CompanyTile from '../../components/CompanyTile.jsx'
 import errorMessage from '../../utils/errorMessage.js'
 import { categoryLabel, formatDate, formatSalary } from '../../utils/format.js'
 
 export default function JobDetails() {
   const { jobId } = useParams()
-  const [job, setJob] = useState(null)
-  const [notFound, setNotFound] = useState(false)
+  const dispatch = useDispatch()
+  const job = useSelector((state) => selectJobDetail(state, jobId))
+  const notFound = useSelector((state) => selectJobDetailStatus(state, jobId)) === 'failed'
+  const applied = useSelector((state) => selectHasApplied(state, jobId))
+  const saved = useSelector((state) => selectIsSaved(state, jobId))
+  const applicationsStatus = useSelector(selectApplicationsState).status
+  const savedStatus = useSelector(selectSavedState).status
   const [resumeFile, setResumeFile] = useState(null)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('success')
   const [applying, setApplying] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    setNotFound(false)
-    setJob(null)
-    jobService
-      .getJob(jobId)
-      .then(setJob)
-      .catch(() => setNotFound(true))
-  }, [jobId])
+    dispatch(fetchJob(jobId)) // always refresh the details (deadline, description may have changed)
+  }, [jobId, dispatch])
+
+  useEffect(() => {
+    // whether this job is already applied to / saved comes from the applications and saved slices
+    if (applicationsStatus === 'idle') dispatch(fetchApplications())
+    if (savedStatus === 'idle') dispatch(fetchSavedJobs())
+  }, [applicationsStatus, savedStatus, dispatch])
 
   async function handleApply(e) {
     e.preventDefault()
@@ -33,14 +43,26 @@ export default function JobDetails() {
     setApplying(true)
     setMessage('')
     try {
-      await jobService.applyToJob(jobId, resumeFile)
-      setMessage('Applied successfully!')
+      await dispatch(applyToJob({ jobId, file: resumeFile })).unwrap()
+      setMessage('Applied! Your application is queued and will appear in My Applications in a moment.')
       setMessageType('success')
     } catch (err) {
       setMessage(errorMessage(err, 'Application failed'))
       setMessageType('danger')
     } finally {
       setApplying(false)
+    }
+  }
+
+  async function toggleSaved() {
+    setSaving(true)
+    try {
+      await dispatch(saved ? unsaveJob(job.id) : saveJob(job)).unwrap()
+    } catch (err) {
+      setMessage(errorMessage(err, 'Could not update your saved jobs'))
+      setMessageType('danger')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -82,8 +104,12 @@ export default function JobDetails() {
 
         <div className="col-lg-4">
           <div className="hs-card p-4 hs-sticky-pane">
+            <button className={`btn w-100 mb-3 ${saved ? 'btn-outline-secondary' : 'btn-outline-primary'}`} onClick={toggleSaved} disabled={saving}>
+              {saved ? '★ Saved (click to remove)' : '☆ Save job'}
+            </button>
             <h5>Apply</h5>
             <p className="text-muted small">Upload your resume as a PDF. You can apply to each job once.</p>
+            {applied && !message && <div className="alert alert-info">You have applied to this job.</div>}
             {message && <div className={`alert alert-${messageType}`}>{message}</div>}
             <form onSubmit={handleApply}>
               <div className="mb-3">
@@ -95,7 +121,7 @@ export default function JobDetails() {
                   onChange={(e) => setResumeFile(e.target.files[0])}
                 />
               </div>
-              <button className="btn btn-primary w-100" type="submit" disabled={applying}>
+              <button className="btn btn-primary w-100" type="submit" disabled={applying || applied}>
                 {applying ? 'Applying...' : 'Apply'}
               </button>
             </form>

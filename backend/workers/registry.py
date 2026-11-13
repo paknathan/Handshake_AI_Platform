@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from messaging import topics
 from messaging.bus import Bus, InlineBus
 from messaging.idempotency import Handler
-from services import application_service, event_service, job_service, notification_service
+from services import application_service, assistant_service, event_service, job_service, notification_service
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,11 @@ WORKERS: dict[str, WorkerSpec] = {
     }),
     "job-index": WorkerSpec("p05-job-index-worker", {
         topics.JOB_CREATED: lambda db, event: job_service.index_job(db, event.payload),
+    }),
+    # The assistant's learned memory (Part 3): calls the model, so it runs here, never inside a chat request.
+    "memory": WorkerSpec("p05-memory-worker", {
+        topics.MEMORY_LEARN: lambda db, event: assistant_service.learn_memory(db, event.payload, event),
+        topics.MEMORY_CONSOLIDATE: lambda db, event: assistant_service.consolidate_memory(db, event.payload, event),
     }),
 }
 

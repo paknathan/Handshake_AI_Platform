@@ -1,4 +1,6 @@
 """Builds a FastAPI app from a list of routers: the same middleware, error handler and /health for all."""
+import logging
+import time
 from contextlib import asynccontextmanager
 from typing import Callable
 
@@ -9,11 +11,13 @@ from fastapi.responses import JSONResponse, Response
 from core.config import settings
 from core.db import get_database, get_db, wait_ready
 from core.exceptions import DomainError
+from core.tracing import HEADER, configure_logging, current_trace_id, log_event, new_trace_id
 from services import storage
 
 # The gateway forwards /api/<path> unchanged; root_path makes every service accept both
 # /jobs and /api/jobs, so the same app works behind the gateway and when called directly.
 API_PREFIX = "/api"
+log = logging.getLogger("http")
 
 
 @asynccontextmanager
@@ -28,7 +32,27 @@ def create_app(name: str, routers: list[APIRouter], *, title: str | None = None,
     service; only `routers` (and whether it serves pictures) differ. `name` is what /health reports, so you can
     see which service answered; `health_extra` adds more to it (the assistant reports what it can reach).
     """
+    configure_logging()
     app = FastAPI(title=title or f"Handshake — Pair 05 — {name}", lifespan=lifespan, root_path=API_PREFIX)
+
+    @app.middleware("http")
+    async def trace_requests(request: Request, call_next):
+        """Tracing (Part 6): take the caller's X-Trace-Id (another service, forwarding the request it is handling) or
+        start a new one; everything this request does (log lines, Kafka events, calls to other services) carries it."""
+        trace_id = request.headers.get(HEADER) or new_trace_id()
+        token = current_trace_id.set(trace_id)
+        started = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            response.headers[HEADER] = trace_id
+            return response
+        finally:
+            if request.url.path not in ("/health", f"{API_PREFIX}/health"):
+                log_event(log, "request", service=name, method=request.method, path=request.url.path, status=status,
+                          ms=round((time.perf_counter() - started) * 1000, 1))
+            current_trace_id.reset(token)
 
     app.add_middleware(
         CORSMiddleware,
