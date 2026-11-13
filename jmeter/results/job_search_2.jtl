@@ -1,0 +1,13 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1794527904376,401,setup_login,200,OK,students 1-1,text,true,,517,252,1,1,http://localhost:9050/api/auth/student/login,400,0,24
+1794527904791,19,job_search,200,OK,students 1-1,text,true,,1194,216,1,1,http://localhost:9050/api/jobs?q=analyst&city=Santa+Clara,19,0,0
+1794527904813,15,job_search,200,OK,students 1-1,text,true,,1156,215,1,1,http://localhost:9050/api/jobs?q=intern&city=Santa+Clara,14,0,0
+1794527904830,14,job_search,200,OK,students 1-1,text,true,,1083,215,1,1,http://localhost:9050/api/jobs?q=marketing&city=San+Jose,14,0,0
+1794527904849,15,job_search,200,OK,students 1-1,text,true,,5032,217,1,1,http://localhost:9050/api/jobs?q=designer&city=Santa+Clara,15,0,0
+1794527904866,12,job_search,200,OK,students 1-1,text,true,,361,215,1,1,http://localhost:9050/api/jobs?q=software&city=Palo+Alto,12,0,0
+1794527909207,311,setup_login,200,OK,students 1-2,text,true,,497,246,1,1,http://localhost:9050/api/auth/student/login,311,0,2
+1794527909522,15,job_search,200,OK,students 1-2,text,true,,9029,214,1,1,http://localhost:9050/api/jobs?q=manager&city=Palo+Alto,15,0,0
+1794527909540,36,job_search,200,OK,students 1-2,text,true,,858,215,1,1,http://localhost:9050/api/jobs?q=developer&city=San+Jose,36,0,0
+1794527909581,13,job_search,200,OK,students 1-2,text,true,,1510,214,1,1,http://localhost:9050/api/jobs?q=analyst&city=Palo+Alto,13,0,0
+1794527909595,11,job_search,200,OK,students 1-2,text,true,,361,215,1,1,http://localhost:9050/api/jobs?q=software&city=Palo+Alto,11,0,0
+1794527909610,8,job_search,200,OK,students 1-2,text,true,,573,213,1,1,http://localhost:9050/api/jobs?q=intern&city=Palo+Alto,8,0,0
