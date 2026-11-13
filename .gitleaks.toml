@@ -1,0 +1,14 @@
+# gitleaks (CI hygiene job): the default rules, plus an allowlist for the FAKE secrets that the guardrail tests
+# use on purpose. These files feed made-up keys, tokens and passwords to the redaction code (Guardrail: never echo
+# a secret) and check that they come out as [REDACTED]. None of them is a real credential.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake secrets used to test redaction"
+paths = [
+  '''backend/tests/test_tokens_tracing_guardrails\.py''',
+  '''backend/evals/harness\.py''',
+  '''docs/lab2/evidence/agent_harness\.jsonl''',
+  '''docs/lab2/evidence/agent_harness_summary\.md''',
+]
