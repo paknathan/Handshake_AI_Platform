@@ -5,11 +5,37 @@ behind the student's confirmation. Every tool returns a plain string and never r
 The tools do not query anything themselves: they ask the platform layer (platform.py), which calls the job, event
 and student services over HTTP when it runs as its own service. A tool only validates its inputs and words the answer.
 """
+import contextvars
+import logging
+import time
 from datetime import date
 
 from assistant.platform import get_platform
-from core.exceptions import DomainError
+from core.db import PyMongoError
+from core.exceptions import DomainError, ServiceUnavailableError
 from models import JobCategory
+
+log = logging.getLogger("assistant.tools")
+
+# Guardrail 7: a RECOVERABLE failure (a service or the database briefly unreachable) is retried exactly once.
+# Anything else (not found, bad request) is not retried: trying again would give the same answer.
+RECOVERABLE = (ServiceUnavailableError, PyMongoError, ConnectionError, TimeoutError)
+RETRY_PAUSE_SECONDS = 0.2
+
+# How many retries the tool call now running needed (read by the agent loop for its stats and the trace).
+retries: contextvars.ContextVar[int] = contextvars.ContextVar("tool_retries", default=0)
+
+
+def _platform(method: str, *args, **kwargs):
+    """Call the platform, retrying a recoverable failure once. A second failure propagates to the tool, which turns
+    it into a plain message for the model."""
+    try:
+        return getattr(get_platform(), method)(*args, **kwargs)
+    except RECOVERABLE as exc:
+        retries.set(retries.get() + 1)
+        log.warning("platform.%s failed (%s: %s); retrying once", method, type(exc).__name__, exc)
+        time.sleep(RETRY_PAUSE_SECONDS)
+        return getattr(get_platform(), method)(*args, **kwargs)
 
 SEARCH_JOBS_SCHEMA = {
     "type": "function",
@@ -146,7 +172,7 @@ def _money(value) -> str:
 def get_student_preferences(student_id):
     """Return the current student's saved job and event preferences as a string."""
     try:
-        prefs = get_platform().preferences(student_id)
+        prefs = _platform("preferences", student_id)
 
         if not prefs.get("has_preferences"):
             return "No preferences are saved for this student yet. Proceed by asking the student for their preferred city, job category, or skills."
@@ -188,7 +214,7 @@ def search_jobs(student_id, title=None, company=None, category=None, city=None,
             except ValueError:
                 return "Please provide the deadline date in YYYY-MM-DD format."
 
-        jobs = get_platform().search_jobs(
+        jobs = _platform("search_jobs",
             title=title, company=company, category=valid_category.value if valid_category else None, city=city,
             min_salary=min_salary, skills=skills, deadline_before=before, remote=bool(remote),
             open_only=True, order="deadline", limit=10)
@@ -212,7 +238,7 @@ def get_job_details(student_id, job_id):
         except (TypeError, ValueError):
             return f"Note: '{job_id}' is not a valid numeric job id. Please use an ID from search results."
 
-        job = get_platform().job_details(job_id)
+        job = _platform("job_details", job_id)
         if job is None:
             return f"No job was found with ID {job_id}."
 
@@ -247,7 +273,7 @@ def search_events(student_id, name=None, city=None, date_from=None, date_to=None
         except ValueError:
             return "Please provide event dates in YYYY-MM-DD format."
 
-        events = get_platform().search_events(q=name, city=city, date_from=start, date_to=end, major=major, limit=10)
+        events = _platform("search_events", q=name, city=city, date_from=start, date_to=end, major=major, limit=10)
         if not events:
             return "No matching upcoming events found."
         return "\n".join(
@@ -273,9 +299,9 @@ def save_job_or_event(student_id, item_type=None, item_id=None):
         except (TypeError, ValueError):
             return f"'{item_id}' is not a valid numeric id."
         if item_type == "job":
-            job = get_platform().save_job(student_id, item_id)
+            job = _platform("save_job", student_id, item_id)
             return f"Saved job #{item_id}: {job['title']} at {job['company_name']}."
-        registration = get_platform().register_event(student_id, item_id)
+        registration = _platform("register_event", student_id, item_id)
         return f"Registered for event #{item_id}: {registration['event_name']} on {registration['date']}."
     except DomainError as e:
         return f"Could not save: {e.message}"

@@ -49,7 +49,8 @@ def test_a_pending_confirmation_waits_in_the_database_and_any_process_can_finish
     # a different "replica" (a fresh client with the same login cookie) answers the question
     other = make_client()
     other.cookies.update(client.cookies)
-    assert other.post("/assistant/confirm", json={"approved": True}).json() == {"reply": "Saved.", "pending_action": None}
+    body = other.post("/assistant/confirm", json={"approved": True}).json()
+    assert (body["reply"], body["pending_action"]) == ("Saved.", None) and body["trace_id"]
     assert _stored(db_session, s["id"])["pending"] is None
 
 

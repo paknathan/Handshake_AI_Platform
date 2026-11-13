@@ -1,29 +1,26 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import * as eventService from '../../services/eventService.js'
-import errorMessage from '../../utils/errorMessage.js'
+import { useDispatch, useSelector } from 'react-redux'
+import { searchEvents, selectEventResults, selectEventSearch } from '../../store/eventsSlice.js'
 import { dateParts, formatTime } from '../../utils/format.js'
 
+/** Upcoming events. The last search and its results live in the Redux events slice. */
 export default function EventsBrowse() {
-  const [q, setQ] = useState('')
-  const [events, setEvents] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const dispatch = useDispatch()
+  const search = useSelector(selectEventSearch)
+  const events = useSelector(selectEventResults)
+  const [q, setQ] = useState(search.q)
+  const loading = search.status === 'loading'
+  const error = search.status === 'failed' ? search.error : ''
 
-  async function runSearch(e) {
+  function runSearch(e) {
     e?.preventDefault()
-    setError('')
-    setLoading(true)
-    try {
-      setEvents(await eventService.searchEvents(q.trim()))
-    } catch (err) {
-      setError(errorMessage(err, 'Could not load events'))
-    } finally {
-      setLoading(false)
-    }
+    dispatch(searchEvents(q.trim()))
   }
 
-  useEffect(() => { runSearch() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (search.ids === null) dispatch(searchEvents(''))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="container hs-page" style={{ maxWidth: 900 }}>

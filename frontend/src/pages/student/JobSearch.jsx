@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import * as jobService from '../../services/jobService.js'
+import { useDispatch, useSelector } from 'react-redux'
+import {
+  fetchJob, jobSelected, searchJobs, selectJobDetail, selectJobDetailStatus, selectJobSearch, selectSearchResults,
+  selectSelectedJobId,
+} from '../../store/jobsSlice.js'
 import CompanyTile from '../../components/CompanyTile.jsx'
-import errorMessage from '../../utils/errorMessage.js'
 import { categoryLabel, formatDate, formatSalary } from '../../utils/format.js'
 
 const CATEGORIES = ['full_time', 'part_time', 'on_campus', 'internship']
@@ -10,61 +13,49 @@ const CATEGORIES = ['full_time', 'part_time', 'on_campus', 'internship']
 /**
  * Job search: filter bar on top, results on the left, and a preview of the
  * selected job on the right. On small screens there is no preview pane, so a
- * click opens the full details page instead.
+ * click opens the full details page instead. The results, the filters and the
+ * selection live in the Redux jobs slice, so coming back to this page shows the
+ * same search without another request.
  */
 export default function JobSearch() {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
   const [params] = useSearchParams()
-  const urlQ = params.get('q') ?? '' // set by the search box in the top bar
+  const urlQ = params.get('q') // set by the search box in the top bar (null when absent)
 
-  const [q, setQ] = useState(urlQ)
-  const [category, setCategory] = useState('')
-  const [city, setCity] = useState('')
-  const [jobs, setJobs] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const search = useSelector(selectJobSearch)
+  const jobs = useSelector(selectSearchResults)
+  const selectedId = useSelector(selectSelectedJobId)
+  const detail = useSelector((state) => selectJobDetail(state, selectedId))
+  const detailStatus = useSelector((state) => selectJobDetailStatus(state, selectedId))
+  const loading = search.status === 'loading'
+  const error = search.status === 'failed' ? search.error : ''
+  const detailError = detailStatus === 'failed' ? 'Could not load this job' : ''
 
-  const [selectedId, setSelectedId] = useState(null)
-  const [detail, setDetail] = useState(null)
-  const [detailError, setDetailError] = useState('')
+  // The form fields are local until submitted; they start from the last search.
+  const [q, setQ] = useState(urlQ ?? search.filters.q)
+  const [category, setCategory] = useState(search.filters.category)
+  const [city, setCity] = useState(search.filters.city)
 
-  async function runSearch(overrides = {}) {
+  function runSearch(overrides = {}) {
     const f = { q, category, city, ...overrides }
-    setError('')
-    setLoading(true)
-    try {
-      const found = await jobService.searchJobs({ q: f.q.trim(), category: f.category, city: f.city.trim() })
-      setJobs(found)
-      // keep the current selection if it's still in the results, else pick the first
-      setSelectedId((prev) => (found.some((j) => j.id === prev) ? prev : found[0]?.id ?? null))
-    } catch (err) {
-      setError(errorMessage(err, 'Search failed'))
-    } finally {
-      setLoading(false)
-    }
+    dispatch(searchJobs({ q: f.q.trim(), category: f.category, city: f.city.trim() }))
   }
 
-  // Runs on first load and whenever the top-bar search changes the URL.
+  // First visit, or the top-bar search changed the URL: search. Coming back to the page: keep the last results.
   useEffect(() => {
-    setQ(urlQ)
-    runSearch({ q: urlQ })
+    if (search.ids === null || (urlQ !== null && urlQ !== search.filters.q)) {
+      setQ(urlQ ?? '')
+      runSearch({ q: urlQ ?? '' })
+    }
   }, [urlQ]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (selectedId == null) {
-      setDetail(null)
-      return
-    }
-    setDetail(null)
-    setDetailError('')
-    jobService
-      .getJob(selectedId)
-      .then(setDetail)
-      .catch((err) => setDetailError(errorMessage(err, 'Could not load this job')))
-  }, [selectedId])
+    if (selectedId != null && detailStatus === 'idle') dispatch(fetchJob(selectedId))
+  }, [selectedId, detailStatus, dispatch])
 
   function openJob(id) {
-    if (window.matchMedia('(min-width: 992px)').matches) setSelectedId(id)
+    if (window.matchMedia('(min-width: 992px)').matches) dispatch(jobSelected(id))
     else navigate(`/student/jobs/${id}`)
   }
 

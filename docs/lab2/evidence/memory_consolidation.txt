@@ -1,0 +1,142 @@
+
+==============================================================================
+Seed: student 1 (Natalie Pope), 62 entries, 4 contradictions, 7 exact duplicates in 3 groups, 3 paraphrased pairs
+==============================================================================
+Run at 2026-11-12T11:20:11. BEFORE (student_memory, one entry per line):
+  [ 1] 2026-08-20 | education  | Expected graduation is May 2027
+  [ 2] 2026-08-20 | education  | Majors in Statistics
+  [ 3] 2026-08-20 | education  | Minors in Computer Science
+  [ 4] 2026-08-21 | skill      | Knows SQL and pandas
+  [ 5] 2026-08-21 | skill      | Knows Python
+  [ 6] 2026-08-21 | skill      | Knows R
+  [ 7] 2026-08-22 | preference | Minimum acceptable salary is $60,000 a year
+  [ 8] 2026-08-23 | constraint | Is an international student on an F-1 visa
+  [ 9] 2026-08-24 | goal       | Wants a data analyst internship for summer 2027
+  [10] 2026-08-24 | goal       | Long-term goal is to become a data scientist
+  [11] 2026-08-25 | preference | Prefers large companies with more than 10,000 employees
+  [12] 2026-08-26 | preference | Prefers hybrid work
+  [13] 2026-08-27 | preference | Would also consider Santa Clara
+  [14] 2026-08-27 | preference | Would also consider Palo Alto
+  [15] 2026-08-28 | preference | Wants to work in San Jose
+  [16] 2026-08-29 | other      | Speaks English and Spanish
+  [17] 2026-09-01 | constraint | Can work at most 10 hours a week during the semester
+  [18] 2026-09-02 | skill      | Has used Tableau
+  [19] 2026-09-02 | skill      | Is good with Excel pivot tables
+  [20] 2026-09-03 | preference | Enjoys building data visualizations
+  [21] 2026-09-04 | constraint | Has no car
+  [22] 2026-09-04 | constraint | Commutes by VTA light rail
+  [23] 2026-09-05 | preference | Prefers internships over full-time roles
+  [24] 2026-09-07 | preference | Prefers morning interviews
+  [25] 2026-09-09 | goal       | Is interested in healthcare analytics
+  [26] 2026-09-10 | preference | Prefers employers that sponsor visas
+  [27] 2026-09-11 | other      | Is a member of the data science club
+  [28] 2026-09-12 | education  | Took a distributed systems course (DATA 260)
+  [29] 2026-09-14 | skill      | Knows SQL and pandas
+  [30] 2026-09-16 | skill      | Uses Git for class projects
+  [31] 2026-09-18 | skill      | Has basic scikit-learn experience
+  [32] 2026-09-20 | goal       | Wants to build a portfolio of three projects
+  [33] 2026-09-22 | preference | Prefers teams that use Python
+  [34] 2026-09-24 | other      | Volunteers at a food bank on Saturdays
+  [35] 2026-09-25 | constraint | Is available to start in June 2027
+  [36] 2026-10-01 | preference | Is interested in fintech
+  [37] 2026-10-02 | constraint | Is an international student on an F-1 visa
+  [38] 2026-10-03 | education  | Completed a campus SQL certification workshop
+  [39] 2026-10-04 | constraint | Needs CPT authorization before starting an internship
+  [40] 2026-10-06 | skill      | Did A/B testing in a statistics class
+  [41] 2026-10-07 | goal       | Is looking for a mentor in industry
+  [42] 2026-10-08 | other      | Plays chess
+  [43] 2026-10-09 | skill      | Knows SQL and pandas
+  [44] 2026-10-11 | preference | Likes making dashboards and charts
+  [45] 2026-10-12 | preference | Does not want sales roles
+  [46] 2026-10-13 | skill      | Has some exposure to Spark
+  [47] 2026-10-14 | other      | Attended the fall career fair
+  [48] 2026-10-15 | preference | Minimum acceptable salary is now $85,000 a year
+  [49] 2026-10-17 | goal       | Wants to improve at technical interviews
+  [50] 2026-10-18 | constraint | Cannot work weekends during finals week
+  [51] 2026-10-19 | preference | Would like a job located in San Jose
+  [52] 2026-10-21 | preference | Prefers internships over full-time roles
+  [53] 2026-10-22 | preference | Likes companies with a strong mentoring culture
+  [54] 2026-10-24 | goal       | Wants a health-tech data role
+  [55] 2026-10-25 | other      | Presented a poster at a student research day
+  [56] 2026-10-26 | skill      | Is learning Docker
+  [57] 2026-10-28 | education  | Expected graduation moved to December 2026
+  [58] 2026-10-30 | constraint | Can work up to 20 hours a week during the semester
+  [59] 2026-11-01 | other      | Asked about resume reviews twice
+  [60] 2026-11-02 | preference | Now prefers startups with fewer than 200 employees
+  [61] 2026-11-03 | other      | Prefers short answers from the assistant
+  [62] 2026-11-04 | other      | Is preparing for a data analyst interview
+
+==============================================================================
+Consolidate (Kafka topic p05.memory.consolidate -> p05-memory-worker)
+==============================================================================
+published event 0ba51e2e-75b6-4baf-88f6-3a24c90916df with key 1; waiting for the memory worker .........................................
+method: model+fallback   model: qwen3:8b   took 200.82 s   62 -> 23 entries
+  rejected model answer (then repaired): preference: 1 problem(s): inputs [12, 14] are in no entry and in no drop or resolve_contradiction decision; put each fact in an entry, or list it in a decision that says why it was dropped
+  rejected model answer (then repaired): preference: 1 problem(s): input [16] is used by 2 entries ("Prefers working in San Jose"; "Prefers job locations in Santa Clara, Palo Alto, and San Jos"); each input id may appear in ONE entry only, so a fact is never stated twice
+  rejected model answer (then repaired): constraint: 1 problem(s): inputs [3, 4, 7] are in no entry and in no drop or resolve_contradiction decision; put each fact in an entry, or list it in a decision that says why it was dropped
+  rejected model answer (then repaired): other: 1 problem(s): inputs [5, 6, 7, 8, 9] are in no entry and in no drop or resolve_contradiction decision; put each fact in an entry, or list it in a decision that says why it was dropped
+  rejected model answer (then repaired): other: 1 problem(s): you returned 9 entries; return at most 5
+
+==============================================================================
+AFTER (student_memory)
+==============================================================================
+  [ 1] 2026-09-22 | preference | Prefers teams that use Python
+  [ 2] 2026-10-01 | preference | Is interested in fintech
+  [ 3] 2026-10-11 | preference | Likes making dashboards and charts
+  [ 4] 2026-10-12 | preference | Does not want sales roles
+  [ 5] 2026-10-15 | preference | Minimum acceptable salary is now $85,000 a year
+  [ 6] 2026-10-19 | preference | Would like a job located in San Jose
+  [ 7] 2026-10-21 | preference | Prefers internships over full-time roles
+  [ 8] 2026-10-22 | preference | Likes companies with a strong mentoring culture
+  [ 9] 2026-11-02 | preference | Now prefers startups with fewer than 200 employees
+  [10] 2026-10-17 | goal       | Wants to build a portfolio, find a mentor, and improve technical interview skills
+  [11] 2026-10-24 | goal       | Aiming to become a data scientist in healthcare analytics
+  [12] 2026-10-26 | skill      | Knows SQL, Python, R, Tableau, Excel pivot tables, Git, scikit-learn, A/B testing, Spark, and is learning Docker
+  [13] 2026-08-20 | education  | Majors in Statistics and minors in Computer Science
+  [14] 2026-10-03 | education  | Took a distributed systems course and completed a campus SQL certification workshop
+  [15] 2026-10-28 | education  | Expected graduation is December 2026
+  [16] 2026-09-25 | constraint | Is available to start in June 2027
+  [17] 2026-10-02 | constraint | Is an international student on an F-1 visa
+  [18] 2026-10-04 | constraint | Needs CPT authorization before starting an internship
+  [19] 2026-10-30 | constraint | Can work up to 20 hours a week during the semester
+  [20] 2026-10-25 | other      | Presented a poster at a student research day
+  [21] 2026-11-01 | other      | Asked about resume reviews twice
+  [22] 2026-11-03 | other      | Prefers short answers from the assistant
+  [23] 2026-11-04 | other      | Is preparing for a data analyst interview
+
+==============================================================================
+Decisions (memory_consolidations.decisions; ids are the [n] of BEFORE)
+==============================================================================
+  code  merge_duplicates       [4, 29, 43]  same category and the same words: merged, newest date kept
+  code  merge_duplicates       [8, 37]  same category and the same words: merged, newest date kept
+  code  merge_duplicates       [23, 52]  same category and the same words: merged, newest date kept
+  code  fallback               [7, 11, 12, 13, 14, 15, 20, 23, 24, 26, 33, 36, 44, 45, 48, 51, 52, 53, 60]  model answer rejected twice; kept the newest 9 entries
+  model merge_duplicates       [9, 10, 25, 54] kept [54]  Combined related goals about data science and healthcare analytics
+  model combine                [32, 41, 49] kept [49]  Combined related goals about portfolio, mentorship, and interview skills
+  model resolve_contradiction  [1, 57] kept [57]  Newer graduation date overrides older one
+  model combine                [2, 3]  Combined related majors and minors
+  model combine                [28, 38]  Combined related coursework achievements
+  model resolve_contradiction  [17, 58] kept [58]  Newer date overrides older work hour limit
+  model drop                   [21, 22, 50]  No relevant constraint found for these facts
+  code  fallback               [16, 27, 34, 42, 47, 55, 59, 61, 62]  model answer rejected twice; kept the newest 4 entries
+  check dropped                [7, 11, 12, 13, 14, 15, 16, 20, 21, 22, 24, 26, 27, 34, 42, 47, 50]  input entries that no output entry names in its "from" list
+
+==============================================================================
+Checks
+==============================================================================
+  PASS  fewer than 40 entries: 23 entries
+  FAIL  duplicate merged and kept: "Knows SQL and pandas" (x3): 0 entry mentions 'pandas'
+  PASS  duplicate merged and kept: "Is an international student on an F-1 visa" (x2): 1 entry mentions 'F-1'
+  PASS  duplicate merged and kept: "Prefers internships over full-time roles" (x2): 1 entry mentions 'full-time'
+  PASS  contradiction resolved: "Expected graduation is May 2027" -> "Expected graduation moved to December 2026": newer fact kept, older one gone
+  PASS  contradiction resolved: "Minimum acceptable salary is $60,000 a year" -> "Minimum acceptable salary is now $85,000 a year": newer fact kept, older one gone
+  PASS  contradiction resolved: "Prefers large companies with more than 10,000 employees" -> "Now prefers startups with fewer than 200 employees": newer fact kept, older one gone
+  PASS  contradiction resolved: "Can work at most 10 hours a week during the semester" -> "Can work up to 20 hours a week during the semester": newer fact kept, older one gone
+
+7/8 checks passed.
+Paraphrased pairs (judged by the model, not asserted):
+  "Enjoys building data visualizations" / "Likes making dashboards and charts"
+  "Wants to work in San Jose" / "Would like a job located in San Jose"
+  "Is interested in healthcare analytics" / "Wants a health-tech data role"
+
+Saved docs/lab2/evidence/memory_consolidation.txt and .json

@@ -109,6 +109,8 @@ The API validates and queues an event (answering `202 Accepted`), and a worker w
 | `p05.application.status_changed` | application-svc | notification-worker | notifies the student (`GET /students/me/notifications`) |
 | `p05.event.registration_created` | event-svc | event-worker | stores the registration |
 | `p05.job.created` | job-svc | job-index-worker | adds the job to the search index |
+| `p05.memory.learn` | assistant-svc (session ends) | memory-worker | learns lasting facts from the student's own messages |
+| `p05.memory.consolidate` | assistant-svc (`/memory consolidate`) | memory-worker | merges duplicates, resolves contradictions |
 | `p05.dlq` | any worker | (read by hand) | messages that failed for good, with the reason |
 
 Workers commit their Kafka offset only after the database write, retry a failing message 3 times, then park it on the
@@ -127,13 +129,59 @@ limits: [docs/lab2/kafka.md](docs/lab2/kafka.md).
   account and costs money while running). What the Kubernetes objects are and why: [docs/lab2/kubernetes.md](docs/lab2/kubernetes.md).
 - Diagrams for the report: `docs/lab2/diagrams/` (`kafka-architecture.png`, `system-architecture-aws.png`).
 
+**Phase 5 (three-layer assistant memory): built and tested.** Details and design decisions: [docs/lab2/memory.md](docs/lab2/memory.md).
+- **Instructions** (`assistant_rules`), **learned memory** (`student_memory`, one line per entry: `ISO date | category | description`)
+  and the **session** (`conversations`) are separate layers. The rules and the most relevant learned entries are injected into the
+  system prompt; learned memory is delimited and scrubbed like any untrusted text.
+- Chat commands, answered without the model: `/memory`, `/memory rules`, `/memory consolidate`, `/new`.
+- A session ends at the next login or on `/new`: the conversation is discarded and the student's own messages go to
+  `p05.memory.learn`. Learning and consolidation run in `p05-memory-worker` (Kafka), never inside a chat request.
+- `make memory-demo` seeds 62 entries (4 contradictions, 3 duplicate groups) and verifies the result is under 40 entries with
+  duplicates merged and contradictions resolved; output in `docs/lab2/evidence/memory_consolidation.{txt,json}`.
+
+**Phase 6 (Redux): built and tested.** `frontend/src/store/`: one Redux Toolkit store with six slices:
+
+| Slice | Holds | Selectors (examples) |
+|---|---|---|
+| `auth` | who is logged in (student or company); replaced the two React auth contexts | `selectStudent`, `selectCompany`, `selectAuthLoading` |
+| `jobs` | jobs (entity adapter), the last search, the selected job, companies from job details | `selectSearchResults`, `selectJobDetail`, `selectCompanyByName`, `selectJobsByCompany` |
+| `applications` | the student's applications, the status filter | `selectFilteredApplications`, `selectApplicationCounts`, `selectHasApplied` |
+| `events` | events, the last event search, the student's registrations | `selectEventResults`, `selectRegistrations`, `selectIsRegistered` |
+| `saved` | saved jobs (Save button, or the assistant after approval) | `selectSavedJobs`, `selectIsSaved`, `selectSavedCount` |
+| `assistant` | the chat thread and a pending confirmation | `selectChatMessages`, `selectPendingAction` |
+
+- Thunks call `services/` (never Axios directly). Logging in or out resets every slice, so one user never sees
+  another's data.
+- **The conversation survives leaving the assistant.** The thread is in the store, not in the chat component. After a
+  full page reload it is rebuilt from `GET /assistant/conversation`.
+- New endpoints for this: `GET /jobs/saved` and `DELETE /jobs/{id}/save` (job-svc), and `GET /assistant/conversation`
+  (assistant-svc). `docs/openapi.json` is regenerated.
+- Redux DevTools is enabled in every build, including the Docker image. Install the "Redux DevTools" browser extension
+  to inspect the store.
+- Tests: `frontend/tests/store.test.mjs` covers the reducers and selectors (`npm test`). The architecture tests check
+  that slices reach the backend only through services, and that no auth context is left.
+
+**Phase 7a (context management, tracing, guardrails, harness): built and tested.** Details:
+[docs/lab2/guardrails.md](docs/lab2/guardrails.md).
+- **Token tracking.** Every reply carries `usage`: prompt and completion tokens as Ollama counts them, the context in
+  use, and its share of the 8192-token window. The chat shows it as a bar and warns above 70%.
+- **Compaction.** `/compact`, or automatic at 60%, replaces the history with a model-written summary; tokens before
+  and after are stored in `compactions`. `make compaction-demo` proves recall afterwards.
+- **Tracing.** Every request has a trace id that travels in the `X-Trace-Id` header, in Kafka events and in JSON log
+  lines. Its time per stage (queue wait, model inference, tool execution, database, other) is stored in `traces`.
+  `make trace-50` reports which stage dominates over 50 requests.
+- **Guardrails 1–8** are each implemented in the production code and tested.
+- **Harness.** `make harness` is one command with a scripted model and no Ollama. It writes
+  `docs/lab2/evidence/agent_harness.jsonl` and a summary for `METRICS.md`.
+
 ### Run the whole stack in Docker
 ```bash
-make up        # build the images, start MongoDB + Kafka + 6 services + 4 workers + gateway, wait until healthy
+make up        # build the images, start MongoDB + Kafka + 6 services + 5 workers + gateway, wait until healthy
 make ps        # container status and health
 make smoke     # one request per service through the gateway (37 checks); add ARGS=--assistant to ask Ollama too
 make failures  # the three Kafka failure cases (duplicate, worker killed, poison message)
 make dlq       # what is on the dead-letter topic
+make memory-demo  # Part 3: seed 62 memory entries, consolidate through Kafka, check the result (needs Ollama)
 make logs      # follow all logs
 make down      # stop (data volumes are kept)
 ```
@@ -165,6 +213,7 @@ applications it had to skip (the Lab 1 seed created some; MongoDB allows one per
 | `backend/assistant/agent.py` | `run_assistant(user_message, conversation)` loop, repair path, injection wrapper, gate |
 | `backend/assistant/tools.py` | `get_student_preferences`, `search_jobs`, `get_job_details`, `search_events`, `save_job_or_event` |
 | `backend/assistant/confirmation.py` | `confirm_action(tool_name, arguments, auto_approve=False)` |
+| `backend/assistant/memory.py` | the three memory layers: rules, learned memory (learn, consolidate), prompt context |
 
 **Confirmation gate.** Only `save_job_or_event` is gated; read-only tools never are. On the command
 line the student is asked y/n; on the web the chat shows Approve / Decline. A decline returns a

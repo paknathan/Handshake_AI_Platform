@@ -24,6 +24,7 @@ from pymongo.database import Database
 
 from messaging import topics
 from messaging.bus import Bus
+from core.tracing import current_trace_id
 from messaging.events import MalformedEvent, decode
 from messaging.idempotency import Handler
 
@@ -86,6 +87,9 @@ class KafkaSource:
             # If a worker dies, Kafka hands its partitions to another member after this long without a heartbeat.
             # (The default is 45 s; 10 s keeps a crashed worker's messages from waiting that long.)
             "session.timeout.ms": 10000,
+            # One message may take minutes (the memory worker waits for the model); allow 15 before the group
+            # decides this consumer is stuck (the default is 5).
+            "max.poll.interval.ms": 900000,
         })
         self._consumer.subscribe(topic_names)
 
@@ -132,6 +136,13 @@ class ConsumerRunner:
             return
 
         handler = self.handlers[message.topic]
+        trace_token = current_trace_id.set(event.trace_id)  # the worker's work (and its log lines) join the request's trace
+        try:
+            self._handle(message, event, handler, where)
+        finally:
+            current_trace_id.reset(trace_token)
+
+    def _handle(self, message: Message, event, handler: Handler, where: str) -> None:
         error: Exception | None = None
         for attempt in range(1, self.max_attempts + 1):
             try:
@@ -153,7 +164,7 @@ class ConsumerRunner:
                         self.group, event.event_id, self.pause_before_commit, where)
             self.sleep(self.pause_before_commit)
         self.source.commit(message)
-        log.info("[%s] %s event=%s handled, offset committed", self.group, where, event.event_id)
+        log.info("[%s] %s event=%s trace=%s handled, offset committed", self.group, where, event.event_id, event.trace_id)
 
     def _dead_letter(self, message: Message, error: Exception, attempts: int) -> None:
         """Park the message on the dead-letter topic with the reason, then commit so the pipeline moves on.

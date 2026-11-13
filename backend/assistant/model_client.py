@@ -21,6 +21,16 @@ load_dotenv()
 
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
+# The context window we ask Ollama for (num_ctx), set explicitly so the percentage shown to the student is real.
+CONTEXT_WINDOW = int(os.getenv("OLLAMA_NUM_CTX", "8192"))
+
+
+def estimate_tokens(messages: list, tools: list | None = None) -> int:
+    """Rough token count (about 4 characters per token) of what would be sent. Used when the model does not report
+    counts (the test doubles), to compare before/after compaction on the same scale, and as a floor when Ollama
+    reports fewer prompt tokens because it reused a cached prompt prefix."""
+    text = json.dumps(messages, default=str) + (json.dumps(tools) if tools else "")
+    return max(1, len(text) // 4)
 
 # qwen3 can emit its reasoning inline as <think>...</think>; strip it so it
 # never leaks into answers shown to the student.
@@ -56,6 +66,23 @@ class ModelClient(ABC):
         tool_calls is an empty list when the model gave a final answer.
         """
 
+    def complete_json(self, messages: list) -> dict:
+        """Ask for a JSON object (no tools) and return it parsed. Raises ValueError if the answer holds none.
+        Used by the memory worker (learning and consolidation)."""
+        return parse_json_object(self.complete(messages)["content"])
+
+
+def parse_json_object(text: str) -> dict:
+    """The JSON object in a model's answer (tolerates ```json fences or a sentence around it)."""
+    text = _THINK_RE.sub("", text or "").strip()
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError("the answer contains no JSON object")
+    data = json.loads(text[start:end + 1])
+    if not isinstance(data, dict):
+        raise ValueError("the answer is not a JSON object")
+    return data
+
 
 class OllamaModelClient(ModelClient):
     """Ollama-backed implementation. All model calls in this project must
@@ -73,22 +100,31 @@ class OllamaModelClient(ModelClient):
         self.temperature = temperature
         self.timeout = timeout
 
-    def complete(self, messages: list, tools: list | None = None) -> dict:
+    def complete_json(self, messages: list) -> dict:
+        """Ollama's JSON mode: the answer is constrained to valid JSON."""
+        payload = {"model": self.model, "messages": messages, "stream": False, "think": False, "format": "json",
+                   "options": {"temperature": self.temperature, "num_ctx": 8192}}
+        response = requests.post(f"{self.host}/api/chat", json=payload, timeout=self.timeout)
+        response.raise_for_status()
+        return parse_json_object(response.json().get("message", {}).get("content") or "")
+
+    def complete(self, messages: list, tools: list | None = None, timeout: float | None = None) -> dict:
         payload = {
             "model": self.model,
             "messages": messages,
             "stream": False,
             "think": False, #skip qwen3's long reasoning phase
-            "options": {"temperature": self.temperature},  # steadier tool-calling
+            "options": {"temperature": self.temperature, "num_ctx": CONTEXT_WINDOW},  # steadier tool-calling
         }
         if tools:
             payload["tools"] = tools
 
         response = requests.post(
-            f"{self.host}/api/chat", json=payload, timeout=self.timeout
+            f"{self.host}/api/chat", json=payload, timeout=min(timeout or self.timeout, self.timeout)
         )
         response.raise_for_status()
-        message = response.json().get("message", {})
+        data = response.json()
+        message = data.get("message", {})
 
         content = _THINK_RE.sub("", message.get("content") or "").strip()
         tool_calls = [
@@ -98,7 +134,15 @@ class OllamaModelClient(ModelClient):
             }
             for call in (message.get("tool_calls") or [])
         ]
-        return {"content": content, "tool_calls": tool_calls}
+        # Token tracking (Part 6): Ollama reports the prompt and completion tokens of every call, and how long the model
+        # itself worked (in ns); the gap to our own wall-clock time is time spent waiting for the model to be free.
+        usage = {
+            "prompt_tokens": data.get("prompt_eval_count"),
+            "completion_tokens": data.get("eval_count"),
+            "total_ms": round(data["total_duration"] / 1e6, 1) if data.get("total_duration") else None,
+            "load_ms": round(data["load_duration"] / 1e6, 1) if data.get("load_duration") else None,
+        }
+        return {"content": content, "tool_calls": tool_calls, "usage": usage}
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as studentService from '../../services/studentService.js'
 import Avatar from '../../components/Avatar.jsx'
 import errorMessage from '../../utils/errorMessage.js'
-import { useStudentAuth } from '../../context/StudentAuthContext.jsx'
+import { useStudentAuth } from '../../store/authHooks.js'
 
 const FIELDS = [
   ['name', 'text', 'Name'],

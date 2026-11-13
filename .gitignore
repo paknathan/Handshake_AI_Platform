@@ -24,3 +24,11 @@ backend/uploads/
 # Local virtualenv / eval scratch
 .pytest_cache/
 .ruff_cache/
+
+# JMeter: generated test data, HTML dashboards and logs (the .jtl results and summaries are committed)
+jmeter/data/
+jmeter/results/html/
+jmeter/results/logs/
+
+# JMeter GUI log when the GUI is started from the repo root
+jmeter.log
