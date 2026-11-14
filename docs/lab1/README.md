@@ -2,8 +2,8 @@
 
 | Path | What it is |
 |---|---|
-| `LabPair-05_Lab1_Report.pdf` | The submitted Lab 1 report. Rebuild it with `python docs/lab1/report/build_report.py` (needs `reportlab` and `Pillow`) |
-| `report/` | The report's build script, its screenshots (`images/`) and the saved API test output (`api_tests.txt`) |
+| `LabPair-05_Lab1_Report.pdf` | The submitted Lab 1 report |
+| `report/` | The report's screenshots (`images/`) and the saved API test output (`api_tests.txt`) |
 | `screenshots/` | The assistant's Approve / Decline screens, referenced from `METRICS.md` |
 | `evidence/` | The Part B/C transcripts written by `backend/evals/` (`injection_eval.txt`, `tool_call_reliability_eval.txt`, and `RUN_LOG_partB.txt` when run) and `prompt_injection.txt` |
 | `git_commit_history.png` | The Lab 1 git-history screenshot |

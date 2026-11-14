@@ -118,7 +118,13 @@ dead-letter topic, and handle duplicates safely. `make failures` runs the three 
 real stack (duplicate event, worker killed mid-processing, poison message). Architecture diagram, flows, rules and
 limits: [docs/lab2/kafka.md](docs/lab2/kafka.md).
 
-**Part 1.2 to 1.6 (assistant over HTTP, Kubernetes, AWS): built and tested; deploying to AWS is yours to run.**
+**Part 1.2 to 1.6 (assistant over HTTP, Kubernetes, AWS): built, tested and deployed to AWS (EKS `p05-handshake`, us-east-1, 2026-11-13).**
+- Verified on AWS: all pods healthy, the smoke test passed through the load balancer, the assistant answered from the in-cluster
+  Ollama (`qwen3:8b`, CPU), and the three Kafka failure cases passed on Kubernetes. The text evidence is in
+  `docs/lab2/evidence/aws/` and `docs/lab2/evidence/kafka_failures_k8s.txt`; the transcript is in `RUN_LOG.txt`.
+- **To bring it back for the demo** (about 30 minutes, about $0.55 an hour while it runs; it is deleted between sessions to save money):
+  `make aws-cluster-up`, then `TAG=v1 make aws-deploy`, then `make aws-seed`. The site is the address `make aws-evidence` prints
+  (the `p05-frontend` LoadBalancer); log in as a seeded student with the shared seed password from `backend/tools/seed_generator.py`.
 - The assistant now reaches the platform **over HTTP**: it calls job-svc, event-svc and student-svc as the logged-in student
   (`backend/assistant/platform.py`; its `/health` says whether it can reach them). The tests check it gives the same answers as the
   in-process version.

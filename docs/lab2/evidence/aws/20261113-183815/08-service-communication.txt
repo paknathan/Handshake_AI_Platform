@@ -1,0 +1,42 @@
+# How the services communicate (Kubernetes service discovery)
+
+Every Service is a DNS name inside the cluster. The gateway (nginx) forwards /api/<path> to the owning service by name:
+
+$ kubectl exec -n p05-handshake deploy/p05-frontend -- sh -c grep -E 'resolver|p05-[a-z]+-svc' /etc/nginx/conf.d/default.conf | head -22
+# Service names are looked up again at request time (resolver below), not once at startup: a recreated
+# ".p05-handshake.svc.cluster.local" in Kubernetes (nginx's own resolver does not use the cluster's short-name search list).
+resolver kube-dns.kube-system.svc.cluster.local valid=5s ipv6=off;
+    ~^/api/students/me/applications(/|$)            http://p05-application-svc.p05-handshake.svc.cluster.local:9057;
+    ~^/api/students/me/registrations(/|$)           http://p05-event-svc.p05-handshake.svc.cluster.local:9058;
+    ~^/api/students(/|$)                            http://p05-student-svc.p05-handshake.svc.cluster.local:9054;
+    ~^/api/auth(/|$)                                http://p05-student-svc.p05-handshake.svc.cluster.local:9054;
+    ~^/api/uploads/profile_pictures/                http://p05-student-svc.p05-handshake.svc.cluster.local:9054;
+    ~^/api/jobs/[0-9]+/apply$                       http://p05-application-svc.p05-handshake.svc.cluster.local:9057;
+    ~^/api/jobs(/|$)                                http://p05-job-svc.p05-handshake.svc.cluster.local:9056;
+    ~^/api/events(/|$)                              http://p05-event-svc.p05-handshake.svc.cluster.local:9058;
+    ~^/api/assistant(/|$)                           http://p05-assistant-svc.p05-handshake.svc.cluster.local:9059;
+    ~^/api/companies/me/jobs/[0-9]+/applications$   http://p05-application-svc.p05-handshake.svc.cluster.local:9057;
+    ~^/api/companies/me/applications/               http://p05-application-svc.p05-handshake.svc.cluster.local:9057;
+    ~^/api/companies/me/jobs(/|$)                   http://p05-job-svc.p05-handshake.svc.cluster.local:9056;
+    ~^/api/companies/me/events(/|$)                 http://p05-event-svc.p05-handshake.svc.cluster.local:9058;
+    ~^/api/companies/me(/|$)                        http://p05-company-svc.p05-handshake.svc.cluster.local:9055;
+
+The assistant reaches the job, event and student services over HTTP (its /health reports it):
+$ kubectl exec -n p05-handshake deploy/p05-assistant-svc -- python -c import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9059/health').read().decode())
+{"status":"ok","pair":"05","service":"assistant","platform":{"mode":"http","student":"ok","job":"ok","event":"ok"}}
+
+$ kubectl get endpoints -n p05-handshake
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+NAME                  ENDPOINTS                                 AGE
+p05-application-svc   192.168.17.244:9057,192.168.32.218:9057   67m
+p05-assistant-svc     192.168.4.200:9059,192.168.62.91:9059     67m
+p05-company-svc       192.168.31.109:9055,192.168.41.130:9055   67m
+p05-event-svc         192.168.0.13:9058,192.168.52.184:9058     67m
+p05-frontend          192.168.13.42:80,192.168.59.157:80        67m
+p05-job-svc           192.168.15.109:9056,192.168.42.174:9056   67m
+p05-kafka             192.168.10.197:9092                       67m
+p05-kafka-headless    192.168.10.197:9092                       67m
+p05-mongo             192.168.16.229:27017                      67m
+p05-ollama            192.168.49.156:11434                      67m
+p05-student-svc       192.168.54.169:9054,192.168.8.172:9054    67m
+

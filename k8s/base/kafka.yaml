@@ -103,6 +103,9 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/kafka/data
+          # An EBS disk comes formatted with a lost+found folder at its root, and Kafka refuses to start when its
+          # data directory holds anything that is not topic data. Mounting a sub-folder gives Kafka a clean directory.
+          subPath: kafka
   volumeClaimTemplates:
   - metadata:
       name: data

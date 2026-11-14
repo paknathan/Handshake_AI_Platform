@@ -45,9 +45,10 @@ HOST="$(kubectl get svc p05-frontend -n "$NAMESPACE" -o jsonpath='{.status.loadB
   curl -s -i -c "$JAR" -X POST "http://$HOST/api/auth/student/signup" -H 'content-type: application/json' \
     -d "{\"name\":\"Evidence $TAGX\",\"email\":\"evidence.$TAGX@example.com\",\"password\":\"Password123!\"}" | sed -E 's/(p05_session=)[^;]+/\1<hidden>/'
   echo; echo; echo '$ curl -i http://'"$HOST"'/api/jobs?limit=2   (logged in with the cookie above)'
-  curl -s -i -b "$JAR" "http://$HOST/api/jobs?limit=2" | head -c 1500; echo; echo
+  { curl -s -i -b "$JAR" "http://$HOST/api/jobs?limit=2" | head -c 1500; } || true; echo; echo
   echo '$ python3 scripts/smoke.py --base http://'"$HOST"'/api --direct ""'
-  python3 "$ROOT/scripts/smoke.py" --base "http://$HOST/api" --direct "" 2>&1 | tail -45; rm -f "$JAR"; } | mask > "$OUT/07-end-to-end.txt"
+  # A failing check must not stop the evidence run: the result (and any FAIL line) is part of the evidence.
+  { python3 "$ROOT/scripts/smoke.py" --base "http://$HOST/api" --direct "" 2>&1 | tail -45; } || true; rm -f "$JAR"; } | mask > "$OUT/07-end-to-end.txt"
 
 { echo "# How the services communicate (Kubernetes service discovery)"; echo
   echo "Every Service is a DNS name inside the cluster. The gateway (nginx) forwards /api/<path> to the owning service by name:"; echo

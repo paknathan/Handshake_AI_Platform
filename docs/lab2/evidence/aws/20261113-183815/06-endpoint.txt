@@ -1,0 +1,7 @@
+# The public endpoint (AWS load balancer in front of the p05-frontend Service)
+
+$ kubectl get svc p05-frontend -n p05-handshake
+NAME           TYPE           CLUSTER-IP      EXTERNAL-IP                                                                     PORT(S)        AGE
+p05-frontend   LoadBalancer   10.100.178.87   ab88781925099421199a8b917db03305-63f22574990cc54b.elb.us-east-1.amazonaws.com   80:32214/TCP   67m
+
+URL: http://ab88781925099421199a8b917db03305-63f22574990cc54b.elb.us-east-1.amazonaws.com

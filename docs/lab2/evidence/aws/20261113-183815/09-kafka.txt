@@ -1,0 +1,115 @@
+# Kafka inside the cluster: topics, and how far each worker has read (LAG 0 = caught up)
+
+$ kubectl exec -n p05-handshake p05-kafka-0 -- /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe
+Topic: p05.application.updated	TopicId: cLZz4LbzStiEacpUSS7Prg	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: p05.application.updated	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.application.updated	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.application.updated	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+Topic: p05.event.registration_created	TopicId: j1YzP32tTuWP-YMiRnvtvg	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: p05.event.registration_created	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.event.registration_created	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.event.registration_created	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+Topic: p05.application.status_changed	TopicId: tXkr5MsyQqqduu_RT6DRmA	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: p05.application.status_changed	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.application.status_changed	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.application.status_changed	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+Topic: p05.memory.learn	TopicId: awWpRsUyRi68KP4o8zhjtg	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: p05.memory.learn	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.memory.learn	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.memory.learn	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+Topic: p05.dlq	TopicId: egeVXETCQ2uDv5lVN6kRWA	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: p05.dlq	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.dlq	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.dlq	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+Topic: p05.application.created	TopicId: vCUs07_mRDSFe1aGBy-8BQ	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: p05.application.created	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.application.created	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.application.created	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+Topic: __consumer_offsets	TopicId: DfM6KTigQZOTt8qHZNgn8w	PartitionCount: 50	ReplicationFactor: 1	Configs: compression.type=producer,cleanup.policy=compact,segment.bytes=104857600
+	Topic: __consumer_offsets	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 3	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 4	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 5	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 6	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 7	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 8	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 9	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 10	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 11	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 12	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 13	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 14	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 15	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 16	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 17	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 18	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 19	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 20	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 21	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 22	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 23	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 24	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 25	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 26	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 27	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 28	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 29	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 30	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 31	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 32	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 33	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 34	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 35	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 36	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 37	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 38	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 39	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 40	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 41	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 42	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 43	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 44	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 45	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 46	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 47	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 48	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: __consumer_offsets	Partition: 49	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+Topic: p05.job.created	TopicId: MzOxb-PiSxukFCJElN-8Xw	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: p05.job.created	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.job.created	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.job.created	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+Topic: p05.memory.consolidate	TopicId: VgtWAEdfTpu4CO-2mpeBSw	PartitionCount: 3	ReplicationFactor: 1	Configs: 
+	Topic: p05.memory.consolidate	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.memory.consolidate	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: p05.memory.consolidate	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+
+$ kubectl exec -n p05-handshake p05-kafka-0 -- /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --all-groups
+
+GROUP                  TOPIC                   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                     HOST            CLIENT-ID
+p05-application-worker p05.application.updated 1          4               4               0               p05-p05-application-worker-27e0d023-8da1-4e1a-bfbd-aadf00f7b69b /192.168.14.205 p05-p05-application-worker
+p05-application-worker p05.application.updated 0          -               0               -               p05-p05-application-worker-27e0d023-8da1-4e1a-bfbd-aadf00f7b69b /192.168.14.205 p05-p05-application-worker
+p05-application-worker p05.application.created 0          3               3               0               p05-p05-application-worker-27e0d023-8da1-4e1a-bfbd-aadf00f7b69b /192.168.14.205 p05-p05-application-worker
+p05-application-worker p05.application.created 1          7               7               0               p05-p05-application-worker-27e0d023-8da1-4e1a-bfbd-aadf00f7b69b /192.168.14.205 p05-p05-application-worker
+p05-application-worker p05.application.updated 2          -               0               -               p05-p05-application-worker-69c48140-9581-47de-9c11-9c21bbfd797a /192.168.40.73  p05-p05-application-worker
+p05-application-worker p05.application.created 2          -               0               -               p05-p05-application-worker-69c48140-9581-47de-9c11-9c21bbfd797a /192.168.40.73  p05-p05-application-worker
+GROUP            TOPIC                          PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                               HOST            CLIENT-ID
+p05-event-worker p05.event.registration_created 2          -               0               -               p05-p05-event-worker-abcf23bc-7293-40ea-a04c-c4ee5c0d13f2 /192.168.6.73   p05-p05-event-worker
+p05-event-worker p05.event.registration_created 1          -               0               -               p05-p05-event-worker-abcf23bc-7293-40ea-a04c-c4ee5c0d13f2 /192.168.6.73   p05-p05-event-worker
+p05-event-worker p05.event.registration_created 0          4               4               0               p05-p05-event-worker-abcf23bc-7293-40ea-a04c-c4ee5c0d13f2 /192.168.6.73   p05-p05-event-worker
+GROUP                TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                   HOST            CLIENT-ID
+p05-job-index-worker p05.job.created 2          1               1               0               p05-p05-job-index-worker-efc29635-70bf-4a7d-ace7-0096975c833a /192.168.25.143 p05-p05-job-index-worker
+p05-job-index-worker p05.job.created 0          -               0               -               p05-p05-job-index-worker-efc29635-70bf-4a7d-ace7-0096975c833a /192.168.25.143 p05-p05-job-index-worker
+p05-job-index-worker p05.job.created 1          5               5               0               p05-p05-job-index-worker-efc29635-70bf-4a7d-ace7-0096975c833a /192.168.25.143 p05-p05-job-index-worker
+GROUP             TOPIC                  PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                HOST            CLIENT-ID
+p05-memory-worker p05.memory.learn       1          -               0               -               p05-p05-memory-worker-d9329461-5a60-4e8f-a2a5-c4b5007b5b39 /192.168.2.195  p05-p05-memory-worker
+p05-memory-worker p05.memory.learn       0          -               0               -               p05-p05-memory-worker-d9329461-5a60-4e8f-a2a5-c4b5007b5b39 /192.168.2.195  p05-p05-memory-worker
+p05-memory-worker p05.memory.consolidate 0          -               0               -               p05-p05-memory-worker-d9329461-5a60-4e8f-a2a5-c4b5007b5b39 /192.168.2.195  p05-p05-memory-worker
+p05-memory-worker p05.memory.learn       2          -               0               -               p05-p05-memory-worker-d9329461-5a60-4e8f-a2a5-c4b5007b5b39 /192.168.2.195  p05-p05-memory-worker
+p05-memory-worker p05.memory.consolidate 2          -               0               -               p05-p05-memory-worker-d9329461-5a60-4e8f-a2a5-c4b5007b5b39 /192.168.2.195  p05-p05-memory-worker
+p05-memory-worker p05.memory.consolidate 1          -               0               -               p05-p05-memory-worker-d9329461-5a60-4e8f-a2a5-c4b5007b5b39 /192.168.2.195  p05-p05-memory-worker
+GROUP                   TOPIC                          PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                      HOST            CLIENT-ID
+p05-notification-worker p05.application.status_changed 2          -               0               -               p05-p05-notification-worker-3670e764-8bd1-430b-a4fe-83291b4d8d88 /192.168.4.196  p05-p05-notification-worker
+p05-notification-worker p05.application.status_changed 1          4               4               0               p05-p05-notification-worker-3670e764-8bd1-430b-a4fe-83291b4d8d88 /192.168.4.196  p05-p05-notification-worker
+p05-notification-worker p05.application.status_changed 0          -               0               -               p05-p05-notification-worker-3670e764-8bd1-430b-a4fe-83291b4d8d88 /192.168.4.196  p05-p05-notification-worker

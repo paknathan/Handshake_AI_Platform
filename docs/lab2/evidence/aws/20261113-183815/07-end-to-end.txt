@@ -1,0 +1,58 @@
+# One end-to-end request through the deployed application (request and response)
+
+$ curl -i -X POST http://ab88781925099421199a8b917db03305-63f22574990cc54b.elb.us-east-1.amazonaws.com/api/auth/student/signup -d {"name":"Evidence 1794623911", ...}
+HTTP/1.1 201 Created
+Server: nginx/1.27.5
+Date: Sat, 14 Nov 2026 02:38:32 GMT
+Content-Type: application/json
+Content-Length: 149
+Connection: keep-alive
+set-cookie: p05_session=<hidden>; HttpOnly; Max-Age=28800; Path=/; SameSite=lax
+x-trace-id: 0210190c611c442c9ed3a286383bc5ee
+
+{"id":203,"name":"Evidence 1794623911","email":"evidence.1794623911@example.com","college_name":null,"city":null,"major":null,"profile_picture":null}
+
+$ curl -i http://ab88781925099421199a8b917db03305-63f22574990cc54b.elb.us-east-1.amazonaws.com/api/jobs?limit=2   (logged in with the cookie above)
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Sat, 14 Nov 2026 02:38:34 GMT
+Content-Type: application/json
+Content-Length: 324
+Connection: keep-alive
+x-trace-id: e2ffaba679c24927bf69d70512327430
+
+[{"id":301,"title":"Smoke Job abd7942d","company_name":"Smoke Co abd7942d","location":"San Jose","category":"internship","salary":"50000.00","deadline":"2026-12-13"},{"id":219,"title":"Bonds trader","company_name":"Anderson-Collins","location":"San Jose","category":"internship","salary":"81556.00","deadline":"2026-11-28"}]
+
+$ python3 scripts/smoke.py --base http://ab88781925099421199a8b917db03305-63f22574990cc54b.elb.us-east-1.amazonaws.com/api --direct ""
+ok   gateway /health
+ok   company signup (student-svc /auth)
+ok   company profile (company-svc)
+ok   company posts a job (job-svc)
+ok   company posts an event (event-svc)
+ok   student signup (student-svc)
+ok   job search (job-svc)
+ok   job details (job-svc)
+ok   apply with a PDF resume: accepted and queued (application-svc)
+ok   the application worker stores it (after 2.2 s)
+ok   applying twice is refused
+ok   event search (event-svc)
+ok   register for the event: accepted and queued (event-svc)
+ok   the event worker stores the registration (after 0.2 s)
+ok   save preferences (student-svc)
+ok   upload a profile picture (student-svc, GridFS)
+ok   the picture is public
+ok   company sees the applicant (application-svc)
+ok   company reviews the application
+ok   the notification worker notifies the student (after 0.2 s)
+ok   company previews the resume from GridFS
+ok   student replaces the resume: accepted and queued
+ok   the application worker swaps the resume (after 0.3 s)
+ok   job shows 1 applicant (job-svc reads application-svc's data)
+ok   event shows 1 registration (event-svc)
+ok   company views the student (company-svc), contact visible
+ok   assistant requires a login (assistant-svc)
+ok   assistant is for students only
+ok   logout
+ok   the old session no longer works
+
+SMOKE TEST PASSED

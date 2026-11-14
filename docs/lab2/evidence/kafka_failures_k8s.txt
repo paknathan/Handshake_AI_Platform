@@ -1,0 +1,94 @@
+
+==============================================================================
+Kafka failure cases  |  2026-11-13 23:49:02  |  Kubernetes  |  database p05_handshake  |  topic p05.application.created
+==============================================================================
+Stack: p05-application-svc-7b6b6db957-7dngg, p05-application-svc-7b6b6db957-9tfd6, p05-application-worker-5ccfd56f7b-bmh4t, p05-application-worker-5ccfd56f7b-mht98, p05-assistant-svc-9fcd67b45-fbwn5, p05-assistant-svc-9fcd67b45-pjwsd, p05-company-svc-68fc49f54d-4849j, p05-company-svc-68fc49f54d-72c2k, p05-event-svc-574df5796d-7vg8k, p05-event-svc-574df5796d-9lxlw, p05-event-worker-75bbb648b8-t2phv, p05-frontend-59bcffdfcc-v54vw, p05-frontend-59bcffdfcc-zw2h7, p05-job-index-worker-8569659f58-v568d, p05-job-svc-799df67447-2fhx8, p05-job-svc-799df67447-qbzt9, p05-kafka-0, p05-memory-worker-5f844bb5fb-8t9fb, p05-mongo-0, p05-notification-worker-8456f786f5-f6rjj, p05-ollama-66dfd946d9-bt2sr, p05-ollama-pull-9p2kh, p05-student-svc-84d6b497d5-dfkkd, p05-student-svc-84d6b497d5-gn994
+Created a company, a job (id 303) and a student (id 205) through the API.
+
+==============================================================================
+FAILURE CASE 1: the same event published twice with the same key (an idempotent consumer)
+==============================================================================
+A producer retry (or a network hiccup) can deliver one event twice. We publish the SAME event, with the same
+event_id and the same key, two times. The application worker must store ONE application, not two.
+
+  event_id = demo-duplicate-f32129   application_id = 910933737   key = 910933737
+  published copy 1
+  published copy 2
+
+  applications with id 910933737 in MongoDB : 1
+  processed_events recorded for the event  : 1
+  consumer group lag                       : 0  (0 = both copies were read and committed)
+    worker log | INFO    application 910933737 stored (student 205, job 303)
+    worker log | INFO    [p05-application-worker] p05.application.created[2]@0 event=demo-duplicate-f32129 trace=990e19d6-f488-4194-a441-e8e5c0e33689 handled, offset committed
+    worker log | INFO    [p05-application-worker] duplicate event demo-duplicate-f32129 skipped (already processed)
+    worker log | INFO    [p05-application-worker] p05.application.created[2]@1 event=demo-duplicate-f32129 trace=990e19d6-f488-4194-a441-e8e5c0e33689 handled, offset committed
+
+>>> Case 1 (duplicate event): PASSED  two copies were delivered, the database holds 1 application and 1 processed-event record
+
+==============================================================================
+FAILURE CASE 2: the worker is killed after it wrote but before it committed the offset
+==============================================================================
+The offset is the worker's bookmark in Kafka. We commit it only AFTER the database write. To show what that buys,
+we start the worker with a 25 s pause between the write and the commit (WORKER_DEMO_PAUSE_SECONDS), send a real
+application through the API, and kill the worker inside that window.
+
+  $ kubectl scale deploy/p05-application-worker --replicas=1 && kubectl set env deploy/p05-application-worker WORKER_DEMO_PAUSE_SECONDS=25
+
+  POST /api/jobs/303/apply -> HTTP 202, application id 1503  (accepted and queued on Kafka)
+  the worker wrote application 1503 to MongoDB, and is now pausing before it commits (event b20697ff-fa82-4ca4-8728-3fbf25491621)
+  unread messages for the group right now: 1  (>= 1: Kafka has not been told this message is done)
+    worker log | INFO    application 1503 stored (student 206, job 303)
+    worker log | WARNING [p05-application-worker] DEMO: event b20697ff-fa82-4ca4-8728-3fbf25491621 is written; pausing 25 s BEFORE committing offset p05.application.created[0]@3
+
+  $ kubectl delete pod -l app=p05-application-worker --force --grace-period=0     <- killed between the write and the commit
+  unread messages after the kill: 1   application 1503 in MongoDB: 1  (the write survived the kill; the bookmark did not move)
+
+  $ kubectl set env deploy/p05-application-worker WORKER_DEMO_PAUSE_SECONDS=0     (Kubernetes has already started a replacement pod)
+  (Kafka notices the dead worker after its 10 s session timeout, then hands the partition to the new one.)
+
+  the event came BACK after 7 s and was handled again; unread messages now: 0; application 1503 in MongoDB: 1
+    worker log | INFO    p05-application-worker started: consuming p05.application.created, p05.application.updated
+    worker log | INFO    [p05-application-worker] duplicate event b20697ff-fa82-4ca4-8728-3fbf25491621 skipped (already processed)
+    worker log | INFO    [p05-application-worker] p05.application.created[0]@3 event=b20697ff-fa82-4ca4-8728-3fbf25491621 trace=e7cdcd63d36a410084a60ca74dd15a31 handled, offset committed
+
+>>> Case 2 (worker killed before commit): PASSED  the event was NOT lost (redelivered after the restart) and NOT duplicated (1 application). Redelivery is normal: Kafka is 'at least once', and the idempotent handler makes the repeat harmless.
+
+==============================================================================
+FAILURE CASE 3: a poison message (bounded retries, then the dead-letter topic)
+==============================================================================
+A poison message is one no amount of retrying can fix. It must not block the messages behind it. We publish, with
+one key so they share a partition and stay in order: (a) an event with no application_id, (b) bytes that are not
+JSON at all, then (c) a perfectly good application. The worker retries (a) 3 times, dead-letters (a) and (b), and
+must still store (c).
+
+  (a different job, id 304, so the good application below is not a repeat of case 1's student+job pair)
+
+  (a) published a valid-looking event that always fails            event_id demo-poison-f32129
+  (b) published bytes that are not an event                         'this is not json f32129'
+  (c) published a good application behind them                      application_id 920933738
+
+  the good application 920933738 behind the poison messages was stored: True
+  worker log (retries, then dead-lettering):
+    worker log | WARNING [p05-application-worker] p05.application.created[0]@4 event=demo-poison-f32129 attempt 1/3 failed: 'application_id'
+    worker log | WARNING [p05-application-worker] p05.application.created[0]@4 event=demo-poison-f32129 attempt 2/3 failed: 'application_id'
+    worker log | WARNING [p05-application-worker] p05.application.created[0]@4 event=demo-poison-f32129 attempt 3/3 failed: 'application_id'
+    worker log | ERROR   [p05-application-worker] p05.application.created@4 moved to p05.dlq after 3 attempt(s): 'application_id'
+    worker log | ERROR   [p05-application-worker] p05.application.created[0]@5 is not a valid event, no retry: not a valid event: Expecting value: line 1 column 1 (char 0)
+    worker log | ERROR   [p05-application-worker] p05.application.created@5 moved to p05.dlq after 0 attempt(s): not a valid event: Expecting value: line 1 column 1 (char 0)
+
+  $ kafka-console-consumer --topic p05.dlq --from-beginning --property print.headers=true
+    DLQ | x-original-topic:p05.application.created,x-consumer-group:p05-application-worker,x-error:KeyError: 'application_id',x-attempts:3
+          message: {"event_id":"demo-poison-f32129","type":"p05.application.created","occurred_at":"2026-11-14T07:49:55.653Z","tr
+    DLQ | x-original-topic:p05.application.created,x-consumer-group:p05-application-worker,x-error:MalformedEvent: not a valid event: Expecting value: line 1 column 1 (char 0),x-attempts:0
+          message: this is not json f32129
+
+>>> Case 3 (poison message): PASSED  the failing event was retried 3 times and parked on p05.dlq, the non-JSON bytes were parked at once (retrying cannot help), and the good application behind them was still stored: the pipeline kept going.
+
+==============================================================================
+SUMMARY
+==============================================================================
+  PASSED  Case 1 (duplicate event)
+  PASSED  Case 2 (worker killed before commit)
+  PASSED  Case 3 (poison message)
+
+Transcript saved to docs/lab2/evidence/kafka_failures_k8s.txt
