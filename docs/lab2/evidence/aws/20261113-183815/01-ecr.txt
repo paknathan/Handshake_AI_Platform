@@ -1,0 +1,106 @@
+# ECR repositories and the images pushed to them
+
+$ aws ecr describe-repositories --region us-east-1 --query repositories[?starts_with(repositoryName,`p05-`)].{repository:repositoryName,uri:repositoryUri,scanOnPush:imageScanningConfiguration.scanOnPush} --output table
+---------------------------------------------------------------------------------------------------
+|                                      DescribeRepositories                                       |
++-----------------+-------------+-----------------------------------------------------------------+
+|   repository    | scanOnPush  |                               uri                               |
++-----------------+-------------+-----------------------------------------------------------------+
+|  p05-application|  True       |  ************.dkr.ecr.us-east-1.amazonaws.com/p05-application   |
+|  p05-assistant  |  True       |  ************.dkr.ecr.us-east-1.amazonaws.com/p05-assistant     |
+|  p05-student    |  True       |  ************.dkr.ecr.us-east-1.amazonaws.com/p05-student       |
+|  p05-company    |  True       |  ************.dkr.ecr.us-east-1.amazonaws.com/p05-company       |
+|  p05-event      |  True       |  ************.dkr.ecr.us-east-1.amazonaws.com/p05-event         |
+|  p05-job        |  True       |  ************.dkr.ecr.us-east-1.amazonaws.com/p05-job           |
+|  p05-worker     |  True       |  ************.dkr.ecr.us-east-1.amazonaws.com/p05-worker        |
+|  p05-frontend   |  True       |  ************.dkr.ecr.us-east-1.amazonaws.com/p05-frontend      |
++-----------------+-------------+-----------------------------------------------------------------+
+
+$ aws ecr describe-images --region us-east-1 --repository-name p05-student --query sort_by(imageDetails,&imagePushedAt)[].{tag:imageTags[0],pushed:imagePushedAt,sizeMB:imageSizeInBytes} --output table
+----------------------------------------------------------
+|                     DescribeImages                     |
++-----------------------------------+-----------+--------+
+|              pushed               |  sizeMB   |  tag   |
++-----------------------------------+-----------+--------+
+|  2026-11-13T16:41:07.365000-08:00 |  1794     |  None  |
+|  2026-11-13T16:41:07.389000-08:00 |  53327957 |  None  |
+|  2026-11-13T16:41:07.901000-08:00 |  53327957 |  v1    |
++-----------------------------------+-----------+--------+
+
+$ aws ecr describe-images --region us-east-1 --repository-name p05-company --query sort_by(imageDetails,&imagePushedAt)[].{tag:imageTags[0],pushed:imagePushedAt,sizeMB:imageSizeInBytes} --output table
+----------------------------------------------------------
+|                     DescribeImages                     |
++-----------------------------------+-----------+--------+
+|              pushed               |  sizeMB   |  tag   |
++-----------------------------------+-----------+--------+
+|  2026-11-13T16:41:32.669000-08:00 |  1795     |  None  |
+|  2026-11-13T16:41:32.673000-08:00 |  51605010 |  None  |
+|  2026-11-13T16:41:33.201000-08:00 |  51605010 |  v1    |
++-----------------------------------+-----------+--------+
+
+$ aws ecr describe-images --region us-east-1 --repository-name p05-job --query sort_by(imageDetails,&imagePushedAt)[].{tag:imageTags[0],pushed:imagePushedAt,sizeMB:imageSizeInBytes} --output table
+----------------------------------------------------------
+|                     DescribeImages                     |
++-----------------------------------+-----------+--------+
+|              pushed               |  sizeMB   |  tag   |
++-----------------------------------+-----------+--------+
+|  2026-11-13T16:41:56.963000-08:00 |  1783     |  None  |
+|  2026-11-13T16:41:56.978000-08:00 |  57154678 |  None  |
+|  2026-11-13T16:41:57.401000-08:00 |  57154678 |  v1    |
++-----------------------------------+-----------+--------+
+
+$ aws ecr describe-images --region us-east-1 --repository-name p05-application --query sort_by(imageDetails,&imagePushedAt)[].{tag:imageTags[0],pushed:imagePushedAt,sizeMB:imageSizeInBytes} --output table
+----------------------------------------------------------
+|                     DescribeImages                     |
++-----------------------------------+-----------+--------+
+|              pushed               |  sizeMB   |  tag   |
++-----------------------------------+-----------+--------+
+|  2026-11-13T16:42:23.400000-08:00 |  1807     |  None  |
+|  2026-11-13T16:42:23.411000-08:00 |  57206490 |  None  |
+|  2026-11-13T16:42:23.806000-08:00 |  57206490 |  v1    |
++-----------------------------------+-----------+--------+
+
+$ aws ecr describe-images --region us-east-1 --repository-name p05-event --query sort_by(imageDetails,&imagePushedAt)[].{tag:imageTags[0],pushed:imagePushedAt,sizeMB:imageSizeInBytes} --output table
+----------------------------------------------------------
+|                     DescribeImages                     |
++-----------------------------------+-----------+--------+
+|              pushed               |  sizeMB   |  tag   |
++-----------------------------------+-----------+--------+
+|  2026-11-13T16:42:51.794000-08:00 |  57154767 |  None  |
+|  2026-11-13T16:42:51.805000-08:00 |  1789     |  None  |
+|  2026-11-13T16:42:52.214000-08:00 |  57154767 |  v1    |
++-----------------------------------+-----------+--------+
+
+$ aws ecr describe-images --region us-east-1 --repository-name p05-assistant --query sort_by(imageDetails,&imagePushedAt)[].{tag:imageTags[0],pushed:imagePushedAt,sizeMB:imageSizeInBytes} --output table
+----------------------------------------------------------
+|                     DescribeImages                     |
++-----------------------------------+-----------+--------+
+|              pushed               |  sizeMB   |  tag   |
++-----------------------------------+-----------+--------+
+|  2026-11-13T16:43:21.557000-08:00 |  58483961 |  None  |
+|  2026-11-13T16:43:21.574000-08:00 |  1800     |  None  |
+|  2026-11-13T16:43:22-08:00        |  58483961 |  v1    |
++-----------------------------------+-----------+--------+
+
+$ aws ecr describe-images --region us-east-1 --repository-name p05-worker --query sort_by(imageDetails,&imagePushedAt)[].{tag:imageTags[0],pushed:imagePushedAt,sizeMB:imageSizeInBytes} --output table
+----------------------------------------------------------
+|                     DescribeImages                     |
++-----------------------------------+-----------+--------+
+|              pushed               |  sizeMB   |  tag   |
++-----------------------------------+-----------+--------+
+|  2026-11-13T16:43:55.766000-08:00 |  1792     |  None  |
+|  2026-11-13T16:43:55.769000-08:00 |  58483923 |  None  |
+|  2026-11-13T16:43:56.145000-08:00 |  58483923 |  v1    |
++-----------------------------------+-----------+--------+
+
+$ aws ecr describe-images --region us-east-1 --repository-name p05-frontend --query sort_by(imageDetails,&imagePushedAt)[].{tag:imageTags[0],pushed:imagePushedAt,sizeMB:imageSizeInBytes} --output table
+----------------------------------------------------------
+|                     DescribeImages                     |
++-----------------------------------+-----------+--------+
+|              pushed               |  sizeMB   |  tag   |
++-----------------------------------+-----------+--------+
+|  2026-11-13T16:44:14.668000-08:00 |  1916     |  None  |
+|  2026-11-13T16:44:14.673000-08:00 |  21082957 |  None  |
+|  2026-11-13T16:44:15.116000-08:00 |  21082957 |  v1    |
++-----------------------------------+-----------+--------+
+

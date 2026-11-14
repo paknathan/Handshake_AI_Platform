@@ -1,0 +1,6 @@
+# The p05 namespace
+
+$ kubectl get namespace p05-handshake --show-labels
+NAME            STATUS   AGE   LABELS
+p05-handshake   Active   67m   app.kubernetes.io/part-of=p05-handshake,kubernetes.io/metadata.name=p05-handshake
+

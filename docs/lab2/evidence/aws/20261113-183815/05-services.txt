@@ -1,0 +1,47 @@
+# Services, deployments (replicas = scaling), stateful sets, disks, jobs
+
+$ kubectl get svc -n p05-handshake -o wide
+NAME                  TYPE           CLUSTER-IP       EXTERNAL-IP                                                                     PORT(S)        AGE   SELECTOR
+p05-application-svc   ClusterIP      10.100.172.60    <none>                                                                          9057/TCP       67m   app=p05-application-svc
+p05-assistant-svc     ClusterIP      10.100.130.153   <none>                                                                          9059/TCP       67m   app=p05-assistant-svc
+p05-company-svc       ClusterIP      10.100.132.254   <none>                                                                          9055/TCP       67m   app=p05-company-svc
+p05-event-svc         ClusterIP      10.100.45.42     <none>                                                                          9058/TCP       67m   app=p05-event-svc
+p05-frontend          LoadBalancer   10.100.178.87    ab88781925099421199a8b917db03305-63f22574990cc54b.elb.us-east-1.amazonaws.com   80:32214/TCP   67m   app=p05-frontend
+p05-job-svc           ClusterIP      10.100.10.117    <none>                                                                          9056/TCP       67m   app=p05-job-svc
+p05-kafka             ClusterIP      10.100.22.221    <none>                                                                          9092/TCP       67m   app=p05-kafka
+p05-kafka-headless    ClusterIP      None             <none>                                                                          9092/TCP       67m   app=p05-kafka
+p05-mongo             ClusterIP      None             <none>                                                                          27017/TCP      67m   app=p05-mongo
+p05-ollama            ClusterIP      10.100.244.131   <none>                                                                          11434/TCP      67m   app=p05-ollama
+p05-student-svc       ClusterIP      10.100.17.143    <none>                                                                          9054/TCP       67m   app=p05-student-svc
+
+$ kubectl get deployments,statefulsets -n p05-handshake
+NAME                                      READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/p05-application-svc       2/2     2            2           67m
+deployment.apps/p05-application-worker    2/2     2            2           67m
+deployment.apps/p05-assistant-svc         2/2     2            2           67m
+deployment.apps/p05-company-svc           2/2     2            2           67m
+deployment.apps/p05-event-svc             2/2     2            2           67m
+deployment.apps/p05-event-worker          1/1     1            1           67m
+deployment.apps/p05-frontend              2/2     2            2           67m
+deployment.apps/p05-job-index-worker      1/1     1            1           67m
+deployment.apps/p05-job-svc               2/2     2            2           67m
+deployment.apps/p05-memory-worker         1/1     1            1           67m
+deployment.apps/p05-notification-worker   1/1     1            1           67m
+deployment.apps/p05-ollama                1/1     1            1           67m
+deployment.apps/p05-student-svc           2/2     2            2           67m
+
+NAME                         READY   AGE
+statefulset.apps/p05-kafka   1/1     67m
+statefulset.apps/p05-mongo   1/1     67m
+
+$ kubectl get pvc -n p05-handshake
+NAME                STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-p05-kafka-0    Bound    pvc-da0dfa23-a135-4611-ba3e-55e4bd0e9cc1   5Gi        RWO            p05-gp3        <unset>                 67m
+data-p05-mongo-0    Bound    pvc-1b1a37df-70e5-4904-b1b0-b16ac5a01f07   5Gi        RWO            p05-gp3        <unset>                 67m
+p05-ollama-models   Bound    pvc-7dad989c-b08c-4bb9-81d5-95590a24005f   20Gi       RWO            p05-gp3        <unset>                 67m
+
+$ kubectl get jobs -n p05-handshake
+NAME              STATUS     COMPLETIONS   DURATION   AGE
+p05-kafka-init    Complete   1/1           35m        67m
+p05-ollama-pull   Complete   1/1           2m7s       67m
+

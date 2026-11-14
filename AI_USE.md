@@ -101,3 +101,74 @@ On 2026-10-19 a Claude Code session reviewed the repository against the lab docu
 fixes: the `SavedJob`/`Student.saved_jobs` mapping error, the web confirmation flow, the repair path and
 failure classification, the instruction scrubber, `tests/test_agent.py`, the evaluation scripts and the
 documentation. Whichever partner submits these changes must read them and be able to explain them.
+
+
+---
+
+# Lab 2
+
+Each partner documents: (1) how they used an AI assistant, (2) incorrect AI output, (3) how it was detected, and (4) how it was fixed.
+
+## Akanksha Shukla (platform: MongoDB, services, Kafka, Docker, Kubernetes, AWS, CI/CD)
+
+### 1. Assistant use
+**Tool:** Claude (Claude Code and claude.ai chat). It wrote the first version of the MongoDB migration, the six services behind the
+nginx gateway, the Kafka producers, workers and failure-case script, the Kubernetes manifests, the `infra/` AWS scripts, the CI and deploy
+workflows and the runbook. I ran and checked everything: the test suite, Docker Compose, kind and then EKS. I ran every command that
+touches AWS myself in my own terminal; the AI never saw an access key or a password, and I used a temporary `aws login` session.
+
+### Incorrect output 1: Makefile pointed at a Python that does not exist in CI
+- Incorrect output: the Makefile built the Python path with `$(abspath $(PYTHON))`. Locally that gave the venv's absolute path, but in CI
+  `PYTHON` is just `python3`, and `abspath` turned it into `<repo>/python3`, a file that does not exist.
+- How detected: the pull request showed 12 of 14 checks passing; the `backend-tests` job failed with `python3: not found`.
+- Fix: `PYTHON` now uses the venv's interpreter when it exists and plain `python3` otherwise, with no `abspath`. Commit "Fix two CI failures".
+
+### Incorrect output 2: the secret-scan job had too few permissions
+- Incorrect output: the workflow's `hygiene` job (gitleaks) ran with the default read-only token, but gitleaks lists a pull request's commits through the GitHub API.
+- How detected: the same pull request, the `hygiene` check failed with HTTP 403.
+- Fix: added `permissions: contents: read` and `pull-requests: read` to that job. All 14 checks went green.
+
+### Incorrect output 3: the Kafka disk could not be used on EKS
+- Incorrect output: the Kafka StatefulSet mounted the whole EBS volume as Kafka's data directory. An EBS disk comes formatted with a `lost+found`
+  folder at its root, and Kafka refuses to start when its data directory holds anything that is not topic data. It worked on the local
+  test cluster, which has no such folder.
+- How detected: on EKS `kafka-0` kept crashing and the Deployments that wait for Kafka never became healthy; `kubectl logs` showed Kafka rejecting the data directory.
+- Fix: `subPath: kafka` on the volume mount in `k8s/base/kafka.yaml`, so Kafka gets a clean folder, and a test
+  (`test_kafka_data_is_mounted_from_a_sub_folder_of_its_disk`) that fails if the sub-folder is removed. I also had to delete the stuck pod once, because a StatefulSet rolling update does not replace a pod that never became ready.
+
+### Incorrect output 4: `seed --reset` left behind data that collides with the new ids
+- Incorrect output: the seed tool's reset dropped the collections it knew about and reset the id counters, but not the collections the Kafka workers and the assistant write (`notifications`, `processed_events`, `job_index`, `student_memory`, ...).
+- How detected: after re-seeding on AWS, the smoke test's notification check failed. A new notification got an id that already existed; the worker caught the duplicate-key error and only logged "already exists", so nothing crashed.
+- Fix: those collections are now in `COLLECTIONS` in `backend/tools/seed_generator.py`, and `backend/tests/test_seed_reset.py` fails when the app creates a collection that a reset does not clear.
+
+**What I did myself:** set up the AWS account and its budget alerts, ran and read every AWS and Kubernetes command, took the screenshots, and chose to keep the cluster only while collecting the evidence and delete it afterwards to control cost.
+
+## Nathan Pak (data, agent and UI: memory, tracing, guardrails, harness, Redux, JMeter)
+
+**Nathan: this entry was drafted from the evidence files in this repository. Check it against what you actually did and change anything that is not true before submitting, then delete this line.**
+
+### 1. Assistant use
+**Tool:** an AI coding assistant (Claude Code). It wrote the first versions of the memory layers and the consolidation worker, the token meter,
+compaction, tracing, the guardrails, the evaluation harness, the Redux store and the JMeter plans. I ran each one against the real
+stack (Docker Compose, Kafka, MongoDB and Ollama with `qwen3:8b`) and kept the transcripts in `docs/lab2/evidence/`.
+
+### Incorrect output 1: the compaction recall check passed a wrong answer
+- Incorrect output: `scripts/compaction_demo.py` decided that recall passed when the expected job id appeared anywhere in the answer. The assistant answered "job 194", and the check printed RECALL PASS for expected job 1, because the digit "1" is inside "194".
+- How detected: reading the transcript of that run (`compaction_demo_run3_wrong_job.txt`): the answer named a different job than the one read in detail.
+- Fix: the check now matches the whole id. The note added to that file records the real result of the run (RECALL FAIL), and the final run (`compaction_demo.txt`) passes with job 1, "Communications engineer".
+
+### Incorrect output 2: the memory consolidation check could not see a lost fact
+- Incorrect output: the model's consolidation answers dropped or merged facts wrongly. In run 1 it merged "prefers large companies" into another entry, so the old fact stayed. In run 2 it dropped "Knows SQL and pandas" and still scored 8 of 8, because the check for duplicates only required at most one entry.
+- How detected: comparing the BEFORE and AFTER lists line by line (`memory_consolidation_run1_before_fix.txt`, `..._run2_lost_facts.txt`).
+- Fix: a validator in the worker rejects any answer in which an input fact is neither in an entry nor in an explicit drop decision, or is used by two entries, and the check now requires the merged fact to be kept. The final run (`memory_consolidation.txt`) falls back to code for two groups and honestly reports 7 of 8: the "pandas" fact is still lost.
+
+### Incorrect output 3: the assistant invented a job when asked what it had read
+- Incorrect output: in the first two compaction runs the assistant never read a job in detail, yet when asked "which job did I look at?" it answered with a made-up job (ID 123, then ID 161, "Radio producer").
+- How detected: the demo's own log said "Job read in detail: (none: the model did not call get_job_details)" next to a confident answer.
+- Fix: the demo now asks about a real open job by its id, and reports "RECALL not checked" instead of a pass or fail when no job was read.
+
+**What I did myself:** *(Nathan: write this in your own words.)*
+
+---
+
+Whichever partner submits these entries must have read them and be able to explain each fix.

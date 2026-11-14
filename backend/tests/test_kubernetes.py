@@ -200,6 +200,14 @@ def test_kafka_is_only_reachable_inside_the_cluster():
     assert all(s["spec"].get("type", "ClusterIP") == "ClusterIP" for s in of_kind("base", "Service"))
 
 
+def test_kafka_data_is_mounted_from_a_sub_folder_of_its_disk():
+    # An EBS disk has a lost+found folder at its root and Kafka refuses to start with it in its data directory
+    # (found on AWS; a laptop cluster's storage does not have it, so only this test catches a regression).
+    kafka = named("base", "StatefulSet", "p05-kafka")
+    mount = next(m for m in containers(kafka)[0]["volumeMounts"] if m["name"] == "data")
+    assert mount.get("subPath"), "mount a sub-folder of the disk, not its root"
+
+
 # ---------- images and storage ----------
 
 def test_the_aws_overlay_uses_placeholders_for_the_registry_and_version():

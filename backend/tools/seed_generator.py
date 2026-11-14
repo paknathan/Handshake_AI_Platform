@@ -203,6 +203,11 @@ COLLECTIONS = [
     "students", "companies", "jobs", "applications", "events", "registrations", "counters",
     "student_preferences", "saved_jobs", "sessions", "conversations",
     "resumes.files", "resumes.chunks", "pictures.files", "pictures.chunks",
+    # Written by the Kafka workers and the assistant. Left behind after a reset they collide with the restarted ids
+    # (a new notification got an id that already existed and was silently dropped) or point at the wrong student.
+    # `assistant_rules` is not listed: it holds fixed ids (R1, R2, ...) and fills itself again when it is empty.
+    "notifications", "processed_events", "job_index", "student_memory", "memory_consolidations",
+    "compactions", "traces",
 ]
 
 

@@ -81,6 +81,104 @@ The "after" column counts failures still present after the repair. qwen3:8b made
 path working once; the other three failure modes are covered only by the scripted-model tests in `tests/test_agent.py`, not by live occurrences.
 An earlier run of this script had two extra "failures" caused by a mistake in the script (follow-up questions placed after an events query); the cases were reordered.
 
+## Lab 2, Part 1: Docker, Kubernetes and AWS (EKS)
+
+Run on 13 Nov 2026: EKS cluster `p05-handshake`, us-east-1. Evidence: `docs/lab2/evidence/aws/20261113-183815/` (text), `docs/lab2/evidence/kafka_failures_k8s.txt`, the transcript in `RUN_LOG.txt` and the screenshots in `docs/lab2/screenshots/`. How it works: [docs/lab2/kubernetes.md](docs/lab2/kubernetes.md) and [docs/lab2/aws-runbook.md](docs/lab2/aws-runbook.md).
+
+| Image pushed to ECR (tag `v1`, linux/amd64) | Size (MB) |
+|---|---|
+| `p05-student` | 53.33 |
+| `p05-company` | 51.61 |
+| `p05-job` | 57.15 |
+| `p05-application` | 57.21 |
+| `p05-event` | 57.15 |
+| `p05-assistant` | 58.48 |
+| `p05-worker` | 58.48 |
+| `p05-frontend` | 21.08 |
+
+| What | Result |
+|---|---|
+| Cluster | Kubernetes 1.34; node group `p05-ng` with 2 x m5.xlarge (4 vCPU, 16 GB each); namespace `p05-handshake` |
+| Pods in the namespace | 25: 23 Running and 2 finished Jobs (`p05-kafka-init`, `p05-ollama-pull`) |
+| Replicas | 2 each for the six services and the frontend; application worker 2; event, job-index, notification and memory workers 1 each; Kafka, MongoDB and Ollama 1 each |
+| Disks (EBS gp3) | Kafka 5 GiB, MongoDB 5 GiB, Ollama models 20 GiB |
+| Public endpoint | one AWS load balancer in front of `p05-frontend`; every other Service is ClusterIP |
+| End-to-end request | signup `201 Created`, then `GET /api/jobs?limit=2` `200 OK`, through the load balancer (`07-end-to-end.txt`) |
+| Smoke test through the load balancer (`scripts/smoke.py`) | PASSED, no FAIL lines |
+| Scaling | `p05-job-svc` scaled 2 to 4: the two new pods were Running after 15 s; scaled back to 2 |
+| Kafka failure cases on EKS | all three PASSED (Part 2 below) |
+| Assistant on EKS | answered from the in-cluster Ollama (`qwen3:8b`, CPU); a job search returned a real seeded job; context meter 2,207 / 8,192 tokens (26.9%) |
+| Local Docker Compose | 14 containers, all healthy (`docker compose ps`) |
+| Cost while the cluster runs | about $0.55 an hour (estimate: control plane, 2 nodes, load balancer, NAT gateway); the cluster is deleted between sessions |
+
+Limits, stated plainly:
+- The model runs on CPU nodes, so assistant replies are slow (see Part 6 for the timings measured locally).
+- On the AWS demo the assistant answered "no matching jobs" to "show me 3 jobs in San Jose" even though the database has San Jose jobs: it reused the earlier "data internships" request. A narrower request ("Science writer internship in Palo Alto") returned a real job. This was not fixed.
+- Kafka and MongoDB are single-pod StatefulSets: one broker and one database, so a node loss means downtime until the pod is rescheduled.
+
+## Lab 2, Part 2: Kafka asynchronous messaging
+
+How it works: [docs/lab2/kafka.md](docs/lab2/kafka.md). Settings that matter: 8 topics, 3 partitions each, replication factor 1 (one broker), producer `acks=all` with idempotence, offset committed only after the database write, 3 attempts then the dead-letter topic, session timeout 10 s.
+
+| Topic | Producer | Consumer group |
+|---|---|---|
+| `p05.application.created` and `p05.application.updated` | application service | `p05-application-worker` (2 copies share the partitions) |
+| `p05.application.status_changed` | company / application service | `p05-notification-worker` |
+| `p05.event.registration_created` | event service | `p05-event-worker` |
+| `p05.job.created` | job service | `p05-job-index-worker` |
+| `p05.memory.learn` and `p05.memory.consolidate` | assistant service | `p05-memory-worker` |
+| `p05.dlq` | any worker, for messages that failed for good | read by hand (`make dlq`) |
+
+On EKS (`09-kafka.txt`, consumer groups) every group showed LAG 0 on every partition that had messages. At that moment: `application.created` 10 messages, `application.updated` 4, `application.status_changed` 4, `event.registration_created` 4, `job.created` 6, `memory.learn` 4.
+
+| Failure case | Local (5 Nov) | EKS (13 Nov) |
+|---|---|---|
+| 1. Same event published twice | 1 application, 1 `processed_events` record, lag 0 | the same |
+| 2. Worker killed after the write, before the offset commit | event came back after 2 s; 1 application | event came back after 7 s; 1 application |
+| 3. Poison message, then non-JSON bytes, then a good application | 3 attempts, 2 messages on `p05.dlq` (`x-attempts:3` and `x-attempts:0`), the good application stored | the same |
+
+The delivery guarantee is "at least once": case 2 shows a redelivery, and the idempotent handler (a `processed_events` record per event id, unique `event_id` on notifications) makes the repeat harmless. Limits: one broker; the status announcements are published after the database write rather than in one transaction, so a crash between the two can drop an announcement.
+
+## Lab 2, Part 3: MongoDB and the three-layer assistant memory
+
+How it works: [docs/lab2/memory.md](docs/lab2/memory.md).
+
+| What | Result |
+|---|---|
+| Collections on EKS | 23, including `students`, `companies`, `jobs`, `applications`, `events`, `registrations`, `saved_jobs`, `student_preferences`, `sessions`, `conversations`, `assistant_rules`, `student_memory`, `memory_consolidations`, `compactions`, `traces`, `notifications`, `processed_events`, `job_index`, and the GridFS files and chunks for resumes and pictures |
+| Seed (`SEED = 5`, base profile) | 200 students, 50 companies, 300 jobs, 1,500 applications, 100 events, 400 registrations |
+| Seed (`--scale load`) | 1,000 students, 100 companies, 2,000 jobs, 10,000 applications, 300 events, 2,000 registrations |
+| Integrity | unique case-insensitive email; unique (student, job) on applications and saved jobs; unique (student, event) on registrations; sessions expire through a TTL index; handled-event records expire after 7 days |
+| Passwords | bcrypt hashes; the sample student shown in the evidence leaves the hash out |
+| Memory layers | rules (`assistant_rules`), learned memory per student (`student_memory`), the current session (`conversations`) |
+
+Memory consolidation of student 1 (62 entries with 4 contradictions, 7 exact duplicates in 3 groups, 3 paraphrased pairs), `make memory-demo`, model `qwen3:8b`:
+
+| Run (12 Nov) | Method | Time | Entries | Checks | What the run showed |
+|---|---|---|---|---|---|
+| 1 (`..._run1_before_fix`) | model | 213.35 s | 62 to 31 | 7/8 | the model merged "prefers large companies" into another entry, so the old fact was still stated |
+| 2 (`..._run2_lost_facts`) | model | 118.91 s | 62 to 23 | 8/8 | passed, but the fact "Knows SQL and pandas" was gone: the check only counted at most one entry, so it could not see a lost fact |
+| 3 (final, `memory_consolidation.txt`) | model + code fallback | 200.82 s | 62 to 23 | 7/8 | answers for two groups were rejected twice by the validator and the code kept the newest entries; the "pandas" fact is still lost and the check now reports FAIL |
+
+The required result holds (62 entries down to 23, under 40; duplicates merged; all four contradictions resolved), with one fact lost and reported honestly. The memory worker's log (`memory_worker_consolidation_log.png`) shows the same 62 to 23 result in 251.8 s and in 200.8 s. Consolidation takes minutes on CPU, which is why it runs in the Kafka worker and never inside a chat request.
+
+## Lab 2, Part 4: Redux
+
+Store: `frontend/src/store/`, one Redux Toolkit store with six slices.
+
+| Slice | Holds |
+|---|---|
+| `auth` | who is logged in (student or company) |
+| `jobs` | job search results and filters |
+| `applications` | the student's applications |
+| `events` | events, registrations and event search |
+| `saved` | saved jobs |
+| `assistant` | the chat thread, a pending confirmation, `loaded`, `sending`, `error` |
+
+- `npm test` in `frontend/`: 22 tests pass (reducers and selectors in `store.test.mjs`; architecture rules in `architecture.test.mjs`, for example that slices reach the backend only through `services/`).
+- Redux DevTools screenshots: `redux_assistant.png` (the `assistant` slice with its four messages after `assistant/load` and `assistant/send`; `assistant/send` took 59.82 s on the local `qwen3:8b`), `redux_application.png` and `redux_navigation.png`.
+- The conversation survives leaving the assistant: the thread lives in the store, and after a full reload it is rebuilt from `GET /assistant/conversation` (`assistant/load`).
+
 ## Lab 2, Part 6: context, tracing, guardrails and the harness
 
 How it works: [docs/lab2/guardrails.md](docs/lab2/guardrails.md).
@@ -129,17 +227,37 @@ Deadlin... [265 more characters]` and the answer was "Marketing Intern at Harnes
 * **Bounded stop** (`iteration_ceiling`, `timeout`): stopped after 6 model calls with "Sorry, I couldn't finish that request. Please try rephrasing it."; and at the 0.3 s deadline after 2 call(s) with "Sorry, that took too long, so I stopped. Please try again, or ask something narrower.".
 
 ### Token tracking and compaction (`make compaction-demo`)
-From `docs/lab2/evidence/compaction_demo.txt`, record:
-- the token use after each turn;
-- the before and after tokens of `/compact`;
-- whether recall passed.
+From `docs/lab2/evidence/compaction_demo.txt` (12 Nov 2026, student 2, 8,192-token window):
+
+| After turn | Context used | Share | Tokens in / out of that turn |
+|---|---|---|---|
+| 1 (internships in San Jose) | 1,851 | 22.6% | 3,453 / 82 |
+| 2 (job details) | 2,262 | 27.6% | 4,000 / 187 |
+| 3 (events) | 3,022 | 36.9% | 4,873 / 468 |
+| 4 (full-time jobs) | 3,144 | 38.4% | 6,039 / 82 |
+| 5 (jobs that mention Python) | 3,321 | 40.5% | 6,474 / 59 |
+
+- `/compact`: 20 messages (about 2,626 tokens) to 2 messages (about 1,186 tokens), a 55% reduction on the same estimated scale; the meter fell to 1,186 tokens (14.5%).
+- Recall passed: asked which job had been read in detail, the assistant answered job 1, "Communications engineer".
+- The assistant compacts on its own when the last turn used 60% or more, and the chat warns above 70%.
+- Earlier runs, kept in `docs/lab2/evidence/compaction_demo_run*.txt`: in runs 1 and 2 the model never read a job in detail, so the recall question had no answer, and it invented one (job 123, then job 161). Run 3 printed RECALL PASS while the assistant had answered job 194: the check matched the digit "1" inside "194". The check was fixed to match the whole id, and the note in that file records the real result (FAIL).
 
 ### Tracing: 50 requests (`make trace-50`)
-From `docs/lab2/evidence/trace_50.txt`, record:
-- the per-stage mean, p50, p95 and share;
-- the dominant stage;
-- one successful trace and one failed trace (quit Ollama and run `make trace-50 ARGS="--n 1"`).
+From `docs/lab2/evidence/trace_50_run.txt` (12 Nov 2026, student 1, local Docker, `qwen3:8b` on CPU): 50 requests in 1,989 s, 50 traced OK, 0 failed.
 
+| Stage | Mean (ms) | p50 (ms) | p95 (ms) | Share |
+|---|---|---|---|---|
+| queue_wait | 50 | 26 | 189 | 0.1% |
+| model_inference | 39,607 | 27,755 | 136,036 | 99.7% |
+| tool_execution | 47 | 23 | 252 | 0.1% |
+| database | 21 | 14 | 42 | 0.1% |
+| other | 7 | 2 | 34 | 0.0% |
+| **Total** | **39,733** | **27,913** | **136,137** | |
+
+- Dominant stage: model inference. The tools and the database together take under 0.3% of the time.
+- Median trace (`91ad2daf...`, "Find me internships in San Jose."): 31,644 ms, 4 model calls, tools `get_student_preferences` and `search_jobs`, 8,794 prompt and 181 completion tokens, context 30.1%.
+- The slowest requests (about 140 s) were the 9th message after `/new`: the context passed 60%, so an automatic compaction ran first.
+- Failed trace (`trace_failed.txt`, Ollama stopped): "Find me internships in San Jose." failed in 4 ms with `model unavailable: ConnectionError`, 0 model calls, 0 ms in model inference.
 
 ## Lab 2, Part 5: JMeter performance (`make load-crud`, `make load-assistant`)
 
