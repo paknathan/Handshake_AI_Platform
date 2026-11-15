@@ -1,91 +1,116 @@
 # Handshake — Pair 05
 
-Distributed Systems for Data Engineering. **Lab 1:** Handshake-style recruiting platform (React + FastAPI)
-plus a hand-built AI assistant agent loop. **Lab 2 (in progress):** scale it as a distributed system.
-The Lab 2 plan is in [docs/lab2/plan.md](docs/lab2/plan.md) and [docs/lab2/weekly-plan.md](docs/lab2/weekly-plan.md).
-**To understand the code** (and to prepare for the viva), read [docs/lab2/explained.md](docs/lab2/explained.md): a request traced end to end, why each design choice was made, and where to edit for likely change requests.
+We're Akanksha Shukla and Nathan Pak, and this is our submission for Distributed Systems for
+Data Engineering. We built a Handshake-style recruiting platform with a hand-built AI assistant
+in **Lab 1**, and in **Lab 2** we scaled it into a real distributed system: Docker, Kubernetes,
+Kafka, MongoDB, and a deployment to AWS that we tested under load.
 
-## Pair parameters
+Our Lab 2 plan is in [docs/lab2/plan.md](docs/lab2/plan.md) and
+[docs/lab2/weekly-plan.md](docs/lab2/weekly-plan.md). Before the viva, we both read
+[docs/lab2/explained.md](docs/lab2/explained.md) — it traces one request end to end, explains why
+we made each design choice, and tells us where we'd edit the code for a likely change request.
 
-| Parameter | Value |
+## Our pair parameters
+
+We derived these from our pair number (05), per the lab's common-requirements table:
+
+| Parameter | Value | How we got it |
+|---|---|---|
+| PAIR | 05 | assigned to us on Canvas |
+| PORT_BASE | 9050 | 9000 + (05 × 10) |
+| Database prefix | p05 | `p{PAIR}` |
+| SEED | 5 | our pair number |
+| CITY_SET | San Jose, Santa Clara, Palo Alto | assigned to us on Canvas |
+
+## How we split the ports
+
+The lab spec only fixes PORT_BASE (9050); the exact split below across our services is our own
+convention, not something the assignment dictates:
+
+| Port | What we put there |
 |---|---|
-| PAIR | 05 |
-| PORT_BASE | 9050 (9000 + 05 × 10) |
-| Database prefix | p05 |
-| SEED | 5 |
-| CITY_SET | San Jose, Santa Clara, Palo Alto |
-
-## Port allocation
-
-The lab spec only defines PORT_BASE; the split below across services is
-this repo's own convention, not something the assignment specifies.
-
-| Port | What |
-|---|---|
-| 9050 | API gateway (PORT_BASE); also `uvicorn main:app` when you run the all-in-one backend by hand |
-| 9051 | The website (the same nginx as the gateway; the Vite dev server when you run the frontend by hand) |
-| 9052 | MongoDB (container's 27017) |
-| 9053 | Kafka (for tools on your Mac; services reach it inside the network as `p05-kafka:9092`) |
+| 9050 | Our API gateway (PORT_BASE); also `uvicorn main:app` when either of us runs the all-in-one backend by hand |
+| 9051 | Our website (the same nginx as the gateway; the Vite dev server when we run the frontend by hand) |
+| 9052 | Our MongoDB (container's 27017) |
+| 9053 | Our Kafka, reachable from our Macs; our services reach it inside the Docker network as `p05-kafka:9092` |
 | 9054 | student-svc |
 | 9055 | company-svc |
 | 9056 | job-svc |
 | 9057 | application-svc |
 | 9058 | event-svc |
 | 9059 | assistant-svc |
-| 3307 | Lab 1 MySQL (only for the migration script, `--profile legacy`) |
+| 3307 | our Lab 1 MySQL (we only keep this for the migration script, `--profile legacy`) |
 
-Lab 2 uses the pair's whole 9050–9059 range; the full plan is in
+Lab 2 uses our pair's whole 9050–9059 range; the full plan is in
 [docs/lab2/plan.md](docs/lab2/plan.md).
 
-## Status
+## Where we stand
 
-**Part A (platform):** done: scaffold, models and seed data (200 students, 50 companies,
-300 jobs, 1,500 applications, 100 events, `SEED = 5`), session auth with bcrypt, the whole student
-side, the whole company side, input validation, Swagger UI at `/docs` (also exported to
-[docs/openapi.json](docs/openapi.json)), backend tests and frontend architecture checks.
-Guides: [docs/STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md), [docs/COMPANY_GUIDE.md](docs/COMPANY_GUIDE.md).
+**Lab 1, Part A (the platform): we finished this.** We built the scaffold, the models, and the
+seed data (200 students, 50 companies, 300 jobs, 1,500 applications, 100 events, `SEED = 5`),
+session auth with bcrypt, the whole student side, the whole company side, input validation,
+Swagger UI at `/docs` (we also export it to [docs/openapi.json](docs/openapi.json)), our backend
+tests, and our frontend architecture checks. Our guides:
+[docs/STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md), [docs/COMPANY_GUIDE.md](docs/COMPANY_GUIDE.md).
 
-**Part B (assistant):** done: `ModelClient` + `OllamaModelClient`, hand-built `run_assistant` loop
-(no framework, hard ceiling of 6 model calls), the five tools, one printed line per tool call and a
-call count per run, chat panel on the student dashboard.
+**Lab 1, Part B (the assistant): we finished this.** We wrote `ModelClient` plus
+`OllamaModelClient`, a hand-built `run_assistant` loop (no agent framework, a hard ceiling of 6
+model calls), five tools, one printed line per tool call and a call count per run, and a chat
+panel on the student dashboard.
 
-**Part C (safety):** done in code: confirmation gate (`backend/assistant/confirmation.py`, Approve/Decline in the chat UI),
-prompt-injection defense, reliability classification plus a single bounded repair. The evidence
-(transcripts and tables) comes from the scripts below. See [METRICS.md](METRICS.md).
+**Lab 1, Part C (safety): we finished the code**, and the evidence (transcripts and tables) comes
+from the scripts further down this file. We built a confirmation gate
+(`backend/assistant/confirmation.py`, Approve/Decline in the chat UI), a prompt-injection defense,
+and reliability classification with a single bounded repair. See [METRICS.md](METRICS.md).
 
-**Still manual (cannot be generated by code):** the report PDF, the five-minute recording per lab, the
-git-history screenshot, filling in each partner's `AI_USE.md` integrity statement, the `lab1` tag, and
-inviting the graders to the private repo.
+**Still manual — we can't generate these with code, we have to actually do them:** the report
+PDF, the five-minute recording per lab, the git-history screenshot, each of us filling in our own
+`AI_USE.md` integrity statement, the `lab1` tag, and inviting the graders to our private repo.
 
-## Lab 2 progress
+## How we built Lab 2, phase by phase
 
-**Phase 1 (MongoDB migration): done.** The platform now runs on MongoDB instead of MySQL; the public API,
-the frontend and the assistant are unchanged.
+### Phase 1 — we migrated to MongoDB. Done.
 
-| Was (Lab 1) | Now (Lab 2) |
+We moved the whole platform from MySQL to MongoDB. We kept the public API, the frontend, and the
+assistant unchanged, so nothing above the database layer had to know this happened.
+
+| What we had (Lab 1) | What we built instead (Lab 2) |
 |---|---|
 | MySQL tables via SQLAlchemy | MongoDB collections via PyMongo (`backend/core/db.py`, document classes in `backend/models/`) |
-| Signed-cookie session | Server-side sessions in the `sessions` collection: random token in an HttpOnly cookie, only its SHA-256 stored, 8-hour expiry (`SESSION_TTL_SECONDS`), TTL index removes expired ones |
-| Resumes and pictures on local disk | MongoDB GridFS (`pictures` and `resumes` buckets); pictures still served at `/uploads/profile_pictures/<name>`, resumes only through the authenticated company endpoint |
-| `UNIQUE` constraints | Unique indexes: email, (student, job) application, (student, event) registration, saved job, one preferences document per student |
-| bcrypt passwords | unchanged (hashes are copied as they are) |
+| Signed-cookie sessions | Server-side sessions in our `sessions` collection: we put a random token in an HttpOnly cookie and only store its SHA-256, with an 8-hour expiry (`SESSION_TTL_SECONDS`) and a TTL index that removes expired ones automatically |
+| Resumes and pictures on local disk | We moved both into MongoDB GridFS (`pictures` and `resumes` buckets); pictures are still served at `/uploads/profile_pictures/<name>`, resumes only through the authenticated company endpoint |
+| `UNIQUE` constraints | We built unique indexes instead: email, (student, job) application, (student, event) registration, saved job, one preferences document per student |
+| bcrypt passwords | We didn't change this — we copied the hashes exactly as they were |
 
-Integer ids are kept (a `counters` collection), so URLs and the frontend behave as before.
-`make` targets (run `make help`): `mongo-up`, `seed`, `seed-load`, `migrate`, `test`, `lint`, `hygiene`, `check`.
-CI is in `.github/workflows/ci.yml` (lint, backend tests against `mongo:7`, frontend, repo hygiene and secret scan).
+We kept integer ids (through a `counters` collection) on purpose, so our URLs and our frontend
+behave exactly as they did in Lab 1.
 
-**Phase 2 (services, Docker, Compose): done.** The backend runs as six services, each in its own container,
-behind one nginx gateway. `main.py` still serves everything in one process for tests and quick local work.
+Steps we'd run to reproduce this phase ourselves:
+1. `make help` to see every target we defined.
+2. `mongo-up`, `seed`, or `seed-load` to get data into MongoDB.
+3. `migrate` if we want to carry over real Lab 1 data instead of fresh seed data.
+4. `test`, `lint`, `hygiene`, `check` to verify we didn't break anything.
 
-| Service (image, port) | Owns | Extra dependencies |
+Our CI runs all of this automatically on every pull request — see `.github/workflows/ci.yml` (lint,
+backend tests against `mongo:7`, frontend tests, repo hygiene, and a secret scan).
+
+### Phase 2 — we split the backend into six services behind one gateway. Done.
+
+We containerized the backend as six separate services, each in its own container, sitting behind
+one nginx gateway. We kept `main.py` as an all-in-one app too, so we can still run everything in
+one process for quick local testing.
+
+| Service we built (image, port) | What it owns | Extra dependencies we added |
 |---|---|---|
 | `p05-student-svc` (9054) | `/auth/*`, student profile and directory, preferences, public pictures | bcrypt, multipart |
 | `p05-company-svc` (9055) | company profile, student directory for companies | multipart |
 | `p05-job-svc` (9056) | `/jobs`, a company's job postings | — |
 | `p05-application-svc` (9057) | applying, my applications, a company's applicants and resume preview | multipart |
 | `p05-event-svc` (9058) | `/events`, registrations, a company's events | — |
-| `p05-assistant-svc` (9059) | `/assistant/*` (chat state is stored in MongoDB, so any replica can continue a chat) | requests |
-| `p05-frontend` (9050, 9051) | the React app and the gateway: `/api/<path>` goes to the one service that owns the path | — |
+| `p05-assistant-svc` (9059) | `/assistant/*` (we keep chat state in MongoDB, so any replica can continue a chat) | requests |
+| `p05-frontend` (9050, 9051) | our React app and the gateway: `/api/<path>` goes to whichever service owns the path | — |
+
+Here's how we drew the request path:
 
 ```
 Browser ─► p05-frontend (nginx) ─ /api/jobs ─────► job-svc ─────┐
@@ -95,321 +120,404 @@ Browser ─► p05-frontend (nginx) ─ /api/jobs ─────► job-svc ─
                                  ─ /api/companies/me ► company-svc ─┤
                                  ─ /api/assistant ─► assistant-svc ┴──► Ollama (on the host)
 ```
-All services share one database and write only their own collections (a deliberate trade-off, see
-[docs/lab2/plan.md](docs/lab2/plan.md)). Each service accepts both `/jobs` and `/api/jobs`, so the same code runs
-behind the gateway or called directly. `tests/test_services_split.py` proves the six services together expose
-exactly the documented API and no endpoint lives in two of them.
 
-**Phase 3 (Kafka): done.** Applying, registering, changing an application's status and posting a job now go through Kafka.
-The API validates and queues an event (answering `202 Accepted`), and a worker writes it a moment later.
+We made a deliberate trade-off here: all six services share one database, and each one writes
+only its own collections (we explain why in [docs/lab2/plan.md](docs/lab2/plan.md)). We also made
+sure each service accepts both `/jobs` and `/api/jobs`, so the exact same code runs whether it's
+called directly or through the gateway. We wrote `tests/test_services_split.py` specifically to
+prove that, together, our six services expose exactly the documented API and that no endpoint
+accidentally lives in two of them at once.
 
-| Topic | Producer | Worker | What the worker does |
+### Phase 3 — we put Kafka in front of the slow writes. Done.
+
+We routed applying, registering, changing an application's status, and posting a job through
+Kafka instead of writing to MongoDB directly inside the request. Our API validates the request and
+queues an event, answering `202 Accepted` right away; a worker we wrote does the actual write a
+moment later.
+
+| Topic | Who publishes | Which worker reads it | What that worker does |
 |---|---|---|---|
 | `p05.application.created` / `.updated` | application-svc | application-worker | stores the application / swaps the resume |
 | `p05.application.status_changed` | application-svc | notification-worker | notifies the student (`GET /students/me/notifications`) |
 | `p05.event.registration_created` | event-svc | event-worker | stores the registration |
-| `p05.job.created` | job-svc | job-index-worker | adds the job to the search index |
-| `p05.memory.learn` | assistant-svc (session ends) | memory-worker | learns lasting facts from the student's own messages |
-| `p05.memory.consolidate` | assistant-svc (`/memory consolidate`) | memory-worker | merges duplicates, resolves contradictions |
-| `p05.dlq` | any worker | (read by hand) | messages that failed for good, with the reason |
+| `p05.job.created` | job-svc | job-index-worker | adds the job to our search index |
+| `p05.memory.learn` | assistant-svc, when a session ends | memory-worker | learns lasting facts from the student's own messages |
+| `p05.memory.consolidate` | assistant-svc, on `/memory consolidate` | memory-worker | merges duplicates, resolves contradictions |
+| `p05.dlq` | whichever worker gave up | we read this one by hand | messages that failed for good, with the reason attached |
 
-Workers commit their Kafka offset only after the database write, retry a failing message 3 times, then park it on the
-dead-letter topic, and handle duplicates safely. `make failures` runs the three required failure cases against the
-real stack (duplicate event, worker killed mid-processing, poison message). Architecture diagram, flows, rules and
-limits: [docs/lab2/kafka.md](docs/lab2/kafka.md).
+We designed our workers to commit their Kafka offset only after the database write succeeds, to
+retry a failing message 3 times before parking it on the dead-letter topic, and to handle
+duplicate messages safely. We can prove all three required failure cases against the real stack
+ourselves by running `make failures` (duplicate event, worker killed mid-processing, poison
+message). Our architecture diagram, the flows, the rules we follow, and the limits we accepted are
+in [docs/lab2/kafka.md](docs/lab2/kafka.md).
 
-**Part 1.2 to 1.6 (assistant over HTTP, Kubernetes, AWS): built, tested and deployed to AWS (EKS `p05-handshake`, us-east-1, 2026-11-13).**
-- Verified on AWS: all pods healthy, the smoke test passed through the load balancer, the assistant answered from the in-cluster
-  Ollama (`qwen3:8b`, CPU), and the three Kafka failure cases passed on Kubernetes. The text evidence is in
-  `docs/lab2/evidence/aws/` and `docs/lab2/evidence/kafka_failures_k8s.txt`; the transcript is in `RUN_LOG.txt`.
-- **To bring it back for the demo** (about 30 minutes, about $0.55 an hour while it runs; it is deleted between sessions to save money):
-  `make aws-cluster-up`, then `TAG=v1 make aws-deploy`, then `make aws-seed`. The site is the address `make aws-evidence` prints
-  (the `p05-frontend` LoadBalancer); log in as a seeded student with the shared seed password from `backend/tools/seed_generator.py`.
-- The assistant now reaches the platform **over HTTP**: it calls job-svc, event-svc and student-svc as the logged-in student
-  (`backend/assistant/platform.py`; its `/health` says whether it can reach them). The tests check it gives the same answers as the
-  in-process version.
-- `k8s/` describes the whole system for Kubernetes (namespace `p05-handshake`, every resource named `p05-…`, no secrets in the files,
-  resource limits and replicas set), with a `local` and an `aws` overlay; `backend/tests/test_kubernetes.py` enforces the lab's rules.
-- `infra/` creates the EKS cluster, pushes the images to ECR, deploys, seeds, and collects the evidence; `.github/workflows/deploy.yml`
-  does the same from GitHub with no stored AWS keys. **Follow [docs/lab2/aws-runbook.md](docs/lab2/aws-runbook.md)** (it uses your AWS
-  account and costs money while running). What the Kubernetes objects are and why: [docs/lab2/kubernetes.md](docs/lab2/kubernetes.md).
-- Diagrams for the report: `docs/lab2/diagrams/` (`kafka-architecture.png`, `system-architecture-aws.png`).
+### Part 1.2–1.6 — we deployed the assistant over HTTP, onto Kubernetes, and onto AWS. Done.
 
-**Phase 5 (three-layer assistant memory): built and tested.** Details and design decisions: [docs/lab2/memory.md](docs/lab2/memory.md).
-- **Instructions** (`assistant_rules`), **learned memory** (`student_memory`, one line per entry: `ISO date | category | description`)
-  and the **session** (`conversations`) are separate layers. The rules and the most relevant learned entries are injected into the
-  system prompt; learned memory is delimited and scrubbed like any untrusted text.
-- Chat commands, answered without the model: `/memory`, `/memory rules`, `/memory consolidate`, `/new`.
-- A session ends at the next login or on `/new`: the conversation is discarded and the student's own messages go to
-  `p05.memory.learn`. Learning and consolidation run in `p05-memory-worker` (Kafka), never inside a chat request.
-- `make memory-demo` seeds 62 entries (4 contradictions, 3 duplicate groups) and verifies the result is under 40 entries with
-  duplicates merged and contradictions resolved; output in `docs/lab2/evidence/memory_consolidation.{txt,json}`.
+We built, tested, and deployed this to AWS (EKS cluster `p05-handshake`, `us-east-1`), and we
+re-verified it again on 2026-11-15 after finding and fixing two real bugs under load (more on
+that below).
 
-**Phase 6 (Redux): built and tested.** `frontend/src/store/`: one Redux Toolkit store with six slices:
+- **What we verified on AWS:** every pod healthy, our smoke test passing through the load
+  balancer, the assistant answering from the in-cluster Ollama (`qwen3:8b`, CPU-only), and all
+  three Kafka failure cases passing on Kubernetes. We kept the text evidence in
+  `docs/lab2/evidence/aws/` and `docs/lab2/evidence/kafka_failures_k8s.txt`; the transcript is in
+  `RUN_LOG.txt`.
+- **How we bring it back up for a demo** (about 30 minutes, roughly $0.55 an hour while it's
+  running — we delete the cluster between sessions to save money):
+  1. `make aws-cluster-up` — creates the EKS cluster and its node group.
+  2. `TAG=v1 make aws-deploy` — applies our Kubernetes manifests with the right image tag.
+  3. `make aws-seed` — fills MongoDB with our seed data (add `ARGS="--scale load --reset"` for the
+     1,000-student load-test data set).
+  4. We open the address `make aws-evidence` prints (our `p05-frontend` LoadBalancer) and log in
+     as a seeded student, using the shared seed password from `backend/tools/seed_generator.py`.
+- **How the assistant reaches the rest of the platform:** over HTTP, as the logged-in student —
+  it calls job-svc, event-svc, and student-svc (`backend/assistant/platform.py`; its `/health`
+  endpoint tells us whether it can actually reach them). Our tests confirm it gives the same
+  answers as the in-process version did in Lab 1.
+- **How we described the cluster to Kubernetes:** everything lives under `k8s/`, in a namespace
+  called `p05-handshake`, with every resource named `p05-…` and no secrets committed to any file.
+  We set resource requests/limits and replica counts on every service, and
+  `backend/tests/test_kubernetes.py` enforces our own naming rules automatically.
+- **How we automated the AWS side:** `infra/` creates the EKS cluster, pushes our images to ECR,
+  deploys, seeds, and collects evidence; `.github/workflows/deploy.yml` can do the same thing
+  straight from GitHub, using an OIDC role with no AWS keys stored anywhere. We followed
+  [docs/lab2/aws-runbook.md](docs/lab2/aws-runbook.md) step by step — it uses a real AWS account
+  and costs real money while it's running, so we only run it when we mean to.
+- **The two bugs we found and fixed during load testing on 2026-11-15:** `student-svc`'s own CPU
+  limit (`500m`) was throttling it into `CrashLoopBackOff` under the login burst, even though the
+  cluster had free CPU to give it — we raised its resources, its liveness-probe timeout, its
+  replica count, and added pod anti-affinity. Separately, our nginx gateway's CPU limit (`300m`)
+  was also tighter than it needed to be for a pod that proxies every single request to the site —
+  raising it (and its replica count) cut our remaining 502 error rate at 500 concurrent users from
+  14.2% down to 6.2%. We wrote both up in [docs/lab2/performance.md](docs/lab2/performance.md) and
+  in our own `AI_USE.md` entries, since both bugs came from values the AI first proposed when it
+  wrote our manifests and that we only caught once we actually load-tested them.
+- **Our diagrams for the report:** `docs/lab2/diagrams/` (`kafka-architecture.png`,
+  `system-architecture-aws.png`).
 
-| Slice | Holds | Selectors (examples) |
+### Phase 5 — we built the three-layer assistant memory. Done.
+
+Details and the design decisions we made: [docs/lab2/memory.md](docs/lab2/memory.md).
+
+- We split memory into three layers: **instructions** (`assistant_rules`), **learned memory**
+  (`student_memory`, one line per entry: `ISO date | category | description`), and the **session**
+  (`conversations`). We inject the rules and the most relevant learned entries into the system
+  prompt, and we delimit and scrub learned memory exactly like any other untrusted text.
+- We built four chat commands that we answer without ever calling the model: `/memory`,
+  `/memory rules`, `/memory consolidate`, `/new`.
+- We end a session at the next login or on `/new`: we discard the conversation and send the
+  student's own messages to `p05.memory.learn`. We run learning and consolidation inside
+  `p05-memory-worker` through Kafka, never inside a chat request, since consolidation takes
+  minutes on a CPU-only model.
+- To prove it works, we run `make memory-demo`: it seeds 62 entries (4 contradictions, 3 duplicate
+  groups) and verifies the result comes back under 40 entries with duplicates merged and
+  contradictions resolved. We kept the output in
+  `docs/lab2/evidence/memory_consolidation.{txt,json}`.
+
+### Phase 6 — we rebuilt the frontend's state management on Redux. Done.
+
+We put everything in `frontend/src/store/`: one Redux Toolkit store with six slices we designed:
+
+| Slice we built | What it holds | Selectors we wrote (examples) |
 |---|---|---|
-| `auth` | who is logged in (student or company); replaced the two React auth contexts | `selectStudent`, `selectCompany`, `selectAuthLoading` |
-| `jobs` | jobs (entity adapter), the last search, the selected job, companies from job details | `selectSearchResults`, `selectJobDetail`, `selectCompanyByName`, `selectJobsByCompany` |
+| `auth` | who is logged in (student or company); this replaced our two separate React auth contexts | `selectStudent`, `selectCompany`, `selectAuthLoading` |
+| `jobs` | jobs (as an entity adapter), the last search, the selected job, companies pulled from job details | `selectSearchResults`, `selectJobDetail`, `selectCompanyByName`, `selectJobsByCompany` |
 | `applications` | the student's applications, the status filter | `selectFilteredApplications`, `selectApplicationCounts`, `selectHasApplied` |
 | `events` | events, the last event search, the student's registrations | `selectEventResults`, `selectRegistrations`, `selectIsRegistered` |
-| `saved` | saved jobs (Save button, or the assistant after approval) | `selectSavedJobs`, `selectIsSaved`, `selectSavedCount` |
-| `assistant` | the chat thread and a pending confirmation | `selectChatMessages`, `selectPendingAction` |
+| `saved` | saved jobs (from the Save button, or from the assistant after we approve it) | `selectSavedJobs`, `selectIsSaved`, `selectSavedCount` |
+| `assistant` | the chat thread and any pending confirmation | `selectChatMessages`, `selectPendingAction` |
 
-- Thunks call `services/` (never Axios directly). Logging in or out resets every slice, so one user never sees
-  another's data.
-- **The conversation survives leaving the assistant.** The thread is in the store, not in the chat component. After a
-  full page reload it is rebuilt from `GET /assistant/conversation`.
-- New endpoints for this: `GET /jobs/saved` and `DELETE /jobs/{id}/save` (job-svc), and `GET /assistant/conversation`
-  (assistant-svc). `docs/openapi.json` is regenerated.
-- Redux DevTools is enabled in every build, including the Docker image. Install the "Redux DevTools" browser extension
-  to inspect the store.
-- Tests: `frontend/tests/store.test.mjs` covers the reducers and selectors (`npm test`). The architecture tests check
-  that slices reach the backend only through services, and that no auth context is left.
+- We made every thunk call through `services/` — never Axios directly. We also made logging in or
+  out reset every slice, so one user can never see another's leftover data.
+- **We made sure the conversation survives leaving the assistant.** We put the thread in the
+  store, not in the chat component, so after a full page reload we rebuild it from
+  `GET /assistant/conversation`.
+- New endpoints we added for this: `GET /jobs/saved` and `DELETE /jobs/{id}/save` (job-svc), and
+  `GET /assistant/conversation` (assistant-svc). We regenerated `docs/openapi.json` to match.
+- We left Redux DevTools enabled in every build, including the Docker image. We install the
+  "Redux DevTools" browser extension ourselves to inspect the store while we're testing.
+- We wrote `frontend/tests/store.test.mjs` to cover our reducers and selectors (`npm test`). Our
+  architecture tests also check that slices reach the backend only through `services/`, and that
+  we didn't leave any old auth context behind.
 
-**Phase 7a (context management, tracing, guardrails, harness): built and tested.** Details:
-[docs/lab2/guardrails.md](docs/lab2/guardrails.md).
-- **Token tracking.** Every reply carries `usage`: prompt and completion tokens as Ollama counts them, the context in
-  use, and its share of the 8192-token window. The chat shows it as a bar and warns above 70%.
-- **Compaction.** `/compact`, or automatic at 60%, replaces the history with a model-written summary; tokens before
-  and after are stored in `compactions`. `make compaction-demo` proves recall afterwards.
-- **Tracing.** Every request has a trace id that travels in the `X-Trace-Id` header, in Kafka events and in JSON log
-  lines. Its time per stage (queue wait, model inference, tool execution, database, other) is stored in `traces`.
-  `make trace-50` reports which stage dominates over 50 requests.
-- **Guardrails 1–8** are each implemented in the production code and tested.
-- **Harness.** `make harness` is one command with a scripted model and no Ollama. It writes
-  `docs/lab2/evidence/agent_harness.jsonl` and a summary for `METRICS.md`.
+### Phase 7 — we built context management, tracing, guardrails, and a test harness. Done.
 
-### Run the whole stack in Docker
-```bash
-make up        # build the images, start MongoDB + Kafka + 6 services + 5 workers + gateway, wait until healthy
-make ps        # container status and health
-make smoke     # one request per service through the gateway (37 checks); add ARGS=--assistant to ask Ollama too
-make failures  # the three Kafka failure cases (duplicate, worker killed, poison message)
-make dlq       # what is on the dead-letter topic
-make memory-demo  # Part 3: seed 62 memory entries, consolidate through Kafka, check the result (needs Ollama)
-make logs      # follow all logs
-make down      # stop (data volumes are kept)
-```
-Open `http://localhost:9051`. The data is whatever is in MongoDB (`make seed` or `make migrate` first). The assistant
-container reaches Ollama on your Mac at `host.docker.internal:11434`, so keep `ollama serve` running.
-To try the stack without touching your data: `MONGO_DB=p05_stack make up` (give `make failures` the same `MONGO_DB`).
+Details: [docs/lab2/guardrails.md](docs/lab2/guardrails.md).
 
-### Data: seed or migrate
-```bash
-docker compose up -d --wait mongo              # MongoDB on host port 9052
-cd backend && python -m tools.init_db          # create indexes (also done on app start)
-python -m tools.seed_generator                 # SEED=5: 200 students, 50 companies, 300 jobs, 1,500 applications,
-                                               #   100 events, 400 registrations; add --reset to replace
-python -m tools.seed_generator --scale load --reset  # JMeter data set: 1,000 / 100 / 2,000 / 10,000 / 300 / 2,000
-```
-To keep the Lab 1 data instead, copy it from the old MySQL container:
-```bash
-pip install -r requirements/migrate.txt        # pymysql, only for this script
-make migrate                                   # or: docker compose --profile legacy up -d mysql && python -m tools.migrate_mysql_to_mongo
-```
-The migration keeps every id and password hash, copies uploaded files into GridFS, and lists any duplicate
-applications it had to skip (the Lab 1 seed created some; MongoDB allows one per student and job).
+- **Token tracking.** We attach `usage` to every reply: the prompt and completion tokens as Ollama
+  counts them, the context in use, and its share of the 8,192-token window. We show it in the chat
+  as a bar, and we warn once it passes 70%.
+- **Compaction.** On `/compact`, or automatically at 60%, we replace the history with a
+  model-written summary, and we store the token counts before and after in `compactions`. We run
+  `make compaction-demo` to prove we can still recall what mattered afterwards.
+- **Tracing.** We give every request a trace id that travels in the `X-Trace-Id` header, in every
+  Kafka event, and in every JSON log line. We store its time per stage (queue wait, model
+  inference, tool execution, database, other) in `traces`, and `make trace-50` tells us which
+  stage dominates across 50 real requests.
+- **Guardrails 1 through 8** are each implemented in our production code, not just described —
+  and each one is tested.
+- **Our harness.** `make harness` is one command that runs against a scripted model, with no
+  Ollama needed, so every result is deterministic. It writes
+  `docs/lab2/evidence/agent_harness.jsonl` and a summary we paste into `METRICS.md`.
 
-## The assistant
+## How we run the whole stack in Docker, step by step
 
-| File | Role |
+1. Make sure Docker is running on our machine.
+2. From the repo root, run:
+   ```bash
+   make up        # builds the images, starts MongoDB + Kafka + 6 services + 5 workers + gateway, waits until healthy
+   ```
+3. Check everything came up: `make ps` shows container status and health.
+4. Run our smoke test: `make smoke` sends one request per service through the gateway (37 checks);
+   we add `ARGS=--assistant` when we also want to ask Ollama something real.
+5. If we want to see the Kafka failure handling work: `make failures` runs all three required
+   cases (duplicate event, worker killed mid-processing, poison message) against the real stack.
+6. `make dlq` shows us whatever's sitting on the dead-letter topic.
+7. `make memory-demo` seeds 62 memory entries, consolidates them through Kafka, and checks the
+   result (this one needs Ollama running).
+8. `make logs` follows every container's logs at once, if we need to debug something live.
+9. When we're done, `make down` stops everything (our data volumes are kept, so nothing is lost).
+
+Once it's up, we open `http://localhost:9051` in a browser. Whatever data is in MongoDB is what we
+see (we run `make seed` or `make migrate` first if the database is empty). Our assistant container
+reaches Ollama on our own Mac at `host.docker.internal:11434`, so we keep `ollama serve` running
+in the background the whole time.
+
+If we want to try the stack without touching our real development data, we run
+`MONGO_DB=p05_stack make up` instead (and give `make failures` that same `MONGO_DB` value).
+
+## How we seed or migrate our data, step by step
+
+To seed fresh data from scratch:
+1. `docker compose up -d --wait mongo` — starts MongoDB on host port 9052.
+2. `cd backend && python -m tools.init_db` — creates our indexes (this also happens automatically
+   on app start, but we run it explicitly the first time).
+3. `python -m tools.seed_generator` — loads our default seed (`SEED=5`): 200 students, 50
+   companies, 300 jobs, 1,500 applications, 100 events, 400 registrations. We add `--reset` if we
+   want to replace whatever's already there.
+4. For the JMeter load-testing data set specifically, we instead run:
+   `python -m tools.seed_generator --scale load --reset` — 1,000 students, 100 companies, 2,000
+   jobs, 10,000 applications, 300 events, 2,000 registrations.
+
+To keep our real Lab 1 data instead of starting fresh:
+1. `pip install -r requirements/migrate.txt` — installs `pymysql`, which we only need for this one
+   script.
+2. `make migrate` (or, if we want to see each step: `docker compose --profile legacy up -d mysql`
+   followed by `python -m tools.migrate_mysql_to_mongo`).
+
+Our migration script keeps every id and password hash exactly as they were, copies every uploaded
+file into GridFS, and prints any duplicate applications it had to skip (our Lab 1 seed data
+created a few; MongoDB only allows one application per student per job).
+
+## The assistant we built
+
+| File | What we put in it |
 |---|---|
-| `backend/assistant/model_client.py` | `ModelClient.complete(messages, tools)`; `OllamaModelClient` is the only code that calls Ollama |
-| `backend/assistant/agent.py` | `run_assistant(user_message, conversation)` loop, repair path, injection wrapper, gate |
+| `backend/assistant/model_client.py` | `ModelClient.complete(messages, tools)`; `OllamaModelClient` is the only code we let call Ollama directly |
+| `backend/assistant/agent.py` | our `run_assistant(user_message, conversation)` loop, the repair path, the injection wrapper, the confirmation gate |
 | `backend/assistant/tools.py` | `get_student_preferences`, `search_jobs`, `get_job_details`, `search_events`, `save_job_or_event` |
 | `backend/assistant/confirmation.py` | `confirm_action(tool_name, arguments, auto_approve=False)` |
-| `backend/assistant/memory.py` | the three memory layers: rules, learned memory (learn, consolidate), prompt context |
+| `backend/assistant/memory.py` | our three memory layers: rules, learned memory (learn, consolidate), and prompt context |
 
-**Confirmation gate.** Only `save_job_or_event` is gated; read-only tools never are. On the command
-line the student is asked y/n; on the web the chat shows Approve / Decline. A decline returns a
-cancellation string to the model, and a second attempt in the same turn is cancelled without asking
-again. The model cannot bypass the gate: tools take no `auto_approve` argument and unknown arguments
-are rejected before anything runs.
+**Our confirmation gate.** We only gate `save_job_or_event` — every read-only tool runs
+automatically, with no confirmation needed. On the command line we ask the student y/n directly;
+on the web, the chat shows Approve / Decline buttons. If a student declines, we send a
+cancellation string back to the model, and if it tries again in the same turn, we cancel it
+without asking a second time. We made sure the model itself can never bypass this gate: our tools
+don't take an `auto_approve` argument at all, and we reject unknown arguments before anything runs.
 
-**Prompt-injection defense** (`defense=True`, details in [prompt_injection.txt](docs/lab1/evidence/prompt_injection.txt)):
-every tool result is delimited in `<untrusted_database_record>` tags and labelled as data; the system
-prompt has a SECURITY RULE; instruction-like clauses are scrubbed and flagged to the model.
+**Our prompt-injection defense** (we run it with `defense=True`; details in
+[prompt_injection.txt](docs/lab1/evidence/prompt_injection.txt)): we wrap every tool result in
+`<untrusted_database_record>` tags and label it as data, we put a SECURITY RULE directly in the
+system prompt, and we scrub instruction-like clauses out of that data and flag them to the model.
 
-**Reliability.** Every requested call is validated against its JSON schema. Failures are classified
-as `malformed_arguments`, `unknown_tool`, `text_instead_of_tool` or `chain_lost`. With `repair=True`
-the model is re-prompted **once** per student message with the specific error; if it still fails, the
-loop stops with a clean message.
+**Our reliability handling.** We validate every requested tool call against its JSON schema. We
+classify failures as `malformed_arguments`, `unknown_tool`, `text_instead_of_tool`, or
+`chain_lost`. With `repair=True` we re-prompt the model exactly **once** per student message, with
+the specific error included; if it still fails after that, we stop the loop with a clean message
+instead of looping forever.
 
-### Running the Part B / C evidence (needs Ollama, MongoDB, seeded data)
+### How we reproduce the Part B / C evidence ourselves
+
+We need Ollama, MongoDB, and seeded data running first, then:
+
 ```bash
-ollama pull qwen3:8b && ollama serve           # default model; set OLLAMA_MODEL to change
+ollama pull qwen3:8b && ollama serve           # our default model; we set OLLAMA_MODEL to change it
 cd backend
 python -m evals.run_tests                      # Part B: five transcripts -> docs/lab1/evidence/RUN_LOG_partB.txt
-python -m evals.inject_payload                 # plant the poisoned job + event
-python -m evals.run_injection_eval             # Part C: before / labels / after -> docs/lab1/evidence/injection_eval.txt
-python -m evals.inject_payload --remove        # clean up
-python -m evals.run_reliability_eval           # Part C: 26 turns x 2 -> docs/lab1/evidence/tool_call_reliability_eval.txt
+python -m evals.inject_payload                  # plants our poisoned job + event
+python -m evals.run_injection_eval              # Part C: before / labels / after -> docs/lab1/evidence/injection_eval.txt
+python -m evals.inject_payload --remove         # cleans it back up
+python -m evals.run_reliability_eval            # Part C: 26 turns x 2 -> docs/lab1/evidence/tool_call_reliability_eval.txt
 ```
-Paste the printed tables into `METRICS.md`. The scripts use student 2 (`EVAL_STUDENT_ID`); if that
-student has no saved preferences they create "internship, San Jose" for them.
 
-## Features implemented
+We then paste the printed tables straight into `METRICS.md`. These scripts always use student 2
+(`EVAL_STUDENT_ID`); if that student has no saved preferences yet, the scripts create
+"internship, San Jose" for them automatically so the run doesn't fail.
 
-### Student backend (five features)
-1. **View and update profile**
-2. **Search and filter jobs** — by title/company, category, and city
-3. **Apply to a job with resume upload** (PDF only; saved to disk)
-4. **Track applications by status**
-5. **Browse and register for events** — registration is checked against event
-   eligibility (e.g. major)
+## What we actually built, feature by feature
 
-### Student directory, profile picture, and assistant chat
-- **Browse students** — `GET /students` searches by name or college and
-  filters by major; `GET /students/{id}` shows another student's public
-  profile. Email, phone, and date of birth are never returned for other
-  students.
-- **Profile picture** — `POST /students/me/profile-picture` accepts PNG or
-  JPEG up to 2 MB (checked by file signature, not just content type). Only the
-  `uploads/profile_pictures/` folder is served statically; resumes under
-  `uploads/resumes/` are not publicly reachable.
-- **AI assistant chat** — chat panel on the student dashboard
+### The five student-backend features we built
+1. **Viewing and updating a profile**
+2. **Searching and filtering jobs** — by title/company, category, and city
+3. **Applying to a job with a resume upload** (PDF only; we save it to disk)
+4. **Tracking applications by status**
+5. **Browsing and registering for events** — we check registration against the event's own
+   eligibility rules (for example, a matching major)
+
+### The student directory, profile pictures, and the assistant chat
+- **Browsing students** — we built `GET /students` to search by name or college and filter by
+  major, and `GET /students/{id}` to show another student's public profile. We never return email,
+  phone, or date of birth for any student other than the one who's logged in.
+- **Profile pictures** — `POST /students/me/profile-picture` accepts PNG or JPEG up to 2 MB, and
+  we check this by the file's actual signature, not just its claimed content type. We only serve
+  the `uploads/profile_pictures/` folder statically; we never made `uploads/resumes/` publicly
+  reachable.
+- **The AI assistant chat** — we put a chat panel on the student dashboard
   (`/student/home`), posting to `POST /assistant/chat` and `POST /assistant/confirm`.
-- **Profile update hardening** — duplicate email returns 400, blank optional
-  fields are saved as empty, and `graduation_year` (1950–2100) and `cgpa`
-  (0–4.0) are range-checked.
+- **Hardening we added to profile updates** — a duplicate email now returns 400, blank optional
+  fields save as empty instead of erroring, and we range-check `graduation_year` (1950–2100) and
+  `cgpa` (0–4.0).
 
-### Validation rules
-- Applying twice to the same job is blocked.
-- Non-PDF resume uploads are rejected.
-- Registering for an event you're not eligible for (mismatched major) is
-  rejected with a clear error message.
-- Duplicate event registration is blocked.
+### The validation rules we enforce
+- We block applying twice to the same job.
+- We reject any resume upload that isn't a PDF.
+- We reject event registration when the student isn't eligible (for example, a mismatched major),
+  with a clear error message.
+- We block duplicate event registrations.
 
-### Student UI
-Real pages, replacing the Week 1 placeholders: **Sign up, Log in, Home
-(dashboard with the assistant chat), Profile, Jobs, My Applications, Events,
-My Registrations, Students, Log out.** The Jobs page lists
-title, company, location, category, salary, and deadline with a *View* link.
-Job categories in the seed data: internship, on campus, part time, full time.
+### The student UI we built
+We replaced every Week 1 placeholder page with a real one: **Sign up, Log in, Home (the dashboard
+with the assistant chat), Profile, Jobs, My Applications, Events, My Registrations, Students, Log
+out.** Our Jobs page lists title, company, location, category, salary, and deadline, each with a
+*View* link. The job categories in our seed data: internship, on campus, part time, full time.
 
-### Company
-Profile and logo, job postings, applicants (status + resume preview), students tab and
-events. See [docs/COMPANY_GUIDE.md](docs/COMPANY_GUIDE.md); the student side is in
+### What we built for companies
+Profile and logo, job postings, applicants (with status and a resume preview), a students tab,
+and events. See [docs/COMPANY_GUIDE.md](docs/COMPANY_GUIDE.md); the student side is in
 [docs/STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md).
 
-## Testing
+## How we test everything, step by step
 
-**Backend** (pytest). The tests run the real app in-process against a *separate*
-MongoDB database, `p05_handshake_test`, which is dropped and rebuilt on every run, so your
-development data is never touched:
+**Backend (pytest).** Our tests run the real app in-process against a *separate* MongoDB
+database, `p05_handshake_test`, which we drop and rebuild on every run, so our own development
+data is never touched:
 
-```bash
-docker compose up -d --wait mongo
-cd backend && source venv/bin/activate
-pip install -r ../requirements.txt         # (repo root; same as backend/requirements/dev.txt)
-python -m pytest              # or, from the repo root: make test-backend
-```
+1. `docker compose up -d --wait mongo`
+2. `cd backend && source venv/bin/activate`
+3. `pip install -r ../requirements.txt` (from the repo root; the same as
+   `backend/requirements/dev.txt`)
+4. `python -m pytest` (or, from the repo root: `make test-backend`)
 
-The suite also covers the agent loop, confirmation gate, injection wrapper and repair path with a
-scripted fake model (`tests/test_agent.py`, no Ollama needed). It covers auth and input validation, profiles and picture uploads, jobs and
-applications, events and registrations, the student directory, preferences, the whole
-company side (including resume-preview path safety and who may see a student's contact
-details), unit tests for the services and file storage, an **API contract** test (fails
-if an endpoint is added, removed or renamed) and **architecture** tests (see below).
-Uploaded test files go to a temporary folder.
+Our suite also covers the agent loop, the confirmation gate, the injection wrapper, and the repair
+path using a scripted fake model (`tests/test_agent.py`, no Ollama needed). It covers auth and
+input validation, profiles and picture uploads, jobs and applications, events and registrations,
+the student directory, preferences, the whole company side (including resume-preview path safety
+and who's allowed to see a student's contact details), unit tests for our services and file
+storage, an **API contract** test (it fails the moment we add, remove, or rename an endpoint
+without meaning to), and **architecture** tests (see below). Any test files we upload go to a
+temporary folder, never a real one.
 
-**Frontend:** `cd frontend && npm test` runs the architecture checks (no extra install).
-The UI was also clicked through in a browser against the running backend.
+**Frontend:** we run `cd frontend && npm test` for the architecture checks (no extra install
+needed). We also clicked through the whole UI ourselves, by hand, in a real browser against the
+running backend — not just the automated checks.
 
-**Bugs the tests caught:** signup crashed with a 500 on over-long input; the student
-application status filter accepted any value (now 422); a job title of only spaces was
-saved as empty. Each is fixed and covered by a test.
+**Bugs our own tests caught along the way:** signup used to crash with a 500 on over-long input;
+the student application status filter used to accept any value at all (we now return 422 for an
+invalid one); a job title of only spaces used to save as an empty string. We fixed every one of
+these and each now has a test guarding it.
 
-## Project structure
+## How we laid out the project
 
 ```
 /
-  README.md  METRICS.md  RUN_LOG.txt  AI_USE.md   the lab deliverables (kept at the top, as the lab asks)
+  README.md  METRICS.md  RUN_LOG.txt  AI_USE.md   our lab deliverables (we kept these at the top, as the lab asks)
   requirements.txt  Makefile  docker-compose.yml  .env.example
   backend/        see below
-  frontend/       the React app, plus its Dockerfile and the nginx gateway config
-  k8s/            Kubernetes files (kustomize): base + overlays/local + overlays/aws
-  infra/          EKS cluster, ECR push, deploy, seed and evidence scripts for AWS
-  scripts/        smoke.py (37-check smoke test), kafka_failures.py (the 3 failure cases, Docker or --k8s), check_repo_hygiene.sh
-  docs/           guides (STUDENT_GUIDE, COMPANY_GUIDE, ARCHITECTURE), openapi.json,
+  frontend/       our React app, plus its Dockerfile and the nginx gateway config
+  k8s/            our Kubernetes files (kustomize): base + overlays/local + overlays/aws
+  infra/          our EKS cluster, ECR push, deploy, seed, and evidence scripts for AWS
+  scripts/        smoke.py (our 37-check smoke test), kafka_failures.py (the 3 failure cases, Docker or --k8s), check_repo_hygiene.sh
+  docs/           our guides (STUDENT_GUIDE, COMPANY_GUIDE, ARCHITECTURE), openapi.json,
                   lab1/ (report, screenshots, evidence), lab2/ (plan, weekly plan, explained, api tests)
-  .github/        CI workflow
+  .github/        our CI workflow
 
-backend/          each package only imports the ones beneath it, and tests enforce it (docs/ARCHITECTURE.md)
-  core/           settings (the only module that reads the environment), MongoDB access, domain errors
-  models/         document types (same attribute names the ORM rows had)
-  schemas/        Pydantic request/response models, split by domain
-  services/       business rules + database queries (no FastAPI): auth, student, job, application, event,
+backend/          each package only imports the ones beneath it, and our tests enforce that (docs/ARCHITECTURE.md)
+  core/           settings (the only module we let read the environment), MongoDB access, our domain errors
+  models/         our document types (we kept the same attribute names the old ORM rows had)
+  schemas/        our Pydantic request/response models, split by domain
+  services/       business rules + database queries (no FastAPI in here): auth, student, job, application, event,
                   preferences, company, saved, assistant (chat state), session, storage (GridFS), loaders, security
-  messaging/      Kafka plumbing: topics, event envelope, publishing, idempotency, the consumer loop (knows nothing about jobs)
+  messaging/      our Kafka plumbing: topics, event envelope, publishing, idempotency, the consumer loop (it knows nothing about jobs specifically)
   assistant/      the AI part: agent loop, tools, model client, confirmation gate
-  workers/        the Kafka consumers: one table (registry.py) says which handler reads which topic
+  workers/        our Kafka consumers: one table (registry.py) says which handler reads which topic
   routers/        HTTP only (plus dependencies.py: who is logged in)
-  apps/           one FastAPI app per service, built by factory.py; main.py is the all-in-one app
-  tools/          init_db, seed_generator, migrate_mysql_to_mongo (run by hand)
-  evals/          Part B/C evidence scripts (run by hand)
-  docker/         one Dockerfile per service, plus the worker
+  apps/           one FastAPI app per service, built by factory.py; main.py is our all-in-one app
+  tools/          init_db, seed_generator, migrate_mysql_to_mongo (we run these by hand)
+  evals/          our Part B/C evidence scripts (run by hand)
+  docker/         one Dockerfile per service, plus one for the worker
   requirements/   common.txt + one list per service; all.txt, dev.txt, migrate.txt
-  tests/          pytest suite (see Testing)
+  tests/          our pytest suite (see Testing above)
 ```
 
-The frontend:
+Our frontend:
 
 ```
 frontend/
   src/
-    api/             The one HTTP client (Axios), ApiError
-    services/        Every backend call, one module per area (pages never call the API)
-    pages/           Route-level screens (pages/student, pages/company)
-    components/      Reusable UI (AppNavbar, Logo, AuthLayout, ListInput, ...)
-    context/         Auth/session state
-    utils/           Formatting and error helpers
+    api/             our one HTTP client (Axios), ApiError
+    services/        every backend call, one module per area (our pages never call the API directly)
+    pages/           route-level screens (pages/student, pages/company)
+    components/      reusable UI (AppNavbar, Logo, AuthLayout, ListInput, ...)
+    context/         auth/session state
+    utils/           formatting and error helpers
     styles/          theme.css
-  tests/             Architecture checks (npm test)
+  tests/             our architecture checks (npm test)
 ```
 
-## Setup
+## How we get it running locally, step by step
 
-1. Copy `.env.example` to `.env` and adjust values if needed (MongoDB credentials, session lifetime).
-2. `docker compose up -d --wait mongo` — starts MongoDB on port 9052.
-3. Backend:
-   ```
-   cd backend
-   pip install -r ../requirements.txt
-   python -m tools.init_db           # create indexes
-   python -m tools.seed_generator    # load seed data (or: make migrate, to copy the Lab 1 data)
-   uvicorn main:app --reload --port 9050
-   ```
-   Check it's up: `http://localhost:9050/health`
-   (returns `{"status": "ok", "pair": "05", "service": "monolith"}`)
-4. Frontend (the Vite dev server forwards `/api` to `http://localhost:9050`; change it with `VITE_PROXY_TARGET`):
-   ```
-   cd frontend
-   npm install
-   npm run dev
-   ```
-   Opens on `http://localhost:9051`. The student pages live under
-   `http://localhost:9051/student`.
+1. Copy `.env.example` to `.env`, and adjust the values if we need to (MongoDB credentials,
+   session lifetime).
+2. Start MongoDB: `docker compose up -d --wait mongo` — this gives us MongoDB on port 9052.
+3. Start the backend:
+   1. `cd backend`
+   2. `pip install -r ../requirements.txt`
+   3. `python -m tools.init_db` — creates our indexes
+   4. `python -m tools.seed_generator` — loads our seed data (or `make migrate` if we want the real
+      Lab 1 data instead)
+   5. `uvicorn main:app --reload --port 9050`
+   6. We check it's actually up by opening `http://localhost:9050/health` — it should return
+      `{"status": "ok", "pair": "05", "service": "monolith"}`.
+4. Start the frontend (the Vite dev server forwards `/api` to `http://localhost:9050`; we change
+   that with `VITE_PROXY_TARGET` if we ever need to):
+   1. `cd frontend`
+   2. `npm install`
+   3. `npm run dev`
+   4. It opens on `http://localhost:9051`; our student pages live under
+      `http://localhost:9051/student`.
+5. Or, we skip steps 3 and 4 entirely and just run `make up` to get everything in containers at
+   once (see the Docker section above).
+6. Make sure Ollama is running and we've pulled a model: `ollama serve`, and
+   `ollama pull qwen3:8b` if we haven't already.
 
-Or skip steps 3 and 4 and run everything in containers with `make up` (see above).
-5. Ollama: make sure `ollama serve` is running and you've pulled a model,
-   e.g. `ollama pull qwen3:8b`.
+A couple of things we keep in mind: the browser only ever calls `/api` on the page's own origin
+(the gateway or the Vite proxy), so we never needed any cross-origin setup. And only one thing can
+use port 9050 at a time — either the Docker stack or `uvicorn main:app`, never both together.
 
-> The browser calls `/api` on the page's own origin (the gateway or the Vite proxy), so no cross-origin
-> setup is needed. Only one thing may use port 9050 at a time: the Docker stack *or* `uvicorn main:app`.
+## Notes we're keeping for ourselves
 
-## Notes
+- **Styling:** we used Bootstrap via CDN instead of Tailwind, to keep things simple for now. We can
+  swap it later if we want to.
+- **Port conflicts:** if something's already running on 9050–9052 when we try to start up, a second
+  start can fail or bind the wrong port. We check for stale processes first — especially on 9052,
+  since that's MongoDB now.
+- We set our session cookies `HttpOnly` and `SameSite=Lax`; we'll set
+  `SESSION_COOKIE_SECURE=true` once the site is actually served over HTTPS.
 
-- **Styling:** Bootstrap via CDN instead of Tailwind, to keep things simple for
-  now. Easy to swap later.
-- **Port conflicts:** if a service is already running on 9050–9052, a second
-  start can fail or bind the wrong port. Check for stale processes (especially
-  on 9052, now MongoDB) before restarting.
-- Session cookies are `HttpOnly` and `SameSite=Lax`; set `SESSION_COOKIE_SECURE=true`
-  once the site is served over HTTPS.
+## How we work as a team
 
-## Team
-
-Both partners work through branches and pull requests (the other partner reviews). Tags:
-`lab1` (done) and `lab2` at submission time: `git tag lab2 && git push origin lab2`.
+We both work through branches and pull requests, and we each review the other's before merging.
+Our tags: `lab1` (done), and `lab2` at submission time, which we create with
+`git tag lab2 && git push origin lab2`.
