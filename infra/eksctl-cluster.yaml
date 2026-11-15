@@ -28,7 +28,7 @@ managedNodeGroups:
     instanceType: m5.xlarge
     desiredCapacity: 2
     minSize: 0
-    maxSize: 3
-    volumeSize: 50
+    maxSize: 4                          # headroom for the case in docs/lab2/performance.md: Ollama's disk is pinned to one
+    volumeSize: 50                      # availability zone, and a replacement node for it may need to join before an old one leaves
     labels:
       pair: "05"
