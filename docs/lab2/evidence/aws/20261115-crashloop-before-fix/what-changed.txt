@@ -1,0 +1,3 @@
+Before fix: requests.cpu=100m limits.cpu=500m, livenessProbe.timeoutSeconds=3
+11-14 restarts per pod, CrashLoopBackOff, caused 94-100% error rates at 200+ concurrent users
+After fix: requests.cpu=1000m limits.cpu=2500m, livenessProbe.timeoutSeconds=5

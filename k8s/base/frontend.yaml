@@ -6,7 +6,7 @@ metadata:
   labels:
     app: p05-frontend
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app: p05-frontend
@@ -42,10 +42,10 @@ spec:
               command: ["sleep", "5"]
         resources:
           requests:
-            cpu: 50m
+            cpu: 200m
             memory: 64Mi
           limits:
-            cpu: 300m
+            cpu: 1000m
             memory: 192Mi
 ---
 apiVersion: v1

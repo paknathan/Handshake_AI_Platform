@@ -1,0 +1,30 @@
+# Running pods (all should be Running / Completed)
+
+$ kubectl get pods -n p05-handshake -o wide
+NAME                                       READY   STATUS      RESTARTS   AGE     IP               NODE                             NOMINATED NODE   READINESS GATES
+p05-application-svc-7b6b6db957-mhbt2       1/1     Running     0          7m23s   192.168.13.156   ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-application-svc-7b6b6db957-vxqqn       1/1     Running     0          7m23s   192.168.45.100   ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-application-worker-6dbcbf4758-9sqqk    1/1     Running     0          7m23s   192.168.30.42    ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-application-worker-6dbcbf4758-krpw8    1/1     Running     0          7m23s   192.168.53.27    ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-assistant-svc-9fcd67b45-sqtm8          1/1     Running     0          7m23s   192.168.12.244   ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-assistant-svc-9fcd67b45-w974k          1/1     Running     0          7m23s   192.168.46.230   ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-company-svc-68fc49f54d-8ggdt           1/1     Running     0          7m23s   192.168.38.112   ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-company-svc-68fc49f54d-vlwdt           1/1     Running     0          7m22s   192.168.27.14    ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-event-svc-574df5796d-6qldc             1/1     Running     0          7m22s   192.168.34.153   ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-event-svc-574df5796d-w4mxf             1/1     Running     0          7m22s   192.168.4.124    ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-event-worker-75bbb648b8-jrj66          1/1     Running     0          7m22s   192.168.44.176   ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-frontend-59bcffdfcc-khrvg              1/1     Running     0          7m22s   192.168.41.35    ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-frontend-59bcffdfcc-vm8wm              1/1     Running     0          7m22s   192.168.28.240   ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-job-index-worker-8569659f58-4pdps      1/1     Running     0          7m21s   192.168.38.40    ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-job-svc-799df67447-98gl2               1/1     Running     0          7m21s   192.168.2.170    ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-job-svc-799df67447-t2wgd               1/1     Running     0          7m21s   192.168.32.141   ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-kafka-0                                1/1     Running     0          7m19s   192.168.7.19     ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-kafka-init-vwdhw                       0/1     Completed   0          7m19s   192.168.22.16    ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-memory-worker-5f844bb5fb-njffc         1/1     Running     0          7m21s   192.168.53.78    ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-mongo-0                                1/1     Running     0          7m19s   192.168.30.76    ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-notification-worker-8456f786f5-xw94h   1/1     Running     0          7m20s   192.168.39.43    ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-ollama-66dfd946d9-f845q                1/1     Running     0          7m20s   192.168.59.250   ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-ollama-pull-sq4m7                      0/1     Completed   0          7m19s   192.168.4.90     ip-192-168-0-103.ec2.internal    <none>           <none>
+p05-student-svc-84d6b497d5-9fzz8           1/1     Running     0          7m20s   192.168.51.12    ip-192-168-34-107.ec2.internal   <none>           <none>
+p05-student-svc-84d6b497d5-khtxg           1/1     Running     0          7m20s   192.168.16.162   ip-192-168-0-103.ec2.internal    <none>           <none>
+

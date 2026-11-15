@@ -1,18 +1,66 @@
 # Performance testing with JMeter (Lab 2, Part 5)
 
-**What was run.** Five JMeter plans (`jmeter/plans/*.jmx`) ran in non-GUI mode against the local Docker Compose stack through the nginx gateway, on 12 Nov 2026.
+**What was run.** The authoritative run is against the real AWS deployment (EKS, 3 `m5.xlarge` nodes, through the `p05-frontend` LoadBalancer), on 15 Nov 2026, per the course's instruction that Part 5 be measured on AWS rather than a laptop. An earlier local run (12 Nov 2026, against Docker Compose) is kept at the bottom of this document for comparison, since it is what first showed the assistant bottleneck and the apply/date bug below.
 
-- **Data:** the load data set (`make seed-load`): 1,000 students, 2,000 jobs, 10,000 applications, 300 events.
+- **Data:** the load data set (`make seed-load` / `make aws-seed ARGS="--scale load --reset"`): 1,000 students, 2,000 jobs, 10,000 applications, 300 events.
 - **Users:** each JMeter user is a different seeded student. It logs in once (`setup_login`, not counted), then sends its requests back to back with no think time.
 - **Request counts:** 5 per user for the CRUD plans, 2 for the assistant. Ramp-up is 10 s.
 - **Errors:** any status other than the expected one counts as an error. For the assistant, a timeout reply counts too.
-- **Machine:** one laptop (Apple silicon, Docker Desktop) runs JMeter, the 13 containers and Ollama (qwen3:8b), and they all share its CPU.
+- **Machine (AWS run):** JMeter runs on the laptop; everything under test (13 containers plus Ollama/qwen3:8b) runs on the EKS cluster, so the load generator no longer competes with the system under test for CPU — unlike the local run.
 
 How to run it is in `jmeter/README.md`. Every number below is in `jmeter/results/summary.md`, which `analyze.py` builds from the `.jtl` files.
 
 **Two ways to read the results.** JMeter's terminal `summary =` lines include the `setup_login` requests, so for the search plans they show much higher averages than the tables here. The tables count only the measured requests.
 
-## Results
+## AWS results
+
+![Average response time vs concurrency](../../jmeter/results/avg_response_time.png)
+
+| Request | Users | Avg (ms) | p95 (ms) | Throughput (req/s) | Errors |
+|---|---:|---:|---:|---:|---:|
+| login | 100 / 200 / 300 / 400 / 500 | 2,798 / 7,447 / 10,419 / 15,066 / 17,424 | 5,952 / 14,972 / 19,432 / 30,594 / 31,664 | 20.0 / 18.8 / 22.1 / 20.9 / 22.6 | 0% / 0% / 0% / 0% / **6.2%** |
+| job_search | 100 … 500 | 99 / 124 / 253 / 460 / 238 | 114 / 210 / 678 / 1,624 / 575 | 48.7 / 96.3 / 93.7 / 91.7 / 92.1 | 0% at every level |
+| apply (Kafka) | 100 … 500 | 104 / 117 / 428 / 742 / 957 | 122 / 194 / 1,197 / 1,793 / 2,545 | 48.5 / 77.4 / 84.1 / 72.6 / 78.9 | 0% at every level |
+| event_search | 100 … 500 | 151 / 481 / 1,183 / 1,328 / 1,761 | 302 / 1,217 / 3,108 / 3,977 / 5,098 | 46.2 / 65.2 / 57.4 / 54.0 / 54.8 | 0% |
+| event_register (Kafka) | 100 … 500 | 125 / 445 / 1,102 / 1,317 / 1,749 | 254 / 1,197 / 3,017 / 4,074 / 5,093 | 46.6 / 65.5 / 57.7 / 54.1 / 54.9 | 0% |
+
+(The 500-user level was re-run after the gateway fix below; 100–400 are from the original sweep.)
+
+| Assistant chat (AWS, 1 Ollama replica) | Users | Avg (s) | p95 (s) | Errors | Answered |
+|---|---:|---:|---:|---:|---:|
+| | 5 | 169.0 | 172.3 | 90% | 1 of 10 |
+| | 10 | 170.3 | 170.4 | 100% | 0 of 20 |
+| | 20 | 170.3 | 170.4 | 100% | 0 of 40 |
+| | 50 | 170.3 | 170.4 | 100% | 0 of 100 |
+
+Every failure at every level is the same cause: `200 not a timeout or model-unavailable reply` — Guardrail 7's 170 s turn deadline, not a server error. On AWS the assistant saturates harder than it did locally (compare the local table at the bottom: 70% errors at 5 users locally vs. 90% on AWS), most likely because this cloud node's per-core CPU speed for inference is slower than the Apple-silicon laptop the local run used, not because anything is misconfigured (see below).
+
+### student-svc was crash-looping under load, and that was a real bug (found and fixed)
+
+The first AWS run showed heavy, genuine errors: `p05-student-svc` was in `CrashLoopBackOff` (11–14 restarts), failing its liveness probe (`context deadline exceeded`) under the login burst. `kubectl describe nodes` showed real CPU headroom existed (~2.8 vCPU free, nodes at ~65% requested) — the pods were being throttled by their own `resources.limits.cpu: 500m` in [k8s/base/services/student.yaml](../../k8s/base/services/student.yaml), well below what the cluster could actually give them, so a bcrypt-heavy `/health` check under load missed its 3 s timeout and Kubernetes killed the pod.
+
+Fix: raised `resources` (requests 100m→1200m, limits 500m→3000m CPU), the liveness probe timeout (3s→5s), scaled the node group 2→3 nodes, went from 2→3 replicas, and added pod anti-affinity so the replicas spread across different nodes instead of competing with each other. After the fix: 0 restarts, and job_search/apply/event all run at 0% errors at every level up to 500 users. Login's remaining error at 500 users (354 `502` responses, 14.2%) did not come from `student-svc` — its own metrics show it handling that level cleanly — which pointed at something earlier in the request path.
+
+### The gateway (nginx) was also under-resourced, and raising it cut the 502s by more than half
+
+The one thing every request passes through before reaching any backend service is `p05-frontend` (nginx): the gateway that proxies `/api/*`. Its own [k8s/base/frontend.yaml](../../k8s/base/frontend.yaml) had `resources.limits.cpu: 300m` — 0.3 of a core — for the pod handling *every* request to the site, with only 2 replicas. Checking actual CPU-throttling data on the running pods (`cat /sys/fs/cgroup/cpu.stat`) showed only a single, ~40ms throttle event across 13 hours — not nearly enough on its own to explain 354 failures, so this wasn't a clear-cut repeat of the student-svc bug. It was still worth testing: raised the limit to `1000m`, requests to `200m`, and replicas 2→3, redeployed (manifest-only, no image rebuild), and re-ran the 500-user level.
+
+Result: the 502 rate dropped from 14.2% (354 of 2,500) to **6.2%** (156 of 2,500) — more than half gone, with 0% errors still on every other endpoint at every level. The remaining ~6% is a smaller version of the same `502/Bad Gateway`, consistent with a genuine AWS LoadBalancer/connection-handling limit under a sudden burst of 500 new connections, rather than anything left to fix cheaply in the application. (One side effect worth noting: between test rounds the AWS database had reverted to the small default seed — 205 students instead of 1,000 — so it had to be reseeded with `make aws-seed ARGS="--scale load --reset"` before the 500-user level could run again; the seed is deterministic, so this didn't change which data was used.)
+
+### Assistant: scaling Ollama to 2 replicas was tried, and it didn't fix it
+
+Since Ollama (`k8s/base/ollama.yaml`) already runs with generous resources (2–4 vCPU, 8–12 GiB, unlike student-svc's bug above), the hypothesis was that the single Ollama replica itself — not a resource limit — is the bottleneck: it processes roughly one chat completion at a time. To test this, a second Ollama pod was temporarily added (its own disk, the same model pulled fresh, joined to the existing `p05-ollama` Service so `assistant-svc` automatically load-balanced across both with no application changes) and the 5-user level was re-run.
+
+Result: traffic did split across both pods (confirmed from each pod's own request logs: 7 requests to the original, 5 to the new one), but the error rate stayed at 90% — statistically indistinguishable from the 1-replica baseline. The reason is arithmetic, not a configuration problem: a single `qwen3:8b` chat completion takes roughly 97 s, and the deadline is 170 s, so on any one replica only the *first* queued request can finish before the deadline — a second request already needs ~194 s (97 s waiting + 97 s running). With 2 replicas each getting at least one request, the best case is **2** successes out of 10, not 10; the observed 1 success is within the noise of a 10-sample run. Doubling Ollama's replica count is therefore a real but narrow lever — it would take replicas numbering in the tens, not low single digits, to meaningfully move the error rate at just 5 concurrent users, which is not a realistic or cost-effective fix for this deployment. The infrastructure added for this test (extra node, second pod and disk) was torn down afterward; it is not part of the submitted deployment.
+
+## Limits of the AWS test
+
+- **Single run, not repeated trials.** Each level ran once; the cluster is paused/deleted between sessions for cost, so there was no budget to repeat levels and average out noise (see the 10-sample assistant levels above).
+- **Ollama's disk is pinned to one AWS availability zone.** It is a `ReadWriteOnce` EBS volume, so its pod can only run on a node in that same zone. Scaling the node group down at the wrong moment can terminate that exact node and strand the pod until a replacement in the same zone joins — this happened once during testing and was fixed by scaling back up; it is worth knowing about before the live demo's restore.
+- **The login 502s at 500 users** are attributed to the AWS LoadBalancer under a burst of new connections. Two application-level causes were checked and ruled out: `student-svc` itself (no longer appears in that level's busiest-container list after its fix) and the nginx gateway's own CPU (throttling logs show negligible throttling even before its limit was raised). Giving the gateway more replicas and CPU still cut the error rate from 14.2% to 6.2%, consistent with a capacity/connection-handling limit rather than a single starved pod; this is the likely cause, not a confirmed one (no LoadBalancer-side logs were pulled).
+- **The Ollama-scaling demo used only the 5-user level** for a quick, bounded check, not a full sweep, since standing up a second replica (new node, fresh 5.2 GB model pull) is itself a real cost/time cost.
+
+## Local run (12 Nov 2026, kept for comparison)
 
 ![Average response time vs concurrency](../../jmeter/results/avg_response_time.png)
 
@@ -41,7 +89,9 @@ The cause was the date. `jmeter/make_data.py` picked "open" jobs (deadline not p
 
 The 2-user smoke run at 15:58 PST (still 12 Nov in UTC) had no errors. About 25 of the 1,190 open jobs were affected, which is about one day's worth of deadlines. `make_data.py` now uses the UTC date. The re-run at 17:00 PST had **0 errors at every level**; the table above shows the re-run. The re-run overwrote the first run's result files, so this section is the record of the bug.
 
-## What limits each endpoint
+### What limited each endpoint on the laptop
+
+The analysis below is from the local run, where JMeter, Docker Desktop and Ollama all shared the laptop's CPU — kept because it is what first found the assistant bottleneck and the apply/date bug, and because the AWS run's own bottleneck findings are in the AWS section above.
 
 ### Login: bcrypt CPU is the first bottleneck, before 100 users
 
@@ -91,7 +141,7 @@ So login is CPU-bound by design: a slow hash is what makes stolen password hashe
 
 Database work and Kafka workers were never the first bottleneck in these tests.
 
-## Limits of this test
+## Limits of the local test
 
 - **Everything ran on one laptop.** JMeter, Docker Desktop and Ollama all compete for the same CPU. The numbers show where each path saturates first, not what the cluster on AWS would do.
 - **The load is closed and has no think time.** Each user sends its next request as soon as the last answer arrives, which is harsher than real use.

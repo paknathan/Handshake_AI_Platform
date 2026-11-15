@@ -1,4 +1,4 @@
-# student-svc: a Deployment (2 copies that share the load) and the Service that gives them one stable name.
+# student-svc: a Deployment (3 copies that share the load) and the Service that gives them one stable name.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -6,7 +6,7 @@ metadata:
   labels:
     app: p05-student-svc
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app: p05-student-svc
@@ -15,6 +15,15 @@ spec:
       labels:
         app: p05-student-svc
     spec:
+      affinity:
+        podAntiAffinity:          # spread the 3 CPU-hungry replicas across different nodes so a login burst
+          preferredDuringSchedulingIgnoredDuringExecution:   # doesn't make them throttle each other on one node
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: p05-student-svc
+              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -46,17 +55,17 @@ spec:
             port: 9054
           initialDelaySeconds: 20
           periodSeconds: 10
-          timeoutSeconds: 3
+          timeoutSeconds: 5
         lifecycle:
           preStop:                        # keep serving for a few seconds after Kubernetes starts removing this pod from the
             exec:                         # Service, so a request that was already on its way is not dropped
               command: ["sleep", "5"]
         resources:
           requests:
-            cpu: 100m
+            cpu: 1200m
             memory: 192Mi
           limits:
-            cpu: 500m
+            cpu: 3000m
             memory: 512Mi
         securityContext:
           allowPrivilegeEscalation: false
