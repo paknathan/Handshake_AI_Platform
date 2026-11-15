@@ -1,151 +1,151 @@
 timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
-1794530039566,403,setup_login,200,OK,students 1-1,text,true,,512,250,4,4,http://localhost:9050/api/auth/student/login,403,0,35
-1794530039566,403,setup_login,200,OK,students 1-2,text,true,,498,251,4,4,http://localhost:9050/api/auth/student/login,403,0,35
-1794530039718,304,setup_login,200,OK,students 1-3,text,true,,496,247,4,4,http://localhost:9050/api/auth/student/login,304,0,2
-1794530039931,323,setup_login,200,OK,students 1-4,text,true,,499,248,6,6,http://localhost:9050/api/auth/student/login,323,0,2
-1794530040121,347,setup_login,200,OK,students 1-5,text,true,,503,253,7,7,http://localhost:9050/api/auth/student/login,347,0,2
-1794530040203,363,setup_login,200,OK,students 1-6,text,true,,498,256,8,8,http://localhost:9050/api/auth/student/login,363,0,2
-1794530040370,416,setup_login,200,OK,students 1-7,text,true,,513,257,8,8,http://localhost:9050/api/auth/student/login,415,0,1
-1794530040562,468,setup_login,200,OK,students 1-8,text,true,,499,256,10,10,http://localhost:9050/api/auth/student/login,468,0,2
-1794530040799,451,setup_login,200,OK,students 1-9,text,true,,494,247,11,11,http://localhost:9050/api/auth/student/login,450,0,2
-1794530040987,475,setup_login,200,OK,students 1-10,text,true,,485,246,12,12,http://localhost:9050/api/auth/student/login,475,0,2
-1794530041176,553,setup_login,200,OK,students 1-11,text,true,,479,249,14,14,http://localhost:9050/api/auth/student/login,552,0,3
-1794530041373,570,setup_login,200,OK,students 1-12,text,true,,505,254,15,15,http://localhost:9050/api/auth/student/login,570,0,3
-1794530041527,829,setup_login,200,OK,students 1-13,text,true,,507,252,17,17,http://localhost:9050/api/auth/student/login,829,0,5
-1794530041688,709,setup_login,200,OK,students 1-14,text,true,,510,248,17,17,http://localhost:9050/api/auth/student/login,709,0,3
-1794530041888,740,setup_login,200,OK,students 1-15,text,true,,507,257,19,19,http://localhost:9050/api/auth/student/login,740,0,2
-1794530042082,1261,setup_login,200,OK,students 1-16,text,true,,509,252,23,23,http://localhost:9050/api/auth/student/login,1261,0,2
-1794530042436,2586,setup_login,200,OK,students 1-18,text,true,,497,250,32,32,http://localhost:9050/api/auth/student/login,2586,0,2
-1794530042617,2587,setup_login,200,OK,students 1-19,text,true,,504,253,33,33,http://localhost:9050/api/auth/student/login,2587,0,2
-1794530043119,2091,setup_login,200,OK,students 1-22,text,true,,491,253,33,33,http://localhost:9050/api/auth/student/login,2090,0,2
-1794530042995,2235,setup_login,200,OK,students 1-21,text,true,,501,252,33,33,http://localhost:9050/api/auth/student/login,2234,0,2
-1794530043474,1758,setup_login,200,OK,students 1-24,text,true,,494,255,33,33,http://localhost:9050/api/auth/student/login,1758,0,4
-1794530043284,1951,setup_login,200,OK,students 1-23,text,true,,492,248,33,33,http://localhost:9050/api/auth/student/login,1950,0,3
-1794530042273,3294,setup_login,200,OK,students 1-17,text,true,,489,253,35,35,http://localhost:9050/api/auth/student/login,3294,0,3
-1794530043870,1719,setup_login,200,OK,students 1-26,text,true,,485,246,35,35,http://localhost:9050/api/auth/student/login,1719,0,2
-1794530043669,1941,setup_login,200,OK,students 1-25,text,true,,496,251,35,35,http://localhost:9050/api/auth/student/login,1941,0,3
-1794530044020,1599,setup_login,200,OK,students 1-27,text,true,,492,250,35,35,http://localhost:9050/api/auth/student/login,1599,0,3
-1794530042798,2994,setup_login,200,OK,students 1-20,text,true,,516,253,36,36,http://localhost:9050/api/auth/student/login,2994,0,2
-1794530044383,1668,setup_login,200,OK,students 1-29,text,true,,502,254,37,37,http://localhost:9050/api/auth/student/login,1668,0,3
-1794530044951,1239,setup_login,200,OK,students 1-32,text,true,,487,247,38,38,http://localhost:9050/api/auth/student/login,1239,0,2
-1794530044567,1758,setup_login,200,OK,students 1-30,text,true,,496,252,39,39,http://localhost:9050/api/auth/student/login,1757,0,2
-1794530045345,989,setup_login,200,OK,students 1-34,text,true,,497,247,39,39,http://localhost:9050/api/auth/student/login,989,0,3
-1794530045138,1315,setup_login,200,OK,students 1-33,text,true,,515,255,39,39,http://localhost:9050/api/auth/student/login,1315,0,2
-1794530044736,1726,setup_login,200,OK,students 1-31,text,true,,502,253,39,39,http://localhost:9050/api/auth/student/login,1726,0,4
-1794530044150,2425,setup_login,200,OK,students 1-28,text,true,,501,248,40,40,http://localhost:9050/api/auth/student/login,2425,0,5
-1794530045726,900,setup_login,200,OK,students 1-36,text,true,,508,250,40,40,http://localhost:9050/api/auth/student/login,900,0,2
-1794530045539,1207,setup_login,200,OK,students 1-35,text,true,,492,252,41,41,http://localhost:9050/api/auth/student/login,1206,0,2
-1794530045924,956,setup_login,200,OK,students 1-37,text,true,,496,249,42,42,http://localhost:9050/api/auth/student/login,955,0,2
-1794530046118,786,setup_login,200,OK,students 1-38,text,true,,511,249,42,42,http://localhost:9050/api/auth/student/login,786,0,1
-1794530046319,640,setup_login,200,OK,students 1-39,text,true,,490,252,42,42,http://localhost:9050/api/auth/student/login,640,0,1
-1794530046502,581,setup_login,200,OK,students 1-40,text,true,,492,247,43,43,http://localhost:9050/api/auth/student/login,581,0,2
-1794530046703,534,setup_login,200,OK,students 1-41,text,true,,507,253,43,43,http://localhost:9050/api/auth/student/login,534,0,3
-1794530046856,484,setup_login,200,OK,students 1-42,text,true,,485,248,44,44,http://localhost:9050/api/auth/student/login,484,0,2
-1794530047058,475,setup_login,200,OK,students 1-43,text,true,,504,251,45,45,http://localhost:9050/api/auth/student/login,475,0,2
-1794530047288,509,setup_login,200,OK,students 1-44,text,true,,502,253,46,46,http://localhost:9050/api/auth/student/login,508,0,3
-1794530047442,463,setup_login,200,OK,students 1-45,text,true,,514,253,47,47,http://localhost:9050/api/auth/student/login,463,0,4
-1794530047681,492,setup_login,200,OK,students 1-46,text,true,,500,248,48,48,http://localhost:9050/api/auth/student/login,491,0,4
-1794530047863,583,setup_login,200,OK,students 1-47,text,true,,499,249,49,49,http://localhost:9050/api/auth/student/login,583,0,3
-1794530048042,578,setup_login,200,OK,students 1-48,text,true,,498,254,50,50,http://localhost:9050/api/auth/student/login,578,0,3
-1794530048231,541,setup_login,200,OK,students 1-49,text,true,,495,252,50,50,http://localhost:9050/api/auth/student/login,541,0,2
-1794530048465,524,setup_login,200,OK,students 1-50,text,true,,519,251,50,50,http://localhost:9050/api/auth/student/login,523,0,9
-1794530039985,96134,assistant_chat,200,OK,students 1-1,text,true,,2529,290,50,50,http://localhost:9050/api/assistant/chat,96131,0,0
-1794530039985,172022,assistant_chat,200,OK,students 1-2,text,true,,805,301,50,50,http://localhost:9050/api/assistant/chat,172019,0,0
-1794530040033,172013,assistant_chat,200,OK,students 1-3,text,false,not a timeout or model-unavailable reply,598,293,50,50,http://localhost:9050/api/assistant/chat,172012,0,0
-1794530040257,171796,assistant_chat,200,OK,students 1-4,text,false,not a timeout or model-unavailable reply,598,291,50,50,http://localhost:9050/api/assistant/chat,171795,0,0
-1794530040570,171501,assistant_chat,200,OK,students 1-6,text,false,not a timeout or model-unavailable reply,598,290,50,50,http://localhost:9050/api/assistant/chat,171500,0,0
-1794530040471,171600,assistant_chat,200,OK,students 1-5,text,false,not a timeout or model-unavailable reply,598,286,50,50,http://localhost:9050/api/assistant/chat,171599,0,0
-1794530040794,171290,assistant_chat,200,OK,students 1-7,text,false,not a timeout or model-unavailable reply,598,301,50,50,http://localhost:9050/api/assistant/chat,171290,0,0
-1794530041034,171061,assistant_chat,200,OK,students 1-8,text,false,not a timeout or model-unavailable reply,598,293,50,50,http://localhost:9050/api/assistant/chat,171061,0,0
-1794530041252,170858,assistant_chat,200,OK,students 1-9,text,false,not a timeout or model-unavailable reply,598,291,50,50,http://localhost:9050/api/assistant/chat,170858,0,0
-1794530041464,170656,assistant_chat,200,OK,students 1-10,text,false,not a timeout or model-unavailable reply,598,286,50,50,http://localhost:9050/api/assistant/chat,170656,0,0
-1794530041731,170398,assistant_chat,200,OK,students 1-11,text,false,not a timeout or model-unavailable reply,598,290,50,50,http://localhost:9050/api/assistant/chat,170398,0,0
-1794530041950,170210,assistant_chat,200,OK,students 1-12,text,false,not a timeout or model-unavailable reply,598,301,50,50,http://localhost:9050/api/assistant/chat,170210,0,0
-1794530042361,172974,assistant_chat,200,OK,students 1-13,text,false,not a timeout or model-unavailable reply,598,293,50,50,http://localhost:9050/api/assistant/chat,172974,0,0
-1794530042409,172927,assistant_chat,200,OK,students 1-14,text,false,not a timeout or model-unavailable reply,598,291,50,50,http://localhost:9050/api/assistant/chat,172927,0,0
-1794530042632,172898,assistant_chat,200,OK,students 1-15,text,false,not a timeout or model-unavailable reply,598,286,50,50,http://localhost:9050/api/assistant/chat,172898,0,0
-1794530043346,172186,assistant_chat,200,OK,students 1-16,text,false,not a timeout or model-unavailable reply,598,290,50,50,http://localhost:9050/api/assistant/chat,172185,0,0
-1794530045030,170546,assistant_chat,200,OK,students 1-18,text,false,not a timeout or model-unavailable reply,598,293,50,50,http://localhost:9050/api/assistant/chat,170546,0,0
-1794530045211,170368,assistant_chat,200,OK,students 1-22,text,false,not a timeout or model-unavailable reply,598,301,50,50,http://localhost:9050/api/assistant/chat,170368,0,0
-1794530045233,170390,assistant_chat,200,OK,students 1-21,text,false,not a timeout or model-unavailable reply,598,290,50,50,http://localhost:9050/api/assistant/chat,170389,0,0
-1794530045237,170386,assistant_chat,200,OK,students 1-23,text,false,not a timeout or model-unavailable reply,598,293,50,50,http://localhost:9050/api/assistant/chat,170386,0,0
-1794530045209,170414,assistant_chat,200,OK,students 1-19,text,false,not a timeout or model-unavailable reply,598,291,50,50,http://localhost:9050/api/assistant/chat,170413,0,0
-1794530045234,170393,assistant_chat,200,OK,students 1-24,text,false,not a timeout or model-unavailable reply,598,291,50,50,http://localhost:9050/api/assistant/chat,170393,0,0
-1794530045572,170057,assistant_chat,200,OK,students 1-17,text,false,not a timeout or model-unavailable reply,598,301,50,50,http://localhost:9050/api/assistant/chat,170057,0,0
-1794530045614,170646,assistant_chat,200,OK,students 1-25,text,false,not a timeout or model-unavailable reply,598,286,50,50,http://localhost:9050/api/assistant/chat,170646,0,0
-1794530045592,170670,assistant_chat,200,OK,students 1-26,text,false,not a timeout or model-unavailable reply,598,290,50,50,http://localhost:9050/api/assistant/chat,170670,0,0
-1794530045621,170653,assistant_chat,200,OK,students 1-27,text,false,not a timeout or model-unavailable reply,598,301,50,50,http://localhost:9050/api/assistant/chat,170652,0,0
-1794530045795,170481,assistant_chat,200,OK,students 1-20,text,false,not a timeout or model-unavailable reply,598,286,50,50,http://localhost:9050/api/assistant/chat,170480,0,0
-1794530046055,170221,assistant_chat,200,OK,students 1-29,text,false,not a timeout or model-unavailable reply,598,291,50,50,http://localhost:9050/api/assistant/chat,170221,0,0
-1794530046193,170085,assistant_chat,200,OK,students 1-32,text,false,not a timeout or model-unavailable reply,598,301,50,50,http://localhost:9050/api/assistant/chat,170084,0,0
-1794530046458,170177,assistant_chat,200,OK,students 1-33,text,false,not a timeout or model-unavailable reply,598,293,50,50,http://localhost:9050/api/assistant/chat,170177,0,0
-1794530046337,170297,assistant_chat,200,OK,students 1-34,text,false,not a timeout or model-unavailable reply,598,291,50,50,http://localhost:9050/api/assistant/chat,170296,0,0
-1794530046326,170308,assistant_chat,200,OK,students 1-30,text,false,not a timeout or model-unavailable reply,598,286,50,50,http://localhost:9050/api/assistant/chat,170307,0,0
-1794530046577,170069,assistant_chat,200,OK,students 1-28,text,false,not a timeout or model-unavailable reply,598,293,50,50,http://localhost:9050/api/assistant/chat,170068,0,0
-1794530046467,170179,assistant_chat,200,OK,students 1-31,text,false,not a timeout or model-unavailable reply,598,290,50,50,http://localhost:9050/api/assistant/chat,170179,0,0
-1794530046629,170549,assistant_chat,200,OK,students 1-36,text,false,not a timeout or model-unavailable reply,598,290,50,50,http://localhost:9050/api/assistant/chat,170549,0,0
-1794530046749,170430,assistant_chat,200,OK,students 1-35,text,false,not a timeout or model-unavailable reply,598,286,50,50,http://localhost:9050/api/assistant/chat,170430,0,0
-1794530046907,170276,assistant_chat,200,OK,students 1-38,text,false,not a timeout or model-unavailable reply,598,293,50,50,http://localhost:9050/api/assistant/chat,170276,0,0
-1794530046881,170302,assistant_chat,200,OK,students 1-37,text,false,not a timeout or model-unavailable reply,598,301,50,50,http://localhost:9050/api/assistant/chat,170302,0,0
-1794530046964,170219,assistant_chat,200,OK,students 1-39,text,false,not a timeout or model-unavailable reply,379,291,50,50,http://localhost:9050/api/assistant/chat,170219,0,0
-1794530047085,170102,assistant_chat,200,OK,students 1-40,text,false,not a timeout or model-unavailable reply,379,286,50,50,http://localhost:9050/api/assistant/chat,170101,0,0
-1794530047241,180017,assistant_chat,504,Gateway Time-out,students 1-41,text,false,expected HTTP 200,329,290,50,50,http://localhost:9050/api/assistant/chat,180017,0,0
-1794530047343,180006,assistant_chat,504,Gateway Time-out,students 1-42,text,false,expected HTTP 200,329,301,50,50,http://localhost:9050/api/assistant/chat,180006,0,0
-1794530047535,180007,assistant_chat,504,Gateway Time-out,students 1-43,text,false,expected HTTP 200,329,293,50,50,http://localhost:9050/api/assistant/chat,180007,0,0
-1794530047799,180005,assistant_chat,504,Gateway Time-out,students 1-44,text,false,expected HTTP 200,329,291,50,50,http://localhost:9050/api/assistant/chat,180005,0,0
-1794530047911,180003,assistant_chat,504,Gateway Time-out,students 1-45,text,false,expected HTTP 200,329,286,50,50,http://localhost:9050/api/assistant/chat,180003,0,0
-1794530048175,180008,assistant_chat,504,Gateway Time-out,students 1-46,text,false,expected HTTP 200,329,290,50,50,http://localhost:9050/api/assistant/chat,180008,0,0
-1794530048450,180008,assistant_chat,504,Gateway Time-out,students 1-47,text,false,expected HTTP 200,329,301,50,50,http://localhost:9050/api/assistant/chat,180008,0,0
-1794530048623,180015,assistant_chat,504,Gateway Time-out,students 1-48,text,false,expected HTTP 200,329,293,50,50,http://localhost:9050/api/assistant/chat,180015,0,0
-1794530048775,180006,assistant_chat,504,Gateway Time-out,students 1-49,text,false,expected HTTP 200,329,291,50,50,http://localhost:9050/api/assistant/chat,180006,0,0
-1794530048991,180005,assistant_chat,504,Gateway Time-out,students 1-50,text,false,expected HTTP 200,329,286,50,50,http://localhost:9050/api/assistant/chat,180005,0,0
-1794530136141,180138,assistant_chat,504,Gateway Time-out,students 1-1,text,false,expected HTTP 200,329,301,50,50,http://localhost:9050/api/assistant/chat,180137,0,36
-1794530212073,173553,assistant_chat,200,OK,students 1-6,text,false,not a timeout or model-unavailable reply,598,301,49,49,http://localhost:9050/api/assistant/chat,173553,0,12
-1794530212073,173553,assistant_chat,200,OK,students 1-5,text,false,not a timeout or model-unavailable reply,598,290,49,49,http://localhost:9050/api/assistant/chat,173553,0,12
-1794530212021,173597,assistant_chat,200,OK,students 1-2,text,false,not a timeout or model-unavailable reply,598,293,49,49,http://localhost:9050/api/assistant/chat,173596,0,19
-1794530212089,173577,assistant_chat,200,OK,students 1-7,text,false,not a timeout or model-unavailable reply,598,293,46,46,http://localhost:9050/api/assistant/chat,173577,0,3
-1794530212055,173623,assistant_chat,200,OK,students 1-3,text,false,not a timeout or model-unavailable reply,598,291,45,45,http://localhost:9050/api/assistant/chat,173623,0,9
-1794530212061,173638,assistant_chat,200,OK,students 1-4,text,false,not a timeout or model-unavailable reply,598,286,44,44,http://localhost:9050/api/assistant/chat,173637,0,3
-1794530212098,173619,assistant_chat,200,OK,students 1-8,text,false,not a timeout or model-unavailable reply,598,291,43,43,http://localhost:9050/api/assistant/chat,173618,0,2
-1794530212112,173618,assistant_chat,200,OK,students 1-9,text,false,not a timeout or model-unavailable reply,598,286,42,42,http://localhost:9050/api/assistant/chat,173617,0,2
-1794530212131,173607,assistant_chat,200,OK,students 1-11,text,false,not a timeout or model-unavailable reply,598,301,41,41,http://localhost:9050/api/assistant/chat,173606,0,1
-1794530212122,173618,assistant_chat,200,OK,students 1-10,text,false,not a timeout or model-unavailable reply,598,290,41,41,http://localhost:9050/api/assistant/chat,173618,0,2
-1794530215340,170413,assistant_chat,200,OK,students 1-14,text,false,not a timeout or model-unavailable reply,598,286,39,39,http://localhost:9050/api/assistant/chat,170413,0,5
-1794530215538,170215,assistant_chat,200,OK,students 1-16,text,false,not a timeout or model-unavailable reply,598,301,39,39,http://localhost:9050/api/assistant/chat,170215,0,4
-1794530212164,173590,assistant_chat,200,OK,students 1-12,text,false,not a timeout or model-unavailable reply,598,293,39,39,http://localhost:9050/api/assistant/chat,173590,0,2
-1794530215340,170413,assistant_chat,200,OK,students 1-13,text,false,not a timeout or model-unavailable reply,598,291,39,39,http://localhost:9050/api/assistant/chat,170413,0,5
-1794530215538,170221,assistant_chat,200,OK,students 1-15,text,false,not a timeout or model-unavailable reply,598,290,35,35,http://localhost:9050/api/assistant/chat,170221,0,4
-1794530215577,170316,assistant_chat,200,OK,students 1-18,text,false,not a timeout or model-unavailable reply,598,291,34,34,http://localhost:9050/api/assistant/chat,170314,0,3
-1794530215579,170565,assistant_chat,200,OK,students 1-22,text,false,not a timeout or model-unavailable reply,598,293,33,33,http://localhost:9050/api/assistant/chat,170565,0,3
-1794530215623,170802,assistant_chat,200,OK,students 1-23,text,false,not a timeout or model-unavailable reply,598,291,32,32,http://localhost:9050/api/assistant/chat,170802,0,3
-1794530215623,170833,assistant_chat,200,OK,students 1-19,text,false,not a timeout or model-unavailable reply,598,286,31,31,http://localhost:9050/api/assistant/chat,170833,0,3
-1794530215623,170898,assistant_chat,200,OK,students 1-21,text,false,not a timeout or model-unavailable reply,598,301,30,30,http://localhost:9050/api/assistant/chat,170898,0,3
-1794530215628,171070,assistant_chat,200,OK,students 1-24,text,false,not a timeout or model-unavailable reply,598,286,29,29,http://localhost:9050/api/assistant/chat,171068,0,2
-1794530215629,171075,assistant_chat,200,OK,students 1-17,text,false,not a timeout or model-unavailable reply,598,293,28,28,http://localhost:9050/api/assistant/chat,171075,0,4
-1794530216261,170501,assistant_chat,200,OK,students 1-25,text,false,not a timeout or model-unavailable reply,598,290,27,27,http://localhost:9050/api/assistant/chat,170501,0,2
-1794530216262,170526,assistant_chat,200,OK,students 1-26,text,false,not a timeout or model-unavailable reply,598,301,26,26,http://localhost:9050/api/assistant/chat,170526,0,1
-1794530216274,170594,assistant_chat,200,OK,students 1-27,text,false,not a timeout or model-unavailable reply,598,293,25,25,http://localhost:9050/api/assistant/chat,170594,0,2
-1794530216276,170700,assistant_chat,200,OK,students 1-20,text,false,not a timeout or model-unavailable reply,598,290,24,24,http://localhost:9050/api/assistant/chat,170700,0,1
-1794530216277,170784,assistant_chat,200,OK,students 1-29,text,false,not a timeout or model-unavailable reply,598,286,23,23,http://localhost:9050/api/assistant/chat,170784,0,3
-1794530216284,170890,assistant_chat,200,OK,students 1-32,text,false,not a timeout or model-unavailable reply,598,293,22,22,http://localhost:9050/api/assistant/chat,170890,0,4
-1794530216646,170668,assistant_chat,200,OK,students 1-33,text,false,not a timeout or model-unavailable reply,598,291,21,21,http://localhost:9050/api/assistant/chat,170668,0,10
-1794530216646,180021,assistant_chat,504,Gateway Time-out,students 1-34,text,false,expected HTTP 200,329,286,20,20,http://localhost:9050/api/assistant/chat,180020,0,10
-1794530216649,180018,assistant_chat,504,Gateway Time-out,students 1-28,text,false,expected HTTP 200,329,291,20,20,http://localhost:9050/api/assistant/chat,180017,0,7
-1794530216649,180018,assistant_chat,504,Gateway Time-out,students 1-31,text,false,expected HTTP 200,329,301,20,20,http://localhost:9050/api/assistant/chat,180017,0,6
-1794530216646,180021,assistant_chat,504,Gateway Time-out,students 1-30,text,false,expected HTTP 200,329,290,20,20,http://localhost:9050/api/assistant/chat,180020,0,9
-1794530217181,180008,assistant_chat,504,Gateway Time-out,students 1-36,text,false,expected HTTP 200,329,301,16,16,http://localhost:9050/api/assistant/chat,180008,0,3
-1794530217181,180008,assistant_chat,504,Gateway Time-out,students 1-35,text,false,expected HTTP 200,329,290,16,16,http://localhost:9050/api/assistant/chat,180008,0,3
-1794530217189,180010,assistant_chat,504,Gateway Time-out,students 1-39,text,false,expected HTTP 200,329,286,14,14,http://localhost:9050/api/assistant/chat,180010,0,1
-1794530217189,180010,assistant_chat,504,Gateway Time-out,students 1-37,text,false,expected HTTP 200,329,293,14,14,http://localhost:9050/api/assistant/chat,180010,0,1
-1794530217190,180009,assistant_chat,504,Gateway Time-out,students 1-40,text,false,expected HTTP 200,329,290,14,14,http://localhost:9050/api/assistant/chat,180009,0,2
-1794530217189,180010,assistant_chat,504,Gateway Time-out,students 1-38,text,false,expected HTTP 200,329,291,14,14,http://localhost:9050/api/assistant/chat,180010,0,1
-1794530227277,180055,assistant_chat,504,Gateway Time-out,students 1-41,text,false,expected HTTP 200,329,301,10,10,http://localhost:9050/api/assistant/chat,180054,0,7
-1794530227353,180020,assistant_chat,504,Gateway Time-out,students 1-42,text,false,expected HTTP 200,329,293,9,9,http://localhost:9050/api/assistant/chat,180019,0,2
-1794530227543,180014,assistant_chat,504,Gateway Time-out,students 1-43,text,false,expected HTTP 200,329,291,8,8,http://localhost:9050/api/assistant/chat,180014,0,2
-1794530227804,180016,assistant_chat,504,Gateway Time-out,students 1-44,text,false,expected HTTP 200,329,286,7,7,http://localhost:9050/api/assistant/chat,180016,0,6
-1794530227916,180010,assistant_chat,504,Gateway Time-out,students 1-45,text,false,expected HTTP 200,329,290,6,6,http://localhost:9050/api/assistant/chat,180010,0,3
-1794530228185,180008,assistant_chat,504,Gateway Time-out,students 1-46,text,false,expected HTTP 200,329,301,5,5,http://localhost:9050/api/assistant/chat,180008,0,2
-1794530228458,180009,assistant_chat,504,Gateway Time-out,students 1-47,text,false,expected HTTP 200,329,293,4,4,http://localhost:9050/api/assistant/chat,180009,0,1
-1794530228640,180020,assistant_chat,504,Gateway Time-out,students 1-48,text,false,expected HTTP 200,329,291,3,3,http://localhost:9050/api/assistant/chat,180020,0,3
-1794530228781,180013,assistant_chat,504,Gateway Time-out,students 1-49,text,false,expected HTTP 200,329,286,2,2,http://localhost:9050/api/assistant/chat,180013,0,2
-1794530228996,180011,assistant_chat,504,Gateway Time-out,students 1-50,text,false,expected HTTP 200,329,290,1,1,http://localhost:9050/api/assistant/chat,180011,0,2
+1794740105888,495,setup_login,200,OK,students 1-1,text,true,,512,318,3,3,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,494,0,123
+1794740106069,444,setup_login,200,OK,students 1-2,text,true,,498,319,4,4,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,444,0,82
+1794740106275,436,setup_login,200,OK,students 1-3,text,true,,496,315,5,5,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,436,0,79
+1794740106471,458,setup_login,200,OK,students 1-4,text,true,,499,316,6,6,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,458,0,86
+1794740106666,460,setup_login,200,OK,students 1-5,text,true,,503,321,7,7,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,460,0,83
+1794740106874,459,setup_login,200,OK,students 1-6,text,true,,498,324,8,8,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,458,0,84
+1794740107071,443,setup_login,200,OK,students 1-7,text,true,,513,325,9,9,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,443,0,80
+1794740107271,443,setup_login,200,OK,students 1-8,text,true,,499,324,10,10,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,443,0,82
+1794740107470,450,setup_login,200,OK,students 1-9,text,true,,494,315,11,11,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,450,0,84
+1794740107670,446,setup_login,200,OK,students 1-10,text,true,,485,314,12,12,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,446,0,86
+1794740107876,449,setup_login,200,OK,students 1-11,text,true,,479,317,13,13,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,448,0,87
+1794740108073,450,setup_login,200,OK,students 1-12,text,true,,505,322,14,14,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,450,0,87
+1794740108271,439,setup_login,200,OK,students 1-13,text,true,,507,320,15,15,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,439,0,79
+1794740108473,448,setup_login,200,OK,students 1-14,text,true,,510,316,16,16,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,447,0,80
+1794740108663,441,setup_login,200,OK,students 1-15,text,true,,507,325,17,17,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,441,0,80
+1794740108872,441,setup_login,200,OK,students 1-16,text,true,,509,320,18,18,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,441,0,81
+1794740109071,453,setup_login,200,OK,students 1-17,text,true,,489,321,19,19,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,453,0,81
+1794740109270,449,setup_login,200,OK,students 1-18,text,true,,497,318,20,20,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,449,0,84
+1794740109463,439,setup_login,200,OK,students 1-19,text,true,,504,321,21,21,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,439,0,78
+1794740109668,437,setup_login,200,OK,students 1-20,text,true,,516,321,22,22,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,437,0,79
+1794740109864,439,setup_login,200,OK,students 1-21,text,true,,501,320,23,23,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,439,0,81
+1794740110063,449,setup_login,200,OK,students 1-22,text,true,,491,321,24,24,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,449,0,84
+1794740110260,450,setup_login,200,OK,students 1-23,text,true,,492,316,25,25,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,450,0,82
+1794740110469,616,setup_login,200,OK,students 1-24,text,true,,494,323,27,27,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,616,0,81
+1794740110671,457,setup_login,200,OK,students 1-25,text,true,,496,319,27,27,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,457,0,81
+1794740111062,1725,setup_login,200,OK,students 1-27,text,true,,492,318,35,35,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,1725,0,128
+1794740110866,2164,setup_login,200,OK,students 1-26,text,true,,485,314,36,36,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,2164,0,219
+1794740112464,740,setup_login,200,OK,students 1-34,text,true,,497,315,37,37,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,740,0,314
+1794740111660,1544,setup_login,200,OK,students 1-30,text,true,,496,320,37,37,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,1544,0,1119
+1794740112670,556,setup_login,200,OK,students 1-35,text,true,,492,320,37,37,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,556,0,109
+1794740111469,1757,setup_login,200,OK,students 1-29,text,true,,502,322,37,37,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,1757,0,1309
+1794740112867,548,setup_login,200,OK,students 1-36,text,true,,508,318,38,38,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,548,0,162
+1794740111864,1551,setup_login,200,OK,students 1-31,text,true,,502,321,38,38,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,1551,0,1165
+1794740112061,1705,setup_login,200,OK,students 1-32,text,true,,487,315,40,40,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,1705,0,1094
+1794740113264,630,setup_login,200,OK,students 1-38,text,true,,511,317,41,41,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,627,0,159
+1794740112269,1626,setup_login,200,OK,students 1-33,text,true,,515,323,41,41,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,1626,0,1154
+1794740111263,2631,setup_login,200,OK,students 1-28,text,true,,501,316,41,41,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,2631,0,2120
+1794740113069,827,setup_login,200,OK,students 1-37,text,true,,496,317,41,41,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,827,0,135
+1794740113459,546,setup_login,200,OK,students 1-39,text,true,,490,320,41,41,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,546,0,92
+1794740113664,470,setup_login,200,OK,students 1-40,text,true,,492,315,42,42,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,469,0,102
+1794740113867,480,setup_login,200,OK,students 1-41,text,true,,507,321,43,43,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,480,0,88
+1794740114059,507,setup_login,200,OK,students 1-42,text,true,,485,316,44,44,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,507,0,83
+1794740114257,499,setup_login,200,OK,students 1-43,text,true,,504,319,45,45,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,499,0,90
+1794740114660,475,setup_login,200,OK,students 1-45,text,true,,514,321,47,47,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,475,0,103
+1794740114460,675,setup_login,200,OK,students 1-44,text,true,,502,321,47,47,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,675,0,296
+1794740114857,600,setup_login,200,OK,students 1-46,text,true,,500,316,48,48,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,600,0,218
+1794740115067,550,setup_login,200,OK,students 1-47,text,true,,499,317,49,49,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,550,0,102
+1794740115264,616,setup_login,200,OK,students 1-48,text,true,,498,322,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,616,0,107
+1794740115661,714,setup_login,200,OK,students 1-50,text,true,,519,319,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,714,0,218
+1794740115464,910,setup_login,200,OK,students 1-49,text,true,,495,320,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/login,910,0,151
+1794740106385,170193,assistant_chat,200,OK,students 1-1,text,false,not a timeout or model-unavailable reply,598,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170192,0,0
+1794740106513,170194,assistant_chat,200,OK,students 1-2,text,false,not a timeout or model-unavailable reply,598,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170194,0,0
+1794740106713,170204,assistant_chat,200,OK,students 1-3,text,false,not a timeout or model-unavailable reply,598,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170204,0,0
+1794740106931,170199,assistant_chat,200,OK,students 1-4,text,false,not a timeout or model-unavailable reply,598,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170199,0,0
+1794740107128,170213,assistant_chat,200,OK,students 1-5,text,false,not a timeout or model-unavailable reply,598,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170213,0,0
+1794740107335,170189,assistant_chat,200,OK,students 1-6,text,false,not a timeout or model-unavailable reply,598,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170189,0,0
+1794740107515,170174,assistant_chat,200,OK,students 1-7,text,false,not a timeout or model-unavailable reply,598,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170174,0,0
+1794740107715,170145,assistant_chat,200,OK,students 1-8,text,false,not a timeout or model-unavailable reply,598,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170144,0,0
+1794740107922,170140,assistant_chat,200,OK,students 1-9,text,false,not a timeout or model-unavailable reply,598,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170140,0,0
+1794740108118,170129,assistant_chat,200,OK,students 1-10,text,false,not a timeout or model-unavailable reply,598,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170129,0,0
+1794740108326,170113,assistant_chat,200,OK,students 1-11,text,false,not a timeout or model-unavailable reply,598,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170113,0,0
+1794740108525,170114,assistant_chat,200,OK,students 1-12,text,false,not a timeout or model-unavailable reply,598,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170114,0,0
+1794740108711,170188,assistant_chat,200,OK,students 1-13,text,false,not a timeout or model-unavailable reply,379,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170188,0,0
+1794740108922,170191,assistant_chat,200,OK,students 1-14,text,false,not a timeout or model-unavailable reply,379,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170191,0,0
+1794740109105,170184,assistant_chat,200,OK,students 1-15,text,false,not a timeout or model-unavailable reply,379,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170184,0,0
+1794740109313,170190,assistant_chat,200,OK,students 1-16,text,false,not a timeout or model-unavailable reply,379,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170190,0,0
+1794740109526,170196,assistant_chat,200,OK,students 1-17,text,false,not a timeout or model-unavailable reply,379,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170196,0,0
+1794740109720,170199,assistant_chat,200,OK,students 1-18,text,false,not a timeout or model-unavailable reply,379,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170199,0,0
+1794740109904,170243,assistant_chat,200,OK,students 1-19,text,false,not a timeout or model-unavailable reply,379,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170242,0,0
+1794740110106,170189,assistant_chat,200,OK,students 1-20,text,false,not a timeout or model-unavailable reply,379,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170189,0,0
+1794740110304,170196,assistant_chat,200,OK,students 1-21,text,false,not a timeout or model-unavailable reply,379,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170196,0,0
+1794740110514,170186,assistant_chat,200,OK,students 1-22,text,false,not a timeout or model-unavailable reply,379,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170186,0,0
+1794740110711,170210,assistant_chat,200,OK,students 1-23,text,false,not a timeout or model-unavailable reply,379,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170209,0,0
+1794740111087,170356,assistant_chat,200,OK,students 1-24,text,false,not a timeout or model-unavailable reply,379,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170356,0,0
+1794740111130,170313,assistant_chat,200,OK,students 1-25,text,false,not a timeout or model-unavailable reply,379,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170313,0,0
+1794740112788,170292,assistant_chat,200,OK,students 1-27,text,false,not a timeout or model-unavailable reply,379,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170292,0,0
+1794740113031,170197,assistant_chat,200,OK,students 1-26,text,false,not a timeout or model-unavailable reply,379,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170197,0,0
+1794740113228,170303,assistant_chat,200,OK,students 1-35,text,false,not a timeout or model-unavailable reply,379,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170303,0,0
+1794740113228,170303,assistant_chat,200,OK,students 1-29,text,false,not a timeout or model-unavailable reply,379,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170303,0,0
+1794740113206,170330,assistant_chat,200,OK,students 1-34,text,false,not a timeout or model-unavailable reply,379,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170330,0,0
+1794740113206,170335,assistant_chat,200,OK,students 1-30,text,false,not a timeout or model-unavailable reply,379,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170334,0,0
+1794740113416,170225,assistant_chat,200,OK,students 1-36,text,false,not a timeout or model-unavailable reply,379,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170225,0,0
+1794740113416,170226,assistant_chat,200,OK,students 1-31,text,false,not a timeout or model-unavailable reply,379,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170225,0,0
+1794740113767,170195,assistant_chat,200,OK,students 1-32,text,false,not a timeout or model-unavailable reply,379,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170195,0,0
+1794740113896,170217,assistant_chat,200,OK,students 1-28,text,false,not a timeout or model-unavailable reply,379,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170217,0,0
+1794740113895,170227,assistant_chat,200,OK,students 1-38,text,false,not a timeout or model-unavailable reply,379,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170227,0,0
+1794740113896,170229,assistant_chat,200,OK,students 1-33,text,false,not a timeout or model-unavailable reply,379,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170229,0,0
+1794740113896,170229,assistant_chat,200,OK,students 1-37,text,false,not a timeout or model-unavailable reply,379,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170229,0,0
+1794740114007,170207,assistant_chat,200,OK,students 1-39,text,false,not a timeout or model-unavailable reply,379,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170207,0,0
+1794740114135,170213,assistant_chat,200,OK,students 1-40,text,false,not a timeout or model-unavailable reply,379,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170213,0,0
+1794740114348,170225,assistant_chat,200,OK,students 1-41,text,false,not a timeout or model-unavailable reply,379,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170225,0,0
+1794740114568,170200,assistant_chat,200,OK,students 1-42,text,false,not a timeout or model-unavailable reply,379,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170200,0,0
+1794740114757,170203,assistant_chat,200,OK,students 1-43,text,false,not a timeout or model-unavailable reply,379,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170203,0,0
+1794740115136,170401,assistant_chat,200,OK,students 1-45,text,false,not a timeout or model-unavailable reply,379,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170401,0,0
+1794740115137,170400,assistant_chat,200,OK,students 1-44,text,false,not a timeout or model-unavailable reply,379,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170400,0,0
+1794740115458,170210,assistant_chat,200,OK,students 1-46,text,false,not a timeout or model-unavailable reply,379,358,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170210,0,0
+1794740115619,170385,assistant_chat,200,OK,students 1-47,text,false,not a timeout or model-unavailable reply,379,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170384,0,0
+1794740115881,170217,assistant_chat,200,OK,students 1-48,text,false,not a timeout or model-unavailable reply,379,361,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170217,0,0
+1794740116375,170392,assistant_chat,200,OK,students 1-50,text,false,not a timeout or model-unavailable reply,379,354,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170392,0,0
+1794740116375,170392,assistant_chat,200,OK,students 1-49,text,false,not a timeout or model-unavailable reply,379,359,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170392,0,0
+1794740276579,170332,assistant_chat,200,OK,students 1-1,text,false,not a timeout or model-unavailable reply,598,369,50,50,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170332,0,124
+1794740276707,170243,assistant_chat,200,OK,students 1-2,text,false,not a timeout or model-unavailable reply,598,361,49,49,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170243,0,84
+1794740276918,170202,assistant_chat,200,OK,students 1-3,text,false,not a timeout or model-unavailable reply,598,359,48,48,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170202,0,80
+1794740277131,170174,assistant_chat,200,OK,students 1-4,text,false,not a timeout or model-unavailable reply,598,354,47,47,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170174,0,79
+1794740277342,170397,assistant_chat,200,OK,students 1-5,text,false,not a timeout or model-unavailable reply,598,358,46,46,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170397,0,87
+1794740277525,170283,assistant_chat,200,OK,students 1-6,text,false,not a timeout or model-unavailable reply,598,369,45,45,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170283,0,82
+1794740277690,170280,assistant_chat,200,OK,students 1-7,text,false,not a timeout or model-unavailable reply,598,361,44,44,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170279,0,83
+1794740277861,170288,assistant_chat,200,OK,students 1-8,text,false,not a timeout or model-unavailable reply,598,359,43,43,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170288,0,83
+1794740278063,170298,assistant_chat,200,OK,students 1-9,text,false,not a timeout or model-unavailable reply,598,354,42,42,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170298,0,86
+1794740278248,170283,assistant_chat,200,OK,students 1-10,text,false,not a timeout or model-unavailable reply,598,358,41,41,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170283,0,82
+1794740278440,170286,assistant_chat,200,OK,students 1-11,text,false,not a timeout or model-unavailable reply,598,369,40,40,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170286,0,81
+1794740278640,170285,assistant_chat,200,OK,students 1-12,text,false,not a timeout or model-unavailable reply,598,361,39,39,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170285,0,81
+1794740278900,170269,assistant_chat,200,OK,students 1-13,text,false,not a timeout or model-unavailable reply,379,359,38,38,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170269,0,82
+1794740279113,170287,assistant_chat,200,OK,students 1-14,text,false,not a timeout or model-unavailable reply,379,354,37,37,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170287,0,83
+1794740279290,170278,assistant_chat,200,OK,students 1-15,text,false,not a timeout or model-unavailable reply,379,358,36,36,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170278,0,85
+1794740279503,170281,assistant_chat,200,OK,students 1-16,text,false,not a timeout or model-unavailable reply,379,369,35,35,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170280,0,82
+1794740279724,170276,assistant_chat,200,OK,students 1-17,text,false,not a timeout or model-unavailable reply,379,361,34,34,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170276,0,80
+1794740279920,170339,assistant_chat,200,OK,students 1-18,text,false,not a timeout or model-unavailable reply,379,359,33,33,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170339,0,89
+1794740280152,170288,assistant_chat,200,OK,students 1-19,text,false,not a timeout or model-unavailable reply,379,354,32,32,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170288,0,82
+1794740280296,170283,assistant_chat,200,OK,students 1-20,text,false,not a timeout or model-unavailable reply,379,358,31,31,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170283,0,82
+1794740280501,170288,assistant_chat,200,OK,students 1-21,text,false,not a timeout or model-unavailable reply,379,369,30,30,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170288,0,83
+1794740280701,170274,assistant_chat,200,OK,students 1-22,text,false,not a timeout or model-unavailable reply,379,361,29,29,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170274,0,82
+1794740280922,170278,assistant_chat,200,OK,students 1-23,text,false,not a timeout or model-unavailable reply,379,359,28,28,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170278,0,81
+1794740281444,170391,assistant_chat,200,OK,students 1-24,text,false,not a timeout or model-unavailable reply,379,354,27,27,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170391,0,85
+1794740281444,170391,assistant_chat,200,OK,students 1-25,text,false,not a timeout or model-unavailable reply,379,358,27,27,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170391,0,86
+1794740283082,170391,assistant_chat,200,OK,students 1-27,text,false,not a timeout or model-unavailable reply,379,361,25,25,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170391,0,83
+1794740283230,170290,assistant_chat,200,OK,students 1-26,text,false,not a timeout or model-unavailable reply,379,369,24,24,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170290,0,82
+1794740283532,170287,assistant_chat,200,OK,students 1-29,text,false,not a timeout or model-unavailable reply,379,354,23,23,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170287,0,85
+1794740283532,170289,assistant_chat,200,OK,students 1-35,text,false,not a timeout or model-unavailable reply,379,358,22,22,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170289,0,87
+1794740283536,170287,assistant_chat,200,OK,students 1-34,text,false,not a timeout or model-unavailable reply,379,354,21,21,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170287,0,84
+1794740283541,170307,assistant_chat,200,OK,students 1-30,text,false,not a timeout or model-unavailable reply,379,358,20,20,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170307,0,83
+1794740283642,170282,assistant_chat,200,OK,students 1-31,text,false,not a timeout or model-unavailable reply,379,369,19,19,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170282,0,86
+1794740283642,170283,assistant_chat,200,OK,students 1-36,text,false,not a timeout or model-unavailable reply,379,369,19,19,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170283,0,84
+1794740283963,170330,assistant_chat,200,OK,students 1-32,text,false,not a timeout or model-unavailable reply,379,361,17,17,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170330,0,84
+1794740284114,170276,assistant_chat,200,OK,students 1-28,text,false,not a timeout or model-unavailable reply,379,359,16,16,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170276,0,84
+1794740284123,170289,assistant_chat,200,OK,students 1-38,text,false,not a timeout or model-unavailable reply,379,359,15,15,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170289,0,84
+1794740284126,170289,assistant_chat,200,OK,students 1-37,text,false,not a timeout or model-unavailable reply,379,361,14,14,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170289,0,82
+1794740284126,170291,assistant_chat,200,OK,students 1-33,text,false,not a timeout or model-unavailable reply,379,359,13,13,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170291,0,82
+1794740284215,170286,assistant_chat,200,OK,students 1-39,text,false,not a timeout or model-unavailable reply,379,354,12,12,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170286,0,85
+1794740284350,170269,assistant_chat,200,OK,students 1-40,text,false,not a timeout or model-unavailable reply,379,358,11,11,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170269,0,81
+1794740284573,170277,assistant_chat,200,OK,students 1-41,text,false,not a timeout or model-unavailable reply,379,369,10,10,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170277,0,84
+1794740284769,170279,assistant_chat,200,OK,students 1-42,text,false,not a timeout or model-unavailable reply,379,361,9,9,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170279,0,80
+1794740284961,170288,assistant_chat,200,OK,students 1-43,text,false,not a timeout or model-unavailable reply,379,359,8,8,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170288,0,86
+1794740285538,170276,assistant_chat,200,OK,students 1-45,text,false,not a timeout or model-unavailable reply,379,358,7,7,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170276,0,84
+1794740285538,170286,assistant_chat,200,OK,students 1-44,text,false,not a timeout or model-unavailable reply,379,354,6,6,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170286,0,87
+1794740285668,170279,assistant_chat,200,OK,students 1-46,text,false,not a timeout or model-unavailable reply,379,369,5,5,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170279,0,84
+1794740286005,170336,assistant_chat,200,OK,students 1-47,text,false,not a timeout or model-unavailable reply,379,361,4,4,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170336,0,80
+1794740286098,170287,assistant_chat,200,OK,students 1-48,text,false,not a timeout or model-unavailable reply,379,359,3,3,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170287,0,84
+1794740286769,170392,assistant_chat,200,OK,students 1-50,text,false,not a timeout or model-unavailable reply,379,358,2,2,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170392,0,87
+1794740286769,170392,assistant_chat,200,OK,students 1-49,text,false,not a timeout or model-unavailable reply,379,354,2,2,http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/assistant/chat,170392,0,85
