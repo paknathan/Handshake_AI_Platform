@@ -145,29 +145,41 @@ touches AWS myself in my own terminal; the AI never saw an access key or a passw
 
 ## Nathan Pak (data, agent and UI: memory, tracing, guardrails, harness, Redux, JMeter)
 
-**Nathan: this entry was drafted from the evidence files in this repository. Check it against what you actually did and change anything that is not true before submitting, then delete this line.**
-
 ### 1. Assistant use
-**Tool:** an AI coding assistant (Claude Code). It wrote the first versions of the memory layers and the consolidation worker, the token meter,
-compaction, tracing, the guardrails, the evaluation harness, the Redux store and the JMeter plans. I ran each one against the real
-stack (Docker Compose, Kafka, MongoDB and Ollama with `qwen3:8b`) and kept the transcripts in `docs/lab2/evidence/`.
+**Tool:** Claude (Anthropic), working in my copy of the repository through the Claude app. It wrote the first versions of:
+- the three memory layers, the `/memory` commands and the Kafka consolidation worker (Phase 5);
+- the Redux Toolkit store with its six slices, and the pages rewired to use it (Phase 6);
+- token tracking and the context meter, compaction, trace ids through HTTP and Kafka, the per-stage traces, the guardrails and the evaluation harness (Phase 7a);
+- the five JMeter plans, the data generator, the run script and the analysis (Phase 7b).
 
-### Incorrect output 1: the compaction recall check passed a wrong answer
-- Incorrect output: `scripts/compaction_demo.py` decided that recall passed when the expected job id appeared anywhere in the answer. The assistant answered "job 194", and the check printed RECALL PASS for expected job 1, because the digit "1" is inside "194".
-- How detected: reading the transcript of that run (`compaction_demo_run3_wrong_job.txt`): the answer named a different job than the one read in detail.
-- Fix: the check now matches the whole id. The note added to that file records the real result of the run (RECALL FAIL), and the final run (`compaction_demo.txt`) passes with job 1, "Communications engineer".
+I ran every piece against the real stack on my Mac (Docker Compose, Kafka, MongoDB and Ollama with `qwen3:8b`), tested it in the browser and in Redux DevTools, and pasted the output back when something failed. The transcripts are in `docs/lab2/evidence/` and the load results in `jmeter/results/`.
 
-### Incorrect output 2: the memory consolidation check could not see a lost fact
-- Incorrect output: the model's consolidation answers dropped or merged facts wrongly. In run 1 it merged "prefers large companies" into another entry, so the old fact stayed. In run 2 it dropped "Knows SQL and pandas" and still scored 8 of 8, because the check for duplicates only required at most one entry.
-- How detected: comparing the BEFORE and AFTER lists line by line (`memory_consolidation_run1_before_fix.txt`, `..._run2_lost_facts.txt`).
-- Fix: a validator in the worker rejects any answer in which an input fact is neither in an entry nor in an explicit drop decision, or is used by two entries, and the check now requires the merged fact to be kept. The final run (`memory_consolidation.txt`) falls back to code for two groups and honestly reports 7 of 8: the "pandas" fact is still lost.
+### Incorrect output 1: the JMeter test data used the wrong date, so 2-4% of applications failed
+- **Incorrect output:** `jmeter/make_data.py` chose "open" jobs (deadline not passed) using my Mac's local date. The services check deadlines against their own date, which is UTC.
+- **How detected:** the first full apply run (12 Nov, starting 16:08 PST) had 1.8-3.8% HTTP 400 errors at every level, while the 2-user smoke run ten minutes earlier had none. Counting the failures per job showed that every failing job failed for every student who tried it and never succeeded for anyone. So the job was the problem, not the load. 16:08 PST is already 13 Nov in UTC, so jobs due on 12 Nov were refused as "deadline has passed".
+- **Fix:** `make_data.py` now uses the UTC date. The apply re-run had 0 errors at every level. The bug and the re-run are written up in `docs/lab2/performance.md` and the report.
 
-### Incorrect output 3: the assistant invented a job when asked what it had read
-- Incorrect output: in the first two compaction runs the assistant never read a job in detail, yet when asked "which job did I look at?" it answered with a made-up job (ID 123, then ID 161, "Radio producer").
-- How detected: the demo's own log said "Job read in detail: (none: the model did not call get_job_details)" next to a confident answer.
-- Fix: the demo now asks about a real open job by its id, and reports "RECALL not checked" instead of a pass or fail when no job was read.
+### Incorrect output 2: the JMeter re-run silently did nothing
+- **Incorrect output:** `jmeter/run.sh` reused the results file names without deleting the old ones. JMeter refuses to build its HTML report into a results file that is not empty, and the script hid JMeter's error lines.
+- **How detected:** the re-run printed no `summary =` lines and the apply table did not change. The JMeter log said `Results file ... is not empty`.
+- **Fix:** `run.sh` now deletes the old `.jtl` before each level, shows JMeter's error lines, and stops when JMeter writes no results.
 
-**What I did myself:** *(Nathan: write this in your own words.)*
+### Incorrect output 3: the compaction recall check passed a wrong answer
+- **Incorrect output:** `scripts/compaction_demo.py` counted recall as passed when the expected job id appeared anywhere in the answer. The assistant answered "job 194", and the check printed RECALL PASS for expected job 1, because the digit "1" is inside "194".
+- **How detected:** reading the transcript of that run (`compaction_demo_run3_wrong_job.txt`): the answer named a different job than the one read in detail.
+- **Fix:** the check now matches the whole id. A note in that file records the real result (RECALL FAIL). The final run (`compaction_demo.txt`) passes with job 1, "Communications engineer".
+
+### Incorrect output 4: the memory consolidation check could not see a lost fact
+- **Incorrect output:** the model's consolidation answers dropped or merged facts wrongly, and the first version of the check did not notice. In run 1 the model merged "prefers large companies" into another entry, so the old fact stayed. In run 2 it dropped "Knows SQL and pandas", and the check still scored 8 of 8, because it only required at most one copy of each fact.
+- **How detected:** comparing the BEFORE and AFTER lists line by line (`memory_consolidation_run1_before_fix.txt`, `..._run2_lost_facts.txt`).
+- **Fix:** a validator in the worker rejects any answer in which an input fact is in no entry and in no explicit drop decision, or is used by two entries. The check now requires each merged fact to be kept. The final run (`memory_consolidation.txt`) falls back to code for two groups and honestly reports 7 of 8: the "pandas" fact is still lost.
+
+### What I did myself
+- **Setup:** started and debugged the stack on my Mac. That included freeing port 9052 from the old Lab 1 MySQL container, fixing the file permissions that made the assistant container unhealthy, and installing JMeter by hand after Homebrew failed.
+- **Live runs:** ran `make memory-demo`, `make compaction-demo`, `make trace-50` and the full JMeter runs, and read the results. Spotting the wrong outputs above came from comparing those results with what should have happened.
+- **Testing in the app:** tested the memory, the token meter, compaction and the Redux store in the browser and in Redux DevTools, and took the screenshots.
+- **Review and merge:** reviewed the changes, ran `make test`, and committed and pushed them. I opened and merged the pull request after CI passed. Before merging, I added a gitleaks allowlist when the secret scan flagged the fake secrets in the redaction tests.
+- **Report:** checked my partner's report against the Lab 2 requirements and added the missing evidence: memory used in the prompt, the JMeter screenshots, the 70% token warning, and the corrected lag numbers.
 
 ---
 
