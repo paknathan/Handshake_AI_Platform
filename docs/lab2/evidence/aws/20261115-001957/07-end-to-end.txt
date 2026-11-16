@@ -1,0 +1,58 @@
+# One end-to-end request through the deployed application (request and response)
+
+$ curl -i -X POST http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/auth/student/signup -d {"name":"Evidence 1794730810", ...}
+HTTP/1.1 201 Created
+Server: nginx/1.27.5
+Date: Sun, 15 Nov 2026 08:20:11 GMT
+Content-Type: application/json
+Content-Length: 150
+Connection: keep-alive
+set-cookie: p05_session=<hidden>; HttpOnly; Max-Age=28800; Path=/; SameSite=lax
+x-trace-id: 0f17d4a42be34477a038c8f33d33dc33
+
+{"id":1001,"name":"Evidence 1794730810","email":"evidence.1794730810@example.com","college_name":null,"city":null,"major":null,"profile_picture":null}
+
+$ curl -i http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api/jobs?limit=2   (logged in with the cookie above)
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Sun, 15 Nov 2026 08:20:11 GMT
+Content-Type: application/json
+Content-Length: 345
+Connection: keep-alive
+x-trace-id: ffd55952604249bd99289e4e5c4bc963
+
+[{"id":1945,"title":"Transport planner","company_name":"Yates Group","location":"Santa Clara","category":"full_time","salary":"84564.00","deadline":"2027-01-10"},{"id":1869,"title":"Environmental education officer","company_name":"Rodriguez and Sons","location":"Santa Clara","category":"full_time","salary":"109539.00","deadline":"2026-12-30"}]
+
+$ python3 scripts/smoke.py --base http://a48bb1de8fa754e2587155cc3f5bb4c5-c3be1d99379ce486.elb.us-east-1.amazonaws.com/api --direct ""
+ok   gateway /health
+ok   company signup (student-svc /auth)
+ok   company profile (company-svc)
+ok   company posts a job (job-svc)
+ok   company posts an event (event-svc)
+ok   student signup (student-svc)
+ok   job search (job-svc)
+ok   job details (job-svc)
+ok   apply with a PDF resume: accepted and queued (application-svc)
+ok   the application worker stores it (after 0.2 s)
+ok   applying twice is refused
+ok   event search (event-svc)
+ok   register for the event: accepted and queued (event-svc)
+ok   the event worker stores the registration (after 0.2 s)
+ok   save preferences (student-svc)
+ok   upload a profile picture (student-svc, GridFS)
+ok   the picture is public
+ok   company sees the applicant (application-svc)
+ok   company reviews the application
+ok   the notification worker notifies the student (after 0.2 s)
+ok   company previews the resume from GridFS
+ok   student replaces the resume: accepted and queued
+ok   the application worker swaps the resume (after 0.2 s)
+ok   job shows 1 applicant (job-svc reads application-svc's data)
+ok   event shows 1 registration (event-svc)
+ok   company views the student (company-svc), contact visible
+ok   assistant requires a login (assistant-svc)
+ok   assistant is for students only
+ok   logout
+ok   the old session no longer works
+
+SMOKE TEST PASSED

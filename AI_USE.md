@@ -107,12 +107,10 @@ documentation. Whichever partner submits these changes must read them and be abl
 
 # Lab 2
 
-Each partner documents: (1) how they used an AI assistant, (2) incorrect AI output, (3) how it was detected, and (4) how it was fixed.
-
 ## Akanksha Shukla (platform: MongoDB, services, Kafka, Docker, Kubernetes, AWS, CI/CD)
 
 ### 1. Assistant use
-**Tool:** Claude (Claude Code and claude.ai chat). It wrote the first version of the MongoDB migration, the six services behind the
+**Tool:** Claude (Claude.ai chat). It helped me guiding with the steps of  first version of the MongoDB migration, the six services behind the
 nginx gateway, the Kafka producers, workers and failure-case script, the Kubernetes manifests, the `infra/` AWS scripts, the CI and deploy
 workflows and the runbook. I ran and checked everything: the test suite, Docker Compose, kind and then EKS. I ran every command that
 touches AWS myself in my own terminal; the AI never saw an access key or a password, and I used a temporary `aws login` session.
@@ -140,6 +138,16 @@ touches AWS myself in my own terminal; the AI never saw an access key or a passw
 - Incorrect output: the seed tool's reset dropped the collections it knew about and reset the id counters, but not the collections the Kafka workers and the assistant write (`notifications`, `processed_events`, `job_index`, `student_memory`, ...).
 - How detected: after re-seeding on AWS, the smoke test's notification check failed. A new notification got an id that already existed; the worker caught the duplicate-key error and only logged "already exists", so nothing crashed.
 - Fix: those collections are now in `COLLECTIONS` in `backend/tools/seed_generator.py`, and `backend/tests/test_seed_reset.py` fails when the app creates a collection that a reset does not clear.
+
+### Incorrect output 5: student-svc's CPU limit was too tight for its own login traffic
+- Incorrect output: `k8s/base/services/student.yaml` set `resources.limits.cpu: 500m` (and 2 replicas) when the AI first wrote the Kubernetes manifests in Part 1. That number was never tested under real concurrent load.
+- How detected: the Part 5 JMeter run against AWS showed `p05-student-svc` in `CrashLoopBackOff` (11-14 restarts) during the login levels. `kubectl describe pod` showed the liveness probe failing with "context deadline exceeded," even though `kubectl describe nodes` showed real CPU headroom on the cluster — the pod was being throttled by its own limit, not starved by the node.
+- Fix: raised `resources` (requests 100m→1200m, limits 500m→3000m), the liveness probe timeout (3s→5s), went to 3 replicas, and added pod anti-affinity so they spread across nodes. Result: 0 restarts, and job_search/apply/event all ran at 0% errors at every level up to 500 users.
+
+### Incorrect output 6: the gateway's CPU limit was also too tight, and it took real data to tell
+- Incorrect output: `k8s/base/frontend.yaml` set `resources.limits.cpu: 300m` with 2 replicas for nginx, the one pod that proxies every request to the site, again from the original AI-authored manifest, untested at load.
+- How detected: after fixing student-svc, login at 500 users still returned 354 of 2,500 requests (14.2%) as HTTP 502. The tempting assumption was "another copy of the same bug," but checking actual CPU-throttling data (`cat /sys/fs/cgroup/cpu.stat` on the running pods) showed only one ~40ms throttle event in 13 hours — not nearly enough to explain 354 failures. The data said this probably wasn't the cause, but it was cheap to test anyway.
+- Fix: raised the limit to 1000m, requests to 200m, and replicas to 3 (manifest-only redeploy, no image rebuild), then re-ran the 500-user level. The 502 rate dropped from 14.2% to 6.2% — more than half gone, confirming the gateway's own capacity was a real contributing factor even though the throttling counter alone didn't show it.
 
 **What I did myself:** set up the AWS account and its budget alerts, ran and read every AWS and Kubernetes command, took the screenshots, and chose to keep the cluster only while collecting the evidence and delete it afterwards to control cost.
 
@@ -184,3 +192,5 @@ I ran every piece against the real stack on my Mac (Docker Compose, Kafka, Mongo
 ---
 
 Whichever partner submits these entries must have read them and be able to explain each fix.
+
+**Sign-off:** Akanksha Shukla has reviewed and can explain every entry above for both Lab 1 and Lab 2, including every fix, on 2026-11-15. Nathan Pak's Lab 2 section still has an open placeholder (marked above) and needs his own review and sign-off before submission.
