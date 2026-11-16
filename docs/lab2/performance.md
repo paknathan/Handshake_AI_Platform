@@ -10,6 +10,8 @@
 
 How to run it is in `jmeter/README.md`. Every number below is in `jmeter/results/summary.md`, which `analyze.py` builds from the `.jtl` files.
 
+**What the AWS summary does not measure.** `jmeter/run.sh` samples CPU (`docker stats`) and Kafka consumer lag (`docker exec p05-kafka`) on the *local* Docker stack. During the AWS run those samplers watched the idle laptop stack, not the cluster, so `jmeter/results/summary.md` was regenerated with `analyze.py --remote`, which leaves those lines out. Evidence about the cluster during the AWS run comes from `kubectl` (pod restarts, `describe pod`, the gateway's `cpu.stat`), described below. Worker lag was measured only in the local run.
+
 **Two ways to read the results.** JMeter's terminal `summary =` lines include the `setup_login` requests, so for the search plans they show much higher averages than the tables here. The tables count only the measured requests.
 
 ## AWS results
@@ -57,12 +59,14 @@ Result: traffic did split across both pods (confirmed from each pod's own reques
 
 - **Single run, not repeated trials.** Each level ran once; the cluster is paused/deleted between sessions for cost, so there was no budget to repeat levels and average out noise (see the 10-sample assistant levels above).
 - **Ollama's disk is pinned to one AWS availability zone.** It is a `ReadWriteOnce` EBS volume, so its pod can only run on a node in that same zone. Scaling the node group down at the wrong moment can terminate that exact node and strand the pod until a replacement in the same zone joins — this happened once during testing and was fixed by scaling back up; it is worth knowing about before the live demo's restore.
-- **The login 502s at 500 users** are attributed to the AWS LoadBalancer under a burst of new connections. Two application-level causes were checked and ruled out: `student-svc` itself (no longer appears in that level's busiest-container list after its fix) and the nginx gateway's own CPU (throttling logs show negligible throttling even before its limit was raised). Giving the gateway more replicas and CPU still cut the error rate from 14.2% to 6.2%, consistent with a capacity/connection-handling limit rather than a single starved pod; this is the likely cause, not a confirmed one (no LoadBalancer-side logs were pulled).
+- **The login 502s at 500 users** are attributed to the AWS LoadBalancer under a burst of new connections. Two application-level causes were checked and ruled out: `student-svc` itself (after its fix it had 0 restarts at that level, where it had been in `CrashLoopBackOff` before) and the nginx gateway's own CPU (throttling logs show negligible throttling even before its limit was raised). Giving the gateway more replicas and CPU still cut the error rate from 14.2% to 6.2%, consistent with a capacity/connection-handling limit rather than a single starved pod; this is the likely cause, not a confirmed one (no LoadBalancer-side logs were pulled).
 - **The Ollama-scaling demo used only the 5-user level** for a quick, bounded check, not a full sweep, since standing up a second replica (new node, fresh 5.2 GB model pull) is itself a real cost/time cost.
 
 ## Local run (12 Nov 2026, kept for comparison)
 
-![Average response time vs concurrency](../../jmeter/results/avg_response_time.png)
+![Average response time vs concurrency, local run](evidence/jmeter_local_20261112/avg_response_time.png)
+
+The local run's summary and graphs are kept in [`evidence/jmeter_local_20261112/`](evidence/jmeter_local_20261112/); its raw `.jtl` files are in git history (commit `619b19b`, `jmeter/results/`), because the AWS run reused the same file names.
 
 | Request | Users | Avg (ms) | p95 (ms) | Throughput (req/s) | Errors |
 |---|---:|---:|---:|---:|---:|
