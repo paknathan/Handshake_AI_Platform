@@ -193,4 +193,4 @@ I ran every piece against the real stack on my Mac (Docker Compose, Kafka, Mongo
 
 Whichever partner submits these entries must have read them and be able to explain each fix.
 
-**Sign-off:** Akanksha Shukla has reviewed and can explain every entry above for both Lab 1 and Lab 2, including every fix, on 2026-11-15. Nathan Pak's Lab 2 section still has an open placeholder (marked above) and needs his own review and sign-off before submission.
+**Sign-off:** Akanksha Shukla has reviewed and can explain every entry above for both Lab 1 and Lab 2, including every fix, on 2026-11-15. Nathan Pak has reviewed and can explain every entry in his Lab 2 section, including every fix, on 2026-11-16.

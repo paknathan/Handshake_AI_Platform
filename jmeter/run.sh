@@ -26,6 +26,9 @@ DATA="$JM_DIR/data"
 JMETER="${JMETER:-jmeter}"
 PY="${PYTHON:-$([ -x "$ROOT/backend/venv/bin/python" ] && echo "$ROOT/backend/venv/bin/python" || echo python3)}"
 HOST="${HOST:-localhost}"; PORT="${PORT:-9050}"; PROTOCOL="${PROTOCOL:-http}"; RAMPUP="${RAMPUP:-10}"
+# CPU and Kafka lag are sampled from the LOCAL Docker stack, so they only mean something when the target is local.
+case "$HOST" in localhost|127.0.0.1|host.docker.internal) REMOTE="" ;; *) REMOTE="--remote" ;; esac
+[ -n "$REMOTE" ] && echo "Remote target $HOST: CPU and Kafka-lag sampling is off (it would watch this laptop, not $HOST)."
 
 command -v "$JMETER" >/dev/null || { echo "JMeter not found: brew install jmeter (or set JMETER=/path/to/bin/jmeter)"; exit 1; }
 mkdir -p "$RESULTS/html" "$RESULTS/logs"
@@ -58,9 +61,9 @@ run_level() {
   echo "=== $plan: $users users x $loops requests (ramp-up ${RAMPUP}s) ==="
   "$PY" "$JM_DIR/make_data.py" "$plan" --users "$users" --loops "$loops"
 
-  sample_stats "$RESULTS/${name}_stats.csv" & local stats_pid=$!
-  local lag_pid=""
-  if [ "$plan" = apply ] || [ "$plan" = event ]; then
+  local stats_pid="" lag_pid=""
+  [ -z "$REMOTE" ] && { sample_stats "$RESULTS/${name}_stats.csv" & stats_pid=$!; }
+  if [ -z "$REMOTE" ] && { [ "$plan" = apply ] || [ "$plan" = event ]; }; then
     : > "$RESULTS/${name}_lag.txt"
     ( while true; do lag_snapshot >> "$RESULTS/${name}_lag.txt"; sleep 3; done ) & lag_pid=$!
   fi
@@ -87,7 +90,7 @@ run_level() {
     lag_snapshot >> "$RESULTS/${name}_lag.txt"
     echo "workers caught up ${drained:-?} s after the last request"
   fi
-  kill "$stats_pid" 2>/dev/null || true
+  [ -n "$stats_pid" ] && kill "$stats_pid" 2>/dev/null || true
   wait 2>/dev/null || true
   echo "$plan,$users,$loops,$start,$end,$drained" >> "$RESULTS/levels.csv"
   sleep "${COOLDOWN:-5}"
@@ -109,4 +112,4 @@ case "${1:-}" in
   *) echo "usage: jmeter/run.sh crud|assistant|all|login|job_search|apply|event"; exit 2 ;;
 esac
 
-"$PY" "$JM_DIR/analyze.py"
+"$PY" "$JM_DIR/analyze.py" $REMOTE
