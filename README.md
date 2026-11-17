@@ -1,7 +1,7 @@
 # Handshake — Pair 05
 
 We're Akanksha Shukla and Nathan Pak, and this is our submission for Distributed Systems for
-Data Engineering. We built a Handshake-style recruiting platform with a hand-built AI assistant
+handshake prototype. We built a Handshake-style recruiting platform with a hand-built AI assistant
 in **Lab 1**, and in **Lab 2** we scaled it into a real distributed system: Docker, Kubernetes,
 Kafka, MongoDB, and a deployment to AWS that we tested under load.
 
