@@ -261,7 +261,33 @@ From `docs/lab2/evidence/trace_50_run.txt` (12 Nov 2026, student 1, local Docker
 
 ## Lab 2, Part 5: JMeter performance (`make load-crud`, `make load-assistant`)
 
-Full results, the graph and the bottleneck analysis are in [`docs/lab2/performance.md`](docs/lab2/performance.md). The raw `.jtl` files and `summary.md` are in `jmeter/results/`. The runs were on 12 Nov 2026, local Docker Compose, load data set.
+**The main run is on AWS, on 15 Nov 2026** (EKS, 3 `m5.xlarge` nodes, through the `p05-frontend` LoadBalancer), because the course asked for Part 5 to be measured on AWS. JMeter ran on the laptop; the load data set (1,000 students, 2,000 jobs, 10,000 applications, 300 events) was loaded with `make aws-seed ARGS="--scale load"`. The earlier local run (12 Nov, Docker Compose) is kept below for comparison. Full results, the graphs and the analysis are in [`docs/lab2/performance.md`](docs/lab2/performance.md). The raw `.jtl` files and `summary.csv` are in `jmeter/results/`; the run before the fixes is in `docs/lab2/evidence/aws/20261115-crashloop-before-fix/`.
+
+| Endpoint (AWS) | 100 users | 500 users | Plateau throughput | Errors | First bottleneck |
+|---|---|---|---|---|---|
+| Login | avg 2.8 s | avg 17.4 s | 19–23 req/s | 0% from 100 to 400 users; **6.2% at 500** (156 of 2,500, all `502`) | bcrypt CPU in the student service; the 502s are attributed to the load balancer under a burst of new connections (likely, not confirmed) |
+| Job search | avg 99 ms | avg 238 ms | 92–96 req/s from 200 users | 0% | CPU shared with the users' login bursts (p95 1.6 s at 400 users) |
+| Apply (Kafka) | avg 104 ms | avg 957 ms | 73–84 req/s | 0% | not isolated: Kafka lag was not measured on EKS (see below) |
+| Event search / register (Kafka) | avg 151 ms / 125 ms | avg 1,761 ms / 1,749 ms | 54–55 req/s each at 400–500 users | 0% | same |
+
+| Assistant (AWS, 1 Ollama replica) | 5 users | 10 | 20 | 50 |
+|---|---|---|---|---|
+| p50 / p95 / p99 (s) | 170.2 / 172.3 / 172.3 | 170.3 / 170.4 / 170.4 | 170.3 / 170.4 / 170.5 | 170.3 / 170.4 / 170.4 |
+| Errors | 90% | 100% | 100% | 100% |
+| Answered | 1 of 10 | 0 of 20 | 0 of 40 | 0 of 100 |
+
+The assistant has one Ollama shared by every request; every failure is the 170 s turn deadline (guardrail 7), not a server error. It saturates harder on AWS than locally (90% errors at 5 users against 70%), most likely because the cloud node's per-core CPU is slower for inference than the Apple-silicon laptop. A second Ollama replica was tried at 5 users and did not help (traffic split 7 / 5, still 90% errors): one `qwen3:8b` turn takes about 97 s and the deadline is 170 s, so two replicas allow at best 2 successes out of 10. That extra node and pod were removed afterwards.
+
+**What the AWS run found and fixed** (details in `docs/lab2/performance.md`):
+
+- The first AWS run failed above 100 users (login 63–99% errors at 200–500 users; job search, apply and events 91–100% at 200–500). `p05-student-svc` was in `CrashLoopBackOff` (11–14 restarts per pod): its CPU limit (500m) was far below what the nodes could give, so a bcrypt-heavy health check missed its 3 s timeout under the login burst. Fix: CPU requests 100m → 1200m and limits 500m → 3000m, liveness timeout 3 s → 5 s, node group 2 → 3, replicas 2 → 3 with pod anti-affinity. After it: 0 restarts and 0% errors on job search, apply and events at every level.
+- The remaining login errors at 500 users (354 `502`, 14.2%) did not come from the student service. The gateway (`p05-frontend`, nginx) had a 300m CPU limit and 2 replicas; raising it to 1000m (request 200m) and 3 replicas cut the errors to 156 of 2,500 (**6.2%**, the final result).
+
+**Limits of the AWS run:** each level ran once; the 500-user level was re-run after the gateway fix, 100–400 are from the first sweep; the system under test ran entirely on AWS (every request went to the load balancer), but the JMeter tool itself ran on the laptop (its logs show Mac OS X), so the laptop's network path to AWS is included in every measurement; and CPU and Kafka lag were not measured on EKS (`jmeter/run.sh` samples the local Docker stack, which was idle during the AWS run, so those figures are left out of the AWS summary; the script now skips that sampling for a remote target).
+
+### Local run (12 Nov 2026, Docker Compose, kept for comparison)
+
+JMeter, the stack and Ollama all shared one laptop, with the same load data set. Full local analysis is in `docs/lab2/performance.md`.
 
 | Endpoint | 100 users | 500 users | Plateau throughput | Errors | First bottleneck |
 |---|---|---|---|---|---|
@@ -275,4 +301,4 @@ Full results, the graph and the bottleneck analysis are in [`docs/lab2/performan
 | p50 / p95 / p99 (s) | 147 / 171 / 171 | 170 / 170 / 170 | 170 / 170 / 170 | 172 / 180 / 180 |
 | Errors | 70% | 80% | 90% | 98% |
 
-The assistant has one Ollama shared by every request, so model inference is the bottleneck: about one answered turn per 40 s in total. At 5 users and above, most turns hit the 170 s deadline.
+Locally the assistant had one Ollama shared by every request, so model inference was the bottleneck: about one answered turn per 40 s in total. At 5 users and above, most turns hit the 170 s deadline.
